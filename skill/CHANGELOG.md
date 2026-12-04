@@ -1,5 +1,15 @@
 # Changelog du skill
 
+## 2.6 — 2026-12-04 — Le skill parle le langage du développeur
+- **10 clients** dans `snippets/` : Python, JavaScript, TypeScript (types complets), Java/Kotlin, C#/.NET, PHP, Go,
+  Ruby, shell, PowerShell. Même contrat (schedule, geocode, erreurs par `code`, retry 502/504 seulement,
+  `scheduleOrFallback`, environnement de test, clé en variable), sans dépendance.
+- **Vérifiés en CI** contre la sandbox (`test_snippets.py`, job « clients » où aucun langage ne peut être ignoré).
+- **Détection du langage** : `nomadia.py snippet --detect DOSSIER` / `--lang X --out DOSSIER` ; le scan conseille le
+  client ; l'estimation d'effort tient compte d'un client prêt (1,25 j au lieu de 2 j) ; outil MCP
+  `nomadia_code_snippet` ; conseils par écosystème (Spring, ASP.NET, Laravel, Rails, Django, NestJS…).
+- SKILL.md : règle « réponds dans le langage de l'utilisateur ».
+
 ## 2.5 — 2026-12-04 — Vérifié par l'API réelle, serveur MCP, carte, secteurs
 - **Environnement de test** : tout vise `https://scheduler-api-test.nomadia-app.com/api` (portail des clés :
   `/dashboard/cles-api`). L'adresse de production de la doc publique (`scheduler-api.nomadia-app.com`) n'existe pas

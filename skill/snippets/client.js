@@ -6,8 +6,8 @@
  *   python3 scripts/doctor.py payload.json
  */
 
-// API v1 (doc publique du 03/12/2026) : un seul serveur, pas d'environnement de test séparé
-// mentionné. Surchargeable via NOMADIA_BASE_URL (ex. une URL de test fournie par Nomadia).
+// Environnement de TEST Nomadia par défaut (surchargeable via NOMADIA_BASE_URL).
+// Clé : NOMADIA_TEST_API_KEY. Démo : node client.js payload.json
 const BASE_URL = (
   (typeof process !== "undefined" && process.env && process.env.NOMADIA_BASE_URL) ||
   "https://scheduler-api-test.nomadia-app.com/api"
@@ -122,4 +122,23 @@ function validatePayload(payload) {
   return errors;
 }
 
-module.exports = { scheduleRequest, geocodeRequest, validatePayload, NomadiaApiError };
+/** Nomadia si tout va bien, sinon l'ancienne logique : l'application ne casse jamais à cause de l'API. */
+async function scheduleOrFallback(apiKey, payload, legacy, onError) {
+  try { return await scheduleRequest(apiKey, payload); } catch (e) { if (onError) onError(e); return legacy(); }
+}
+
+module.exports = { scheduleRequest, geocodeRequest, validatePayload, scheduleOrFallback, NomadiaApiError };
+
+// --- démo en ligne de commande (même sortie dans tous les langages) ---
+if (typeof require !== "undefined" && require.main === module && process.argv[2]) {
+  (async () => {
+    const key = process.env.NOMADIA_TEST_API_KEY;
+    if (!key) { console.log("ERREUR — HTTP 0 code=no_key"); process.exit(2); }
+    try {
+      const plan = await scheduleRequest(key, JSON.parse(require("fs").readFileSync(process.argv[2], "utf8")));
+      console.log(`OK — jobs planifiés : ${plan.summary.jobs_allocated}/${plan.summary.jobs_submitted} ; crédits : ${plan.usage.credits_consumed}`);
+    } catch (e) {
+      console.log(`ERREUR — HTTP ${e.status || 0} code=${e.code || "network"}`); process.exit(1);
+    }
+  })();
+}

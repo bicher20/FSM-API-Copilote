@@ -12,6 +12,7 @@ nomadia — point d'entrée unique du skill (Python 3, stdlib uniquement).
     python scripts/nomadia.py adapter ...           # mode intégration : générer l'adaptateur
     python scripts/nomadia.py map p.json p.response.json -o plan.html   # carte du plan
     python scripts/nomadia.py mcp --self-test       # serveur MCP pour Claude, Cursor, VS Code…
+    python scripts/nomadia.py snippet --detect .    # le client dans le langage de ton projet (Java, C#, PHP, Go…)
     python scripts/nomadia.py fit                   # API v1 ou offre complète ? (2 minutes)
     python scripts/nomadia.py estimate /depot       # ESN : fourchette d'effort pour un devis
     python scripts/nomadia.py report journal.jsonl  # rapport d'essai shadow d'une page
@@ -60,6 +61,7 @@ def usage():
         print(f"  {k:<10} {d}")
     print("  demo       premier plan sans clé ni réseau (sandbox en mémoire)")
     print("  init       dossier de départ (CSV modèles + .env.example)")
+    print("  snippet    client dans TON langage : --lang java|csharp|php|go|ruby|typescript|… ou --detect /depot")
 
 
 def demo():
@@ -91,6 +93,41 @@ def demo():
     print("Premier vrai appel : clé de ton compte TEST (jamais la production) dans NOMADIA_TEST_API_KEY.")
 
 
+def snippet(args):
+    import shutil
+    sys.path.insert(0, HERE)
+    import languages as L
+    lang, out = None, None
+    it = iter(args)
+    for a in it:
+        if a == "--lang":
+            lang = L.normalize(next(it, None))
+        elif a == "--detect":
+            import scan_codebase
+            d = next(it, ".")
+            lang = L.recommend_for_report(scan_codebase.scan(d))
+            print(f"Langage détecté dans {d} : {lang or 'aucun langage pris en charge'}\n")
+        elif a == "--out":
+            out = next(it, None)
+        elif a in ("-h", "--help"):
+            lang = None
+            break
+    if not lang:
+        print("Clients disponibles (même contrat, vérifiés en CI contre la sandbox) :\n")
+        for k in L.LANGS:
+            print("  " + L.describe(k).replace("\n", "\n  ") + "\n")
+        print("Usage : nomadia.py snippet --lang java [--out DOSSIER]   |   nomadia.py snippet --detect /depot/client")
+        return 0 if not args else 1
+    print(L.describe(lang))
+    if out:
+        os.makedirs(out, exist_ok=True)
+        for p in L.snippet_paths(lang):
+            shutil.copy(p, os.path.join(out, os.path.basename(p)))
+        print(f"\nCopié dans {out} : {', '.join(os.path.basename(p) for p in L.snippet_paths(lang))}")
+    print("\nClé : NOMADIA_TEST_API_KEY (portail de test : https://scheduler-api-test.nomadia-app.com/dashboard/cles-api).")
+    return 0
+
+
 def init(target):
     os.makedirs(target, exist_ok=True)
     subprocess.run([sys.executable, os.path.join(HERE, "csv_to_payload.py"), "--template", target], check=True)
@@ -112,6 +149,8 @@ def main():
     if cmd == "demo":
         demo()
         return 0
+    if cmd == "snippet":
+        return snippet(rest)
     if cmd == "init":
         init(rest[0] if rest else "mon-projet-nomadia")
         return 0

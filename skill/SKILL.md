@@ -1,7 +1,7 @@
 ---
 name: nomadia
 description: Copilote pour le Scheduler API de Nomadia (optimisation de tournées et planning field service / livraison). Cadre le besoin, inspecte le projet existant, puis implémente l'intégration — jobs, ressources, fenêtres horaires, compétences, appels API v1, diagnostic d'un job non planifié ou d'une erreur 400. À utiliser dès qu'il est question de planifier des tournées/interventions, d'intégrer ou déboguer le Scheduler API de Nomadia, ou de migrer un ancien payload vers l'API v1.
-version: 2.5
+version: 2.6
 homepage: https://scheduler-json-api.readme.io
 ---
 
@@ -83,6 +83,15 @@ nouveau client qui reçoit le skill : suivre `ONBOARDING.md`.
 ne consomme rien), confirme que la clé utilisée est bien celle de l'utilisateur. Ne réutilise jamais
 silencieusement une `NOMADIA_API_KEY` déjà présente dans l'environnement : elle peut appartenir à un
 autre client ou à l'intégrateur. Jamais de clé en dur dans un fichier.
+
+## 1bis. Réponds dans le langage de programmation de l'utilisateur
+
+Détecte le langage du projet (fichiers du dépôt, ou `python3 scripts/nomadia.py snippet --detect <dossier>`) et
+donne **le client de ce langage** (`snippets/`, voir `snippets/README.md`) : Python, JavaScript, TypeScript,
+Java/Kotlin, C#/.NET, PHP, Go, Ruby, shell, PowerShell. Jamais de Python à un développeur Java. Adapte aussi les
+conseils à son écosystème (Spring, ASP.NET, Laravel, Rails, Django, NestJS…) : `scripts/languages.py` les décrit.
+Langage absent de la liste : génère un client depuis `reference/openapi-v1.json` en respectant le même contrat
+(erreurs par `code`, retry seulement 502/504, repli `scheduleOrFallback`, environnement de test, clé en variable).
 
 ## 2. Procédure quand le skill est invoqué
 
@@ -229,7 +238,7 @@ par champ en déclarant un `job_types[]`/`resource_types[]` du même id, ou cré
 | `reference/offre-complete-nomadia.md` | besoin sans équivalent self-service |
 | `reference/kpis-metier.md` | argumenter en rendez-vous commercial, traduire un résultat en impact business |
 | `reference/replanification-temps-reel.md` | replanification continue, figer une affectation engagée |
-| `snippets/client.py`, `client.js` | démarrer une intégration Python/Node (retry, codes d'erreur v1) |
+| `snippets/` (+ `README.md`) · `scripts/languages.py` | **client dans le langage de l'utilisateur** (10 langages, même contrat, vérifiés en CI) ; `nomadia.py snippet --detect` |
 | `examples/` | partir d'un payload valide (`offre-complete/` : formes hors API, jamais à envoyer) |
 | `scripts/test_*.py` · `python install.py --check` | après toute modification de script (validateur, migration, CSV, run, entretien, matching) |
 

@@ -15,7 +15,7 @@ pour agent IA (Claude Code, Cursor, Copilot…) **et** des outils en ligne de co
 
 > 🇬🇧 English: [README.en.md](README.en.md)
 
-> **Version 2.5 — API v1.** Le skill suit la doc publique du Scheduler API du 03/12/2026. Si tu as des
+> **Version 2.6 — API v1.** Le skill suit la doc publique du Scheduler API du 03/12/2026. Si tu as des
 > payloads écrits avant (`sla`, `requirements`, `custom_duration`…), ils doivent être convertis :
 > `python skill/scripts/migrate_payload.py ancien.json -o nouveau.json`. [Détails](skill/CHANGELOG.md).
 
@@ -28,7 +28,7 @@ pour agent IA (Claude Code, Cursor, Copilot…) **et** des outils en ligne de co
 | **Intégrateur / ESN** | chiffrer vite, ne rien casser chez le client, réutiliser | `nomadia.py fit` → `nomadia.py estimate /depot-client` → [mode intégration](skill/reference/integration-mode.md) (adaptateur généré, shadow, repli) → `nomadia.py report` |
 | **Décideur (DSI, ops)** | un essai sans risque, des chiffres sur tes données, une décision défendable | [Dossier décideur](skill/reference/dossier-decideur.md) : protocole d'essai, critères de sortie, réversibilité ; `nomadia.py map` : le plan sur une carte |
 | **DPO / sécurité** | quelles données sortent, où va la clé | [Sécurité et RGPD](skill/reference/securite-rgpd.md) : ids pseudonymisables, aucun nom envoyé, questions à poser à Nomadia |
-| **Autre langage (Java, .NET, Go…)** | un SDK, pas du Python | [OpenAPI](skill/reference/openapi-v1.json) + [collection Postman](skill/reference/nomadia.postman_collection.json) (alignés sur l'OpenAPI officiel) |
+| **Développeur Java, C#, PHP, Go, Ruby, TypeScript…** | du code dans SON langage, pas du Python | `nomadia.py snippet --detect .` → [client prêt dans 10 langages](skill/snippets/README.md), vérifiés en CI ; sinon [OpenAPI](skill/reference/openapi-v1.json) + [Postman](skill/reference/nomadia.postman_collection.json) |
 
 **Engagements du copilote** : compte **test** par défaut (la clé de prod n'est jamais lue sans confirmation
 explicite) · rien d'existant modifié chez le client sauf un point d'appel · aucun chiffre de gain inventé (la
@@ -100,11 +100,22 @@ heures supplémentaires et coûts · objectifs d'optimisation (`minimize_travel`
 Binôme, stock de pièces, ordre entre jobs, horizon borné, disponibilité récurrente : **offre complète Nomadia**
 (`skill/reference/offre-complete-nomadia.md`) — contact ci-dessous.
 
+## Ton langage
+
+| Python | JavaScript | TypeScript | Java / Kotlin | C# / .NET | PHP | Go | Ruby | Shell | PowerShell |
+|---|---|---|---|---|---|---|---|---|---|
+| ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+
+Un client sans dépendance par langage, **même contrat** (erreurs par code, retry 502/504 seulement, repli
+`scheduleOrFallback`, environnement de test), chacun **testé à chaque commit** contre la sandbox. Le skill détecte
+le langage de ton projet (`nomadia.py snippet --detect .`) et adapte ses conseils à ton écosystème (Spring,
+ASP.NET, Laravel, Rails, Django, NestJS…). Détails : [`skill/snippets/README.md`](skill/snippets/README.md).
+
 ## Serveur MCP — l'API dans ton agent IA
 
 Les agents compatibles MCP (Claude Desktop, Claude Code, Cursor, VS Code…) appellent directement :
 `nomadia_validate` (gratuit) · `nomadia_schedule` · `nomadia_geocode` · `nomadia_explain_plan` ·
-`nomadia_csv_to_payload` · `nomadia_fit_check` · `nomadia_schema`.
+`nomadia_csv_to_payload` · `nomadia_fit_check` · `nomadia_code_snippet` (le client dans ton langage) · `nomadia_schema`.
 
 - **Claude Code** : le fichier `.mcp.json` du dépôt le déclare déjà (lance Claude Code à la racine du dépôt).
 - **Autres clients** : ajoute dans leur configuration MCP :

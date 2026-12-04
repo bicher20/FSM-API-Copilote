@@ -30,6 +30,7 @@ sys.path.insert(0, HERE)
 import build_openapi  # noqa: E402
 import csv_to_payload  # noqa: E402
 import fit_check  # noqa: E402
+import languages  # noqa: E402
 import recommend_improvements as ri  # noqa: E402
 import validate_payload as vp  # noqa: E402
 
@@ -146,6 +147,20 @@ def t_schema(a):
     return {"entity": k, "schema": sch[k]} if k else {"error": f"inconnu : {name}", "entities": sorted(sch)}
 
 
+def t_snippet(a):
+    lang = languages.normalize(a.get("language"))
+    if not lang:
+        return {"error": f"langage non pris en charge : {a.get('language')}", "available": list(languages.LANGS),
+                "hint": "pour un autre langage : générer un client depuis reference/openapi-v1.json"}
+    d = languages.LANGS[lang]
+    files = {}
+    for rel, path in zip(d["files"], languages.snippet_paths(lang)):
+        with open(path, encoding="utf-8") as f:
+            files[rel] = f.read()
+    return {"language": lang, "label": d["label"], "run": d["run"], "dependencies": d["deps"],
+            "integration": d["ecosystem"], "generated_adapter": d["adapter"], "files": files}
+
+
 ANY = {"type": "object", "description": "Payload JSON de l'API v1 (jobs, resources, locations…)"}
 TOOLS = {
     "nomadia_validate": (t_validate, "Valide GRATUITEMENT un payload Scheduler API v1 (champs, ids, compétences, limites) et "
@@ -174,6 +189,11 @@ TOOLS = {
     "nomadia_fit_check": (t_fit, "Dit si le besoin relève de l'API v1 self-service ou de l'offre complète Nomadia. Clés "
                           "booléennes : binome, stock, ordre, dispo_multiple, plus_50, plus_2000, sans_gps, temps_reel, prio_rdv.",
                           {"type": "object", "properties": {"answers": {"type": "object"}}, "required": ["answers"]}),
+    "nomadia_code_snippet": (t_snippet, "Renvoie le client Nomadia prêt à l'emploi dans le langage du projet (python, "
+                             "javascript, typescript, java, csharp, php, go, ruby, shell, powershell ; kotlin -> java) "
+                             "avec la commande pour le lancer et les conseils d'intégration propres à l'écosystème "
+                             "(Spring, ASP.NET, Laravel, Rails…). Toujours répondre dans le langage de l'utilisateur.",
+                             {"type": "object", "properties": {"language": {"type": "string"}}, "required": ["language"]}),
     "nomadia_schema": (t_schema, "Référence des champs de l'API v1 (sans argument : liste des entités).",
                        {"type": "object", "properties": {"entity": {"type": "string"}}}),
 }

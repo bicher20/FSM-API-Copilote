@@ -18,6 +18,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import languages  # noqa: E402
 import scan_codebase  # noqa: E402
 
 GENERATED = {"python", "javascript", "typescript"}
@@ -48,9 +49,13 @@ def estimate(report, out_of_scope=None):
     if not any("aucun modèle" not in t for t in report.get("to_confirm", [])) and not report.get("models"):
         lines.append(("Localiser les données (aucun modèle trouvé)", 1.0, "le scanner n'a rien trouvé"))
     lang = report.get("main_language")
-    if lang not in GENERATED:
+    client = languages.normalize(lang)
+    if lang not in GENERATED and client:
+        lines.append((f"Adaptateur à partir du client {languages.LANGS[client]['label']} vérifié", 1.25,
+                      f"skill/snippets/{languages.LANGS[client]['files'][0]} : schedule, erreurs, repli déjà écrits"))
+    elif lang not in GENERATED:
         lines.append((f"Adaptateur écrit à la main ({lang or 'langage inconnu'})", 2.0,
-                      "pas de génération automatique : partir de reference/openapi-v1.json"))
+                      "pas de client prêt dans ce langage : partir de reference/openapi-v1.json"))
     else:
         lines.append(("Adapter les 2 fonctions de adapters.py", 0.75, "conversion ancien résultat / plan Nomadia"))
     mp = report.get("mapping_draft", {})

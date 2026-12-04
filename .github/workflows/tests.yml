@@ -33,3 +33,26 @@ jobs:
         run: |
           node --check skill/snippets/client.js
           node --check skill/templates/integration-node/nomadia_integration.js
+
+  clients:
+    # Chaque client par langage, contre la sandbox locale : Python, JavaScript, TypeScript, Java, C#, PHP, Go,
+    # Ruby, shell, PowerShell (outils préinstallés sur ubuntu-latest). Aucun langage ne peut être ignoré ici.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+      - run: pip install requests
+      - name: Versions des outils
+        run: |
+          java -version; go version; php -v | head -1; ruby -v; dotnet --version; pwsh -v; node -v
+      - name: Clients par langage contre la sandbox
+        env:
+          NOMADIA_REQUIRE_ALL_CLIENTS: "1"
+        run: python skill/scripts/test_snippets.py
+      - name: Typage TypeScript strict
+        run: npx -y -p typescript@5 tsc --noEmit --strict --target es2022 --module es2022 --lib es2022,dom skill/snippets/typescript/nomadia.ts

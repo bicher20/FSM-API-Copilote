@@ -147,3 +147,4 @@ ci-dessus ne suppose un agent IA précis, seulement un accès fichiers + shell.
 - scripts/mcp_server.py — serveur MCP (stdio) : nomadia_validate, nomadia_schedule, nomadia_geocode, nomadia_explain_plan, nomadia_csv_to_payload, nomadia_fit_check, nomadia_schema.
 - scripts/plan_map.py — carte HTML d'un plan ; scripts/live_check.py — test réel sur l'environnement de test.
 - examples/secteurs/ — maintenance CVC, soins à domicile, livraison, BTP sur deux jours.
+- snippets/ — clients Python, JavaScript, TypeScript, Java, C#, PHP, Go, Ruby, shell, PowerShell (même contrat, vérifiés en CI) ; scripts/languages.py = registre et conseils par écosystème. Toujours répondre dans le langage de l'utilisateur.

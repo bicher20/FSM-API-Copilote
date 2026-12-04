@@ -242,6 +242,14 @@ def draft_mapping(report):
 def print_report(r, to_confirm):
     print(f"Dépôt : {r['root']}")
     print("Langages : " + (", ".join(f"{k} ({v})" for k, v in sorted(r['languages'].items(), key=lambda x: -x[1])) or "aucun"))
+    try:
+        import languages
+        k = languages.recommend_for_report(r)
+        if k:
+            print(f"Client conseillé : skill/snippets/{languages.LANGS[k]['files'][0]} ({languages.LANGS[k]['label']}) "
+                  f"— `nomadia.py snippet --lang {k}`")
+    except ImportError:
+        pass
     if r["external_engines"]:
         print("Moteurs / services détectés : " + ", ".join(f"{k} ({v[0]})" for k, v in r["external_engines"].items()))
     print("\nPoints d'insertion probables (où l'appli planifie aujourd'hui) :")

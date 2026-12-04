@@ -14,8 +14,8 @@ from datetime import datetime
 
 import requests
 
-# API v1 (doc publique du 03/12/2026) : un seul serveur, pas d'environnement de test séparé
-# mentionné. Surchargeable via NOMADIA_BASE_URL (ex. une URL de test fournie par Nomadia).
+# Environnement de TEST Nomadia par défaut (surchargeable via NOMADIA_BASE_URL).
+# Clé : NOMADIA_TEST_API_KEY. Démo : python client.py payload.json   (dépendance : requests)
 BASE_URL = os.environ.get("NOMADIA_BASE_URL", "https://scheduler-api-test.nomadia-app.com/api").rstrip("/")
 
 # Codes d'erreur de la doc (champ `code` du corps JSON). Ne pas parser `error` (texte humain).
@@ -130,3 +130,35 @@ def _safe_json(res):
         return res.json()
     except ValueError:
         return None
+
+
+def schedule_or_fallback(api_key, payload, legacy, on_error=None):
+    """Nomadia si tout va bien, sinon l'ancienne logique : l'application ne casse jamais à cause de l'API."""
+    try:
+        return schedule_request(api_key, payload)
+    except Exception as e:  # noqa: BLE001
+        if on_error:
+            on_error(e)
+        return legacy()
+
+
+if __name__ == "__main__":
+    import json
+    import sys
+    for _s in (sys.stdout, sys.stderr):  # Windows : console en UTF-8
+        getattr(_s, "reconfigure", lambda **k: None)(encoding="utf-8", errors="replace")
+    key = os.environ.get("NOMADIA_TEST_API_KEY")
+    if not key:
+        print("ERREUR — HTTP 0 code=no_key")
+        sys.exit(2)
+    try:
+        with open(sys.argv[1], encoding="utf-8") as f:
+            plan = schedule_request(key, json.load(f))
+        s = plan["summary"]
+        print(f"OK — jobs planifiés : {s['jobs_allocated']}/{s['jobs_submitted']} ; crédits : {plan['usage']['credits_consumed']}")
+    except NomadiaApiError as e:
+        print(f"ERREUR — HTTP {e.status_code} code={e.code}")
+        sys.exit(1)
+    except requests.RequestException:
+        print("ERREUR — HTTP 0 code=network")
+        sys.exit(1)
