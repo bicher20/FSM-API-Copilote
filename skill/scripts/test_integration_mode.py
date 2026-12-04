@@ -43,7 +43,7 @@ class Technicien:
 
 
 def run(*args, cwd=None):
-    return subprocess.run([sys.executable, "-I", *args], cwd=cwd, capture_output=True, text=True)
+    return subprocess.run([sys.executable, "-I", *args], cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace")
 
 
 class ModeIntegration(unittest.TestCase):
@@ -108,7 +108,7 @@ class ModeIntegration(unittest.TestCase):
         r = run(os.path.join(HERE, "generate_adapter.py"), "--mapping", p, "--out", out)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         t = subprocess.run([sys.executable, "-m", "unittest", "nomadia_integration.test_integration"],
-                           cwd=self.tmp, capture_output=True, text=True)  # sans -I : le paquet est dans cwd
+                           cwd=self.tmp, capture_output=True, text=True, encoding="utf-8", errors="replace")  # sans -I : le paquet est dans cwd
         self.assertEqual(t.returncode, 0, t.stderr[-2000:])
         # régénération : adapters.py modifié à la main est préservé
         open(os.path.join(out, "adapters.py"), "a", encoding="utf-8").write("\n# ADAPTATION MANUELLE\n")
@@ -123,7 +123,7 @@ class ModeIntegration(unittest.TestCase):
         r = run(os.path.join(HERE, "generate_adapter.py"), "--mapping", p, "--out",
                 os.path.join(d, "nomadia_integration.js"), "--lang", "node")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        t = subprocess.run(["node", "--test", "nomadia_integration.test.js"], cwd=d, capture_output=True, text=True)
+        t = subprocess.run(["node", "--test", "nomadia_integration.test.js"], cwd=d, capture_output=True, text=True, encoding="utf-8", errors="replace")
         self.assertEqual(t.returncode, 0, t.stdout[-2000:] + t.stderr[-1000:])
 
     def test_pseudonymisation_des_ids_python_et_node(self):
@@ -156,7 +156,7 @@ class ModeIntegration(unittest.TestCase):
                   f"const r=n.buildPayload({json.dumps(jobs)},{json.dumps(res)},m);"
                   "const p=n.parsePlan({routes:[{resource_id:'R1',steps:[{type:'visit',job_id:'J1',start:'a',end:'b'}]}]},r.reverse);"
                   "console.log(JSON.stringify({payload:r.payload,a:p.assignments[0]}));")
-            out = subprocess.run(["node", "-e", js], cwd=d, capture_output=True, text=True)
+            out = subprocess.run(["node", "-e", js], cwd=d, capture_output=True, text=True, encoding="utf-8", errors="replace")
             self.assertEqual(out.returncode, 0, out.stderr)
             o = json.loads(out.stdout)
             self.assertNotIn("DUPONT", json.dumps(o["payload"]))
@@ -193,4 +193,6 @@ class ModeIntegration(unittest.TestCase):
 
 
 if __name__ == "__main__":
+    for _s in (sys.stdin, sys.stdout, sys.stderr):  # Windows : console en UTF-8 (accents, emojis)
+        getattr(_s, "reconfigure", lambda **k: None)(encoding="utf-8", errors="replace")
     unittest.main(verbosity=1)

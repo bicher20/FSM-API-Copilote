@@ -51,4 +51,6 @@ class DocWatch(unittest.TestCase):
 
 
 if __name__ == "__main__":
+    for _s in (sys.stdin, sys.stdout, sys.stderr):  # Windows : console en UTF-8 (accents, emojis)
+        getattr(_s, "reconfigure", lambda **k: None)(encoding="utf-8", errors="replace")
     unittest.main()

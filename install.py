@@ -10,6 +10,7 @@ Relance l'agent après l'installation : un skill n'est visible qu'au démarrage 
 """
 import argparse
 import shutil
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -21,12 +22,13 @@ SKILL = ROOT / "skill"
 def check():
     ok = True
     for test in ("test_validate_payload.py", "test_interview_state.py", "test_match_data_model.py", "test_tools.py", "test_integration_mode.py", "test_openapi.py", "test_esn_tools.py", "test_doc_watch.py", "test_mcp_server.py", "test_plan_map.py"):
-        p = subprocess.run([sys.executable, "-I", str(SKILL / "scripts" / test)], capture_output=True, text=True)
+        p = subprocess.run([sys.executable, "-I", str(SKILL / "scripts" / test)], capture_output=True, text=True, encoding="utf-8", errors="replace",
+                           env={**os.environ, "PYTHONIOENCODING": "utf-8"})
         tail = (p.stdout.strip().splitlines() or ["(aucune sortie)"])[-1]
         print(f"{'OK  ' if p.returncode == 0 else 'ÉCHEC'} {test} — {tail}")
         ok &= p.returncode == 0
     p = subprocess.run([sys.executable, "-I", str(SKILL / "scripts" / "doctor.py"), str(SKILL / "examples" / "01_minimal.json")],
-                       capture_output=True, text=True)
+                       capture_output=True, text=True, encoding="utf-8", errors="replace")
     print(f"{'OK  ' if p.returncode == 0 else 'ÉCHEC'} doctor.py sur l'exemple minimal")
     return ok and p.returncode == 0
 
@@ -55,4 +57,6 @@ def main():
 
 
 if __name__ == "__main__":
+    for _s in (sys.stdin, sys.stdout, sys.stderr):  # Windows : console en UTF-8 (accents, emojis)
+        getattr(_s, "reconfigure", lambda **k: None)(encoding="utf-8", errors="replace")
     main()

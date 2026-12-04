@@ -44,23 +44,25 @@ class OpenApi(unittest.TestCase):
         self.assertEqual([v["value"] for v in pm["variable"] if v["key"] == "api_key"], [""])
 
     def test_cli_demo_et_init(self):
-        r = subprocess.run([sys.executable, os.path.join(HERE, "nomadia.py"), "demo"], capture_output=True, text=True)
+        r = subprocess.run([sys.executable, os.path.join(HERE, "nomadia.py"), "demo"], capture_output=True, text=True, encoding="utf-8", errors="replace")
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn("SIMULATEUR", r.stdout)
         with tempfile.TemporaryDirectory() as d:
             t = os.path.join(d, "p")
-            r = subprocess.run([sys.executable, os.path.join(HERE, "nomadia.py"), "init", t], capture_output=True, text=True)
+            r = subprocess.run([sys.executable, os.path.join(HERE, "nomadia.py"), "init", t], capture_output=True, text=True, encoding="utf-8", errors="replace")
             self.assertEqual(r.returncode, 0, r.stderr)
             self.assertTrue(all(os.path.exists(os.path.join(t, f)) for f in ("jobs.csv", "resources.csv", ".env.example")))
             c = subprocess.run([sys.executable, os.path.join(HERE, "nomadia.py"), "convert", os.path.join(t, "jobs.csv"),
-                                os.path.join(t, "resources.csv"), "-o", os.path.join(t, "payload.json")], capture_output=True, text=True)
+                                os.path.join(t, "resources.csv"), "-o", os.path.join(t, "payload.json")], capture_output=True, text=True, encoding="utf-8", errors="replace")
             self.assertEqual(c.returncode, 0, c.stdout + c.stderr)
             doc = subprocess.run([sys.executable, os.path.join(HERE, "nomadia.py"), "doctor", os.path.join(t, "payload.json")],
-                                 capture_output=True, text=True)
+                                 capture_output=True, text=True, encoding="utf-8", errors="replace")
             self.assertEqual(doc.returncode, 0, doc.stdout[-800:])
-        bad = subprocess.run([sys.executable, os.path.join(HERE, "nomadia.py"), "nope"], capture_output=True, text=True)
+        bad = subprocess.run([sys.executable, os.path.join(HERE, "nomadia.py"), "nope"], capture_output=True, text=True, encoding="utf-8", errors="replace")
         self.assertEqual(bad.returncode, 2)
 
 
 if __name__ == "__main__":
+    for _s in (sys.stdin, sys.stdout, sys.stderr):  # Windows : console en UTF-8 (accents, emojis)
+        getattr(_s, "reconfigure", lambda **k: None)(encoding="utf-8", errors="replace")
     unittest.main()

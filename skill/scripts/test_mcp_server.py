@@ -32,7 +32,7 @@ class Protocol(unittest.TestCase):
                 {"jsonrpc": "2.0", "id": 4, "method": "nope"}]
         env = {k: v for k, v in os.environ.items() if not k.startswith("NOMADIA_")}
         p = subprocess.run([sys.executable, os.path.join(HERE, "mcp_server.py")], input="\n".join(json.dumps(m) for m in msgs) + "\n",
-                           capture_output=True, text=True, env=env, timeout=30)
+                           capture_output=True, text=True, encoding="utf-8", errors="replace", env=env, timeout=30)
         out = [json.loads(x) for x in p.stdout.splitlines()]
         self.assertEqual([o["id"] for o in out], [1, 2, 3, 4])  # la notification n'a pas de réponse
         self.assertEqual(out[0]["result"]["serverInfo"]["name"], "nomadia-scheduler")
@@ -99,4 +99,6 @@ class Tools(unittest.TestCase):
 
 
 if __name__ == "__main__":
+    for _s in (sys.stdin, sys.stdout, sys.stderr):  # Windows : console en UTF-8 (accents, emojis)
+        getattr(_s, "reconfigure", lambda **k: None)(encoding="utf-8", errors="replace")
     unittest.main()

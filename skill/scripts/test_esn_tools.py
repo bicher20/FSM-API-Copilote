@@ -83,7 +83,7 @@ class Fit(unittest.TestCase):
     def test_cle_inconnue_refusee(self):
         with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
             json.dump({"inconnue": True}, f)
-        r = subprocess.run([sys.executable, os.path.join(HERE, "fit_check.py"), "--answers", f.name], capture_output=True, text=True)
+        r = subprocess.run([sys.executable, os.path.join(HERE, "fit_check.py"), "--answers", f.name], capture_output=True, text=True, encoding="utf-8", errors="replace")
         self.assertEqual(r.returncode, 3)
 
 
@@ -140,4 +140,6 @@ class Report(unittest.TestCase):
 
 
 if __name__ == "__main__":
+    for _s in (sys.stdin, sys.stdout, sys.stderr):  # Windows : console en UTF-8 (accents, emojis)
+        getattr(_s, "reconfigure", lambda **k: None)(encoding="utf-8", errors="replace")
     unittest.main()
