@@ -28,17 +28,21 @@ Puis, **avec un agent IA**, relance-le et dis-lui simplement :
 Il inspecte ton projet, ne te pose que les questions utiles, écrit le payload, le valide, estime le coût et
 fait l'appel — puis te traduit le résultat en chiffres business.
 
-**Sans agent**, tout est faisable à la main :
+**Sans agent**, une seule commande, `nomadia.py` :
 
 ```bash
-python skill/scripts/csv_to_payload.py --template ./projet          # deux CSV modèles : jobs.csv, resources.csv
-# … remplis-les avec tes données (coordonnées GPS, durées, fenêtres, compétences) …
-python skill/scripts/csv_to_payload.py projet/jobs.csv projet/resources.csv -o payload.json
-python skill/scripts/doctor.py payload.json                          # valide + recommandations, gratuit
-python skill/scripts/run.py payload.json                             # dry run : coût maximum, rien n'est envoyé
-export NOMADIA_API_KEY="…"                                           # PowerShell : $env:NOMADIA_API_KEY="…"
-python skill/scripts/run.py payload.json --yes                       # appel réel + analyse du plan
+python skill/scripts/nomadia.py demo                  # un premier plan en 10 s, sans clé ni réseau (simulateur)
+python skill/scripts/nomadia.py init mon-projet       # jobs.csv + resources.csv modèles + .env.example
+# … remplis les CSV (coordonnées GPS, durées, fenêtres, compétences) …
+python skill/scripts/nomadia.py convert mon-projet/jobs.csv mon-projet/resources.csv -o payload.json
+python skill/scripts/nomadia.py doctor payload.json   # valide + recommandations, gratuit
+python skill/scripts/nomadia.py run payload.json      # dry run : coût maximum, rien n'est envoyé
+export NOMADIA_TEST_API_KEY="…"                       # clé de ton compte TEST (PowerShell : $env:NOMADIA_TEST_API_KEY="…")
+python skill/scripts/nomadia.py run payload.json --yes   # appel réel + analyse du plan
 ```
+
+**Autre langage que Python ?** Une spécification OpenAPI et une collection Postman (non officielles,
+transcrites de la doc publique) sont dans `skill/reference/` : `openapi-v1.json`, `nomadia.postman_collection.json`.
 
 Ta clé API : https://scheduler-api.nomadia-app.com/dashboard → **Settings → API keys** (affichée une seule fois).
 
@@ -53,6 +57,7 @@ Ta clé API : https://scheduler-api.nomadia-app.com/dashboard → **Settings →
 | **Une migration sans douleur** | `migrate_payload.py` convertit l'ancien schéma et liste honnêtement ce qui n'a pas d'équivalent |
 | **Brancher l'appli du client sans risque** | mode intégration : scan du dépôt, adaptateur généré (off / shadow / on + repli), compte test par défaut, tests sur sandbox locale — `reference/integration-mode.md` |
 | **Une sandbox locale** | `sandbox_server.py` simule l'API (sans clé ni crédit) pour tester les échanges ; simulateur, pas le moteur Nomadia |
+| **SDK et Postman** | `openapi-v1.json` + collection Postman (non officiels), vérifiés contre le validateur à chaque test |
 | **Un plan expliqué** | taux d'allocation, jobs non planifiés *avec la cause probable*, ratio trajet/travail, retards, solde de crédits |
 | **Des chiffres pour convaincre** | `reference/kpis-metier.md`, `compare_scenarios.py` (avant/après mesuré, jamais promis) |
 | **Un entretien de découverte guidé** | QCM conversationnel avec état persistant et PRD final (`interview_state.py`) |
@@ -86,7 +91,7 @@ skill/                     ← le skill : tout ce qui est installé chez le clie
   examples/                payloads valides (+ offre-complete/ : formes hors API, jamais à envoyer)
 app/index.html             copilote de découverte commerciale en chat (une page, aucune dépendance)
 vendor-docs/               relevé daté de la doc publique (schema-2026-12-03.md) + archive de l'ancien schéma
-internal/                  matériel commercial réservé à Nomadia — jamais dans skill/
+internal/                  (non versionné, voir .gitignore) matériel commercial réservé à Nomadia : garder dans un dépôt privé
 scripts/package_for_client.py   package versionné pour un client (zip)
 ```
 

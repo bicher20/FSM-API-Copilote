@@ -1,0 +1,133 @@
+{
+  "info": {
+    "name": "Nomadia Scheduler API v1 (non officiel)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "base_url = https://scheduler-api.nomadia-app.com/api (compte TEST) ou http://127.0.0.1:8787/api (sandbox locale : python scripts/nomadia.py sandbox). api_key : clé du compte test, jamais en clair dans la collection."
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8787/api"
+    },
+    {
+      "key": "api_key",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Planifier — minimal",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.test('plan présent', () => pm.expect(pm.response.json()).to.have.property('routes'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "x-api-key",
+            "value": "{{api_key}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"locations\": [\n    {\n      \"id\": \"DEPOT\",\n      \"latitude\": 48.8566,\n      \"longitude\": 2.3522\n    },\n    {\n      \"id\": \"LOC-1\",\n      \"latitude\": 48.8738,\n      \"longitude\": 2.295\n    },\n    {\n      \"id\": \"LOC-2\",\n      \"latitude\": 48.8462,\n      \"longitude\": 2.3372\n    }\n  ],\n  \"resource_types\": [\n    {\n      \"id\": \"TECH\",\n      \"end_location_id\": \"DEPOT\",\n      \"start_location_id\": \"DEPOT\"\n    }\n  ],\n  \"resources\": [\n    {\n      \"id\": \"RES-1\",\n      \"cost_level\": \"TECH\",\n      \"shifts\": [\n        {\n          \"start\": \"2026-11-02T08:00:00+01:00\",\n          \"end\": \"2026-11-02T18:00:00+01:00\"\n        }\n      ]\n    }\n  ],\n  \"jobs\": [\n    {\n      \"id\": \"JOB-1\",\n      \"location_id\": \"LOC-1\",\n      \"duration\": \"PT30M\",\n      \"time_window\": {\n        \"earliest_start\": \"2026-11-02T08:00:00+01:00\",\n        \"latest_start\": \"2026-11-02T18:00:00+01:00\"\n      }\n    },\n    {\n      \"id\": \"JOB-2\",\n      \"location_id\": \"LOC-2\",\n      \"duration\": \"PT30M\",\n      \"time_window\": {\n        \"earliest_start\": \"2026-11-02T08:00:00+01:00\",\n        \"latest_start\": \"2026-11-02T18:00:00+01:00\"\n      }\n    }\n  ]\n}\n"
+        },
+        "url": {
+          "raw": "{{base_url}}/v1/schedule",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "v1",
+            "schedule"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Planifier — compétence requise",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.test('plan présent', () => pm.expect(pm.response.json()).to.have.property('routes'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "x-api-key",
+            "value": "{{api_key}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"locations\": [\n    {\n      \"id\": \"DEPOT\",\n      \"latitude\": 48.8566,\n      \"longitude\": 2.3522\n    },\n    {\n      \"id\": \"LOC-1\",\n      \"latitude\": 48.8738,\n      \"longitude\": 2.295\n    }\n  ],\n  \"resource_types\": [\n    {\n      \"id\": \"TECH\",\n      \"end_location_id\": \"DEPOT\",\n      \"start_location_id\": \"DEPOT\"\n    }\n  ],\n  \"resources\": [\n    {\n      \"id\": \"RES-1\",\n      \"cost_level\": \"TECH\",\n      \"skills\": [\n        \"HABILITATION_ELEC\"\n      ],\n      \"shifts\": [\n        {\n          \"start\": \"2026-11-02T08:00:00+01:00\",\n          \"end\": \"2026-11-02T18:00:00+01:00\"\n        }\n      ]\n    },\n    {\n      \"id\": \"RES-2\",\n      \"cost_level\": \"TECH\",\n      \"shifts\": [\n        {\n          \"start\": \"2026-11-02T08:00:00+01:00\",\n          \"end\": \"2026-11-02T18:00:00+01:00\"\n        }\n      ]\n    }\n  ],\n  \"jobs\": [\n    {\n      \"id\": \"JOB-1\",\n      \"location_id\": \"LOC-1\",\n      \"duration\": \"PT1H\",\n      \"time_window\": {\n        \"earliest_start\": \"2026-11-02T08:00:00+01:00\",\n        \"latest_start\": \"2026-11-02T18:00:00+01:00\"\n      },\n      \"required_skills\": [\n        \"HABILITATION_ELEC\"\n      ]\n    }\n  ]\n}\n"
+        },
+        "url": {
+          "raw": "{{base_url}}/v1/schedule",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "v1",
+            "schedule"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Géocodage (essayer /v1/geocode puis /geocode)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "x-api-key",
+            "value": "{{api_key}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"addresses\": [\n    {\n      \"address_line\": \"1 rue de Rivoli\",\n      \"city\": \"Paris\",\n      \"post_code\": \"75001\",\n      \"country_code\": \"FR\"\n    }\n  ]\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/v1/geocode",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "v1",
+            "geocode"
+          ]
+        }
+      }
+    }
+  ]
+}

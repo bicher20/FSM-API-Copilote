@@ -1,0 +1,113 @@
+#!/usr/bin/env python3
+"""
+nomadia — point d'entrée unique du skill (Python 3, stdlib uniquement).
+
+    python scripts/nomadia.py demo                  # un premier plan en 10 secondes : sans clé, sans réseau
+    python scripts/nomadia.py init mon-projet       # dossier de départ : jobs.csv, resources.csv, .env.example
+    python scripts/nomadia.py convert jobs.csv resources.csv -o payload.json   # CSV -> payload
+    python scripts/nomadia.py doctor payload.json   # valide + recommande (gratuit)
+    python scripts/nomadia.py run payload.json      # dry run ; --yes pour l'appel réel (compte TEST)
+    python scripts/nomadia.py sandbox               # sandbox locale (simulateur) sur 127.0.0.1:8787
+    python scripts/nomadia.py scan /depot/client    # mode intégration : scanner un dépôt client
+    python scripts/nomadia.py adapter ...           # mode intégration : générer l'adaptateur
+    autres : validate · recommend · migrate · compare · loadtest · match · openapi
+
+`nomadia.py COMMANDE --help` affiche l'aide de la commande. Les anciens scripts restent utilisables seuls.
+"""
+import os
+import subprocess
+import sys
+import threading
+import json
+import urllib.request
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SKILL = os.path.dirname(HERE)
+COMMANDS = {  # commande -> (script, description)
+    "convert": ("csv_to_payload.py", "jobs.csv resources.csv -o payload.json (--template DOSSIER : modèles)"),
+    "doctor": ("doctor.py", "valide un payload puis recommande des améliorations (gratuit)"),
+    "validate": ("validate_payload.py", "validation seule du payload (gratuit)"),
+    "recommend": ("recommend_improvements.py", "recommandations seules (payload ou réponse)"),
+    "run": ("run.py", "dry run puis appel réel (--yes), enregistre et analyse la réponse"),
+    "migrate": ("migrate_payload.py", "ancien schéma -> API v1"),
+    "sandbox": ("sandbox_server.py", "sandbox locale : simulateur de l'API (pas le moteur Nomadia)"),
+    "scan": ("scan_codebase.py", "mode intégration : scanner un dépôt client (lecture seule)"),
+    "adapter": ("generate_adapter.py", "mode intégration : générer l'adaptateur (off/shadow/on)"),
+    "compare": ("compare_scenarios.py", "comparer deux configurations"),
+    "loadtest": ("generate_load_test.py", "générer un payload de charge"),
+    "match": ("match_data_model.py", "rapprocher des champs client du vocabulaire Nomadia"),
+    "openapi": ("build_openapi.py", "régénérer l'OpenAPI et la collection Postman (non officiels)"),
+}
+
+
+def usage():
+    print(__doc__)
+    print("Commandes :")
+    for k, (_, d) in COMMANDS.items():
+        print(f"  {k:<10} {d}")
+    print("  demo       premier plan sans clé ni réseau (sandbox en mémoire)")
+    print("  init       dossier de départ (CSV modèles + .env.example)")
+
+
+def demo():
+    sys.path.insert(0, HERE)
+    os.environ["SANDBOX_QUIET"] = "1"
+    import sandbox_server
+    srv = sandbox_server.make_server(0, credits=100)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    url = f"http://127.0.0.1:{srv.server_address[1]}/api/v1/schedule"
+    with open(os.path.join(SKILL, "examples", "11_scenario_complexe.json"), encoding="utf-8") as f:
+        payload = json.load(f)
+    req = urllib.request.Request(url, data=json.dumps(payload).encode(), method="POST",
+                                 headers={"x-api-key": "demo", "Content-Type": "application/json"})
+    with urllib.request.urlopen(req) as r:
+        d = json.loads(r.read())
+    srv.shutdown()
+    s = d["summary"]
+    print("DÉMO — sandbox locale (SIMULATEUR : ce n'est pas le moteur Nomadia, plan non représentatif)\n")
+    print(f"  jobs planifiés : {s['jobs_allocated']}/{s['jobs_submitted']}   ressources utilisées : {s['resources_used']}")
+    print(f"  travail : {s['work_time'] // 60} min   trajet : {s['travel_time'] // 60} min   distance : {s['distance_in_metres'] / 1000:.1f} km")
+    for r in d["routes"]:
+        if r["summary"]["jobs"]:
+            visits = [x["job_id"] for x in r["steps"] if x["type"] == "visit"]
+            print(f"  {r['resource_id']:<10} → {' → '.join(visits)}")
+    for u in d["unallocated_job_reasons"]:
+        print(f"  non planifié : {u['job_id']} ({u['unallocated_reason']})")
+    print(f"\n  crédits simulés consommés : {d['usage']['credits_consumed']}")
+    print("\nSuite : `nomadia.py init mon-projet`, puis tes données → `convert` → `doctor` → `run`.")
+    print("Premier vrai appel : clé de ton compte TEST (jamais la production) dans NOMADIA_TEST_API_KEY.")
+
+
+def init(target):
+    os.makedirs(target, exist_ok=True)
+    subprocess.run([sys.executable, os.path.join(HERE, "csv_to_payload.py"), "--template", target], check=True)
+    env = os.path.join(target, ".env.example")
+    if not os.path.exists(env):
+        with open(env, "w", encoding="utf-8") as f:
+            f.write("# Copie en .env (jamais versionné). Clé du compte TEST uniquement.\nNOMADIA_TEST_API_KEY=\n"
+                    "# Sandbox locale (sans clé) : NOMADIA_BASE_URL=http://127.0.0.1:8787/api\n")
+    print(f"\nProjet créé : {target}\n  1. Remplis jobs.csv et resources.csv avec tes données\n"
+          f"  2. nomadia.py convert {target}/jobs.csv {target}/resources.csv -o {target}/payload.json\n  3. nomadia.py doctor {target}/payload.json\n"
+          f"  4. nomadia.py run {target}/payload.json     (dry run ; --yes pour l'appel réel)")
+
+
+def main():
+    if len(sys.argv) < 2 or sys.argv[1] in ("-h", "--help", "help"):
+        usage()
+        return 0
+    cmd, rest = sys.argv[1], sys.argv[2:]
+    if cmd == "demo":
+        demo()
+        return 0
+    if cmd == "init":
+        init(rest[0] if rest else "mon-projet-nomadia")
+        return 0
+    if cmd not in COMMANDS:
+        print(f"[ERROR] commande inconnue : {cmd}\n")
+        usage()
+        return 2
+    return subprocess.call([sys.executable, os.path.join(HERE, COMMANDS[cmd][0]), *rest])
+
+
+if __name__ == "__main__":
+    sys.exit(main())

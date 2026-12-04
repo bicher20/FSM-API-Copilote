@@ -1,5 +1,14 @@
 # Changelog du skill
 
+## 2.2 — 2026-12-04 — Adoption : commande unique, OpenAPI, dépôt public assaini
+- **`scripts/nomadia.py`** : un seul point d'entrée (`demo` sans clé ni réseau, `init`, `convert`, `doctor`, `run`,
+  `sandbox`, `scan`, `adapter`…). Les scripts historiques restent utilisables seuls.
+- **OpenAPI 3 + collection Postman** (`reference/`, NON officiels, doc du 2026-12-03), générés par
+  `build_openapi.py` ; `test_openapi.py` vérifie qu'ils restent identiques au validateur.
+- **Compte test** : `run.py` lit `NOMADIA_TEST_API_KEY` en priorité (repli `NOMADIA_API_KEY`).
+- **`internal/` retiré du dépôt public** (battlecard commerciale) et ajouté au `.gitignore`. Attention : l'historique
+  git la contient toujours tant qu'il n'est pas réécrit.
+
 ## 2.1 — 2026-12-04 — Mode intégration + sandbox locale
 - **Mode intégration** (`reference/integration-mode.md`) : `scan_codebase.py` (lecture seule : langages, points
   d'insertion, modèles candidats, brouillon de mapping) → `generate_adapter.py` (nouveau dossier Python ou fichier

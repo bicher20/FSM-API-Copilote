@@ -1,7 +1,7 @@
 ---
 name: nomadia
 description: Copilote pour le Scheduler API de Nomadia (optimisation de tournées et planning field service / livraison). Cadre le besoin, inspecte le projet existant, puis implémente l'intégration — jobs, ressources, fenêtres horaires, compétences, appels API v1, diagnostic d'un job non planifié ou d'une erreur 400. À utiliser dès qu'il est question de planifier des tournées/interventions, d'intégrer ou déboguer le Scheduler API de Nomadia, ou de migrer un ancien payload vers l'API v1.
-version: 2.1
+version: 2.2
 homepage: https://scheduler-json-api.readme.io
 ---
 
@@ -198,6 +198,8 @@ par champ en déclarant un `job_types[]`/`resource_types[]` du même id, ou cré
 | Fichier | Ouvrir quand… |
 |---|---|
 | `reference/entities.md` | tu as besoin du nom exact/type/défaut d'un champ, ou de la table ancien → nouveau schéma |
+| `scripts/nomadia.py` | **point d'entrée unique** pour un humain : `demo`, `init`, `convert`, `doctor`, `run`, `sandbox`, `scan`, `adapter`… (délègue aux scripts ci-dessous) |
+| `reference/openapi-v1.json` · `nomadia.postman_collection.json` | générer un SDK (Java, .NET…) ou tester à la main ; non officiels, régénérés par `scripts/build_openapi.py` |
 | `scripts/doctor.py` | **réflexe par défaut** avant tout appel réel (valide puis recommande) ; `--response` après un appel |
 | `scripts/validate_payload.py` · `recommend_improvements.py` | uniquement pour automatiser l'une des deux moitiés (CI) |
 | `scripts/csv_to_payload.py` | le client a deux CSV (interventions, techniciens) : `--template` pour des modèles, puis conversion en payload |

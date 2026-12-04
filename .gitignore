@@ -10,3 +10,6 @@ skill/output/*
 
 # Secrets locaux (clé API Nomadia, etc.) — jamais à committer.
 .env
+
+# Matériel commercial interne : ne jamais versionner ici (dépôt public)
+internal/

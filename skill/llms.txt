@@ -141,3 +141,5 @@ ci-dessus ne suppose un agent IA précis, seulement un accès fichiers + shell.
 - assets/*.svg — schémas (banner, workflow en 5 étapes, modèle de données v1) utilisés par README.md et SKILL.md.
 - reference/integration-mode.md — brancher l'API dans l'appli d'un client (scan, adaptateur, shadow, repli, compte test).
 - scripts/scan_codebase.py, generate_adapter.py, sandbox_server.py — outils du mode intégration ; templates/ = modèles générés.
+- scripts/nomadia.py — commande unique (demo, init, convert, doctor, run, sandbox, scan, adapter).
+- reference/openapi-v1.json, reference/nomadia.postman_collection.json — spécification et collection NON officielles (doc du 2026-12-03).

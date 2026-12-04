@@ -81,7 +81,7 @@ def main():
               "(après avoir confirmé que NOMADIA_API_KEY est bien la clé de l'utilisateur).")
         return
 
-    key = os.environ.get("NOMADIA_API_KEY")
+    key = os.environ.get("NOMADIA_TEST_API_KEY") or os.environ.get("NOMADIA_API_KEY")  # clé du compte TEST d'abord
     if not key:
         print("\n[ERROR] NOMADIA_API_KEY non définie. Crée une clé sur le portail (Settings → API keys), puis "
               "`export NOMADIA_API_KEY=...` (PowerShell : `$env:NOMADIA_API_KEY=\"...\"`).")

@@ -1,0 +1,946 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Nomadia Scheduler API (v1) — transcription NON OFFICIELLE",
+    "version": "1.0.0-doc-2026-12-03",
+    "description": "Transcrit de la doc publique du 2026-12-03 ; non fourni par Nomadia, non confirmé par un appel réel. Source de vérité : https://scheduler-json-api.readme.io. Aucun crédit n'est débité sur une erreur. Schedule : 5 + ressources × jobs planifiés crédits ; geocode : 1 crédit par lot de 10."
+  },
+  "servers": [
+    {
+      "url": "https://scheduler-api.nomadia-app.com/api"
+    }
+  ],
+  "security": [
+    {
+      "ApiKey": []
+    }
+  ],
+  "paths": {
+    "/v1/schedule": {
+      "post": {
+        "operationId": "schedule",
+        "summary": "Planifier jobs et ressources",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InputDataset"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Plan calculé",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutputDataset"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_request, too_many_jobs, too_many_resources",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "invalid_api_key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "trial_no_credits, no_credits",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "account_blocked, trial_expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "result_too_large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "engine_error, geocoding_unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "engine_timeout (réponse jusqu'à ~45 s sur les gros plans)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/geocode": {
+      "post": {
+        "operationId": "geocode",
+        "summary": "Géocoder 1 à 100 adresses (la doc écrit aussi /geocode sans /v1 : incohérence au 03/12, essayer les deux)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GeocodeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Résultats dans le même ordre",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GeocodeResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_request, too_many_jobs, too_many_resources",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "invalid_api_key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "trial_no_credits, no_credits",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "account_blocked, trial_expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "result_too_large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "engine_error, geocoding_unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "engine_timeout (réponse jusqu'à ~45 s sur les gros plans)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "ApiKey": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "x-api-key"
+      }
+    },
+    "schemas": {
+      "InputDataset": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "jobs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Job"
+            },
+            "maxItems": 2000
+          },
+          "resources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Resource"
+            },
+            "maxItems": 50
+          },
+          "locations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Location"
+            }
+          },
+          "resource_types": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResourceType"
+            }
+          },
+          "job_types": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JobType"
+            }
+          },
+          "optimization_goal": {
+            "type": "string",
+            "default": "minimize_travel",
+            "enum": [
+              "minimize_travel",
+              "minimize_resources",
+              "maximize_on_time_starts",
+              "balance_workload"
+            ]
+          }
+        },
+        "required": [
+          "jobs",
+          "resources",
+          "locations"
+        ],
+        "description": "Les champs inconnus sont rejetés (400 invalid_request)."
+      },
+      "Job": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "location_id": {
+            "type": "string"
+          },
+          "duration": {
+            "type": "string",
+            "format": "duration",
+            "example": "PT30M",
+            "description": "Durée ISO 8601"
+          },
+          "time_window": {
+            "$ref": "#/components/schemas/TimeWindow"
+          },
+          "priority": {
+            "type": "string",
+            "default": "normal",
+            "description": "low | normal | high | critical, ou l'id d'un job_types[] custom"
+          },
+          "fixed_resource_id": {
+            "type": "string"
+          },
+          "required_skills": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Compétences, sensibles à la casse"
+          },
+          "split_allowed": {
+            "type": "boolean"
+          },
+          "fixed_start": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-07T08:00:00+01:00",
+            "description": "ISO 8601 avec offset (une date sans offset est ambiguë)"
+          }
+        },
+        "required": [
+          "id",
+          "duration",
+          "location_id",
+          "time_window"
+        ]
+      },
+      "TimeWindow": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "earliest_start": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-07T08:00:00+01:00",
+            "description": "ISO 8601 avec offset (une date sans offset est ambiguë)"
+          },
+          "latest_start": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-07T08:00:00+01:00",
+            "description": "ISO 8601 avec offset (une date sans offset est ambiguë)"
+          },
+          "late_start": {
+            "type": "string",
+            "enum": [
+              "forbidden",
+              "allowed"
+            ],
+            "default": "forbidden"
+          },
+          "start_preference": {
+            "type": "string",
+            "enum": [
+              "none",
+              "earliest"
+            ],
+            "default": "none"
+          }
+        },
+        "required": [
+          "earliest_start",
+          "latest_start"
+        ]
+      },
+      "JobType": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "required_skills": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Compétences, sensibles à la casse"
+          },
+          "value_per_hour": {
+            "type": "number"
+          },
+          "split_allowed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "description": "Prédéfinis : low, normal, high, critical ; un id identique surcharge champ par champ."
+      },
+      "Resource": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "cost_level": {
+            "type": "string",
+            "default": "standard",
+            "description": "low | standard | high, ou l'id d'un resource_types[] custom"
+          },
+          "max_overtime": {
+            "type": "string",
+            "format": "duration",
+            "example": "PT30M",
+            "description": "Durée ISO 8601"
+          },
+          "shifts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Shift"
+            }
+          },
+          "unavailabilities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResourceUnavailability"
+            }
+          },
+          "skills": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Compétences, sensibles à la casse"
+          },
+          "start_location_id": {
+            "type": "string"
+          },
+          "end_location_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "ResourceType": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "start_location_id": {
+            "type": "string"
+          },
+          "end_location_id": {
+            "type": "string"
+          },
+          "skills": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Compétences, sensibles à la casse"
+          },
+          "cost_per_kilometre": {
+            "type": "number"
+          },
+          "cost_per_hour": {
+            "type": "number"
+          },
+          "max_travel_time_from_start_location": {
+            "type": "string",
+            "format": "duration",
+            "example": "PT30M",
+            "description": "Durée ISO 8601"
+          },
+          "max_individual_travel_time": {
+            "type": "string",
+            "format": "duration",
+            "example": "PT30M",
+            "description": "Durée ISO 8601"
+          },
+          "max_travel_time_per_shift": {
+            "type": "string",
+            "format": "duration",
+            "example": "PT30M",
+            "description": "Durée ISO 8601"
+          },
+          "travel_time_multiplier": {
+            "type": "number",
+            "default": 1
+          },
+          "work_time_multiplier": {
+            "type": "number",
+            "default": 1
+          },
+          "min_jobs_per_shift": {
+            "type": "integer"
+          },
+          "max_jobs_per_shift": {
+            "type": "integer"
+          },
+          "pre_shift_travel_period": {
+            "type": "string",
+            "format": "duration",
+            "example": "PT30M",
+            "description": "Durée ISO 8601"
+          },
+          "post_shift_travel_period": {
+            "type": "string",
+            "format": "duration",
+            "example": "PT30M",
+            "description": "Durée ISO 8601"
+          },
+          "overtime_period": {
+            "type": "string",
+            "format": "duration",
+            "example": "PT30M",
+            "description": "Durée ISO 8601"
+          },
+          "overtime_cost_multiplier": {
+            "type": "number",
+            "default": 1.5
+          },
+          "shift_penalty": {
+            "type": "number",
+            "default": 0
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "description": "Prédéfinis : low, standard, high."
+      },
+      "Location": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "latitude": {
+            "type": "number"
+          },
+          "longitude": {
+            "type": "number"
+          },
+          "additional_travel_time": {
+            "type": "string",
+            "format": "duration",
+            "example": "PT30M",
+            "description": "Durée ISO 8601"
+          }
+        },
+        "required": [
+          "id",
+          "latitude",
+          "longitude"
+        ]
+      },
+      "Shift": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-07T08:00:00+01:00",
+            "description": "ISO 8601 avec offset (une date sans offset est ambiguë)"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-07T08:00:00+01:00",
+            "description": "ISO 8601 avec offset (une date sans offset est ambiguë)"
+          },
+          "breaks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Break"
+            }
+          },
+          "start_location_id": {
+            "type": "string"
+          },
+          "end_location_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "start",
+          "end"
+        ]
+      },
+      "Break": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "earliest_start": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-07T08:00:00+01:00",
+            "description": "ISO 8601 avec offset (une date sans offset est ambiguë)"
+          },
+          "latest_start": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-07T08:00:00+01:00",
+            "description": "ISO 8601 avec offset (une date sans offset est ambiguë)"
+          },
+          "duration": {
+            "type": "string",
+            "format": "duration",
+            "example": "PT30M",
+            "description": "Durée ISO 8601"
+          },
+          "fixed_start": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-07T08:00:00+01:00",
+            "description": "ISO 8601 avec offset (une date sans offset est ambiguë)"
+          }
+        }
+      },
+      "ResourceUnavailability": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-07T08:00:00+01:00",
+            "description": "ISO 8601 avec offset (une date sans offset est ambiguë)"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-07T08:00:00+01:00",
+            "description": "ISO 8601 avec offset (une date sans offset est ambiguë)"
+          },
+          "location_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "start",
+          "end"
+        ]
+      },
+      "OutputDataset": {
+        "type": "object",
+        "properties": {
+          "summary": {
+            "type": "object",
+            "properties": {
+              "jobs_submitted": {
+                "type": "integer"
+              },
+              "jobs_allocated": {
+                "type": "integer"
+              },
+              "jobs_unallocated": {
+                "type": "integer"
+              },
+              "resources_used": {
+                "type": "integer"
+              },
+              "work_time": {
+                "type": "integer"
+              },
+              "travel_time": {
+                "type": "integer"
+              },
+              "distance_in_metres": {
+                "type": "integer"
+              },
+              "on_time_starts": {
+                "type": "integer"
+              },
+              "late_starts": {
+                "type": "integer"
+              }
+            }
+          },
+          "routes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Route"
+            }
+          },
+          "unallocated_job_reasons": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "job_id": {
+                  "type": "string"
+                },
+                "unallocated_reason": {
+                  "type": "string",
+                  "description": "Liste ouverte (ex. NoPossibleResources, NoValidTimeWithinSchedulingWindow, AllPossibleResourcesFull…)"
+                }
+              }
+            }
+          },
+          "usage": {
+            "type": "object",
+            "properties": {
+              "credits_consumed": {
+                "type": "integer"
+              },
+              "credits_out_of_plan": {
+                "type": "integer"
+              },
+              "credit_balance": {
+                "type": "integer"
+              },
+              "plan": {
+                "type": "string"
+              },
+              "credits_expire_on": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "Route": {
+        "type": "object",
+        "properties": {
+          "resource_id": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "object",
+            "properties": {
+              "jobs": {
+                "type": "integer"
+              },
+              "start": {
+                "type": "string",
+                "format": "date-time",
+                "example": "2026-12-07T08:00:00+01:00",
+                "description": "ISO 8601 avec offset (une date sans offset est ambiguë)"
+              },
+              "end": {
+                "type": "string",
+                "format": "date-time",
+                "example": "2026-12-07T08:00:00+01:00",
+                "description": "ISO 8601 avec offset (une date sans offset est ambiguë)"
+              },
+              "work_time": {
+                "type": "integer"
+              },
+              "travel_time": {
+                "type": "integer"
+              },
+              "break_time": {
+                "type": "integer"
+              },
+              "distance_in_metres": {
+                "type": "integer"
+              },
+              "late_starts": {
+                "type": "integer"
+              }
+            }
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "travel",
+                    "visit",
+                    "break"
+                  ]
+                },
+                "start": {
+                  "type": "string",
+                  "format": "date-time",
+                  "example": "2026-12-07T08:00:00+01:00",
+                  "description": "ISO 8601 avec offset (une date sans offset est ambiguë)"
+                },
+                "end": {
+                  "type": "string",
+                  "format": "date-time",
+                  "example": "2026-12-07T08:00:00+01:00",
+                  "description": "ISO 8601 avec offset (une date sans offset est ambiguë)"
+                },
+                "job_id": {
+                  "type": "string"
+                },
+                "visit_id": {
+                  "type": "string"
+                },
+                "location_id": {
+                  "type": "string"
+                },
+                "start_location_id": {
+                  "type": "string"
+                },
+                "end_location_id": {
+                  "type": "string"
+                },
+                "distance_in_metres": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        }
+      },
+      "GeocodeAddress": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "address_line": {
+            "type": "string"
+          },
+          "address_line_ext": {
+            "type": "string"
+          },
+          "city": {
+            "type": "string"
+          },
+          "district": {
+            "type": "string"
+          },
+          "post_code": {
+            "type": "string"
+          },
+          "region": {
+            "type": "string"
+          },
+          "country_code": {
+            "type": "string"
+          }
+        },
+        "description": "Au moins un parmi address_line, city, post_code."
+      },
+      "GeocodeRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "addresses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GeocodeAddress"
+            },
+            "minItems": 1,
+            "maxItems": 100
+          }
+        },
+        "required": [
+          "addresses"
+        ]
+      },
+      "GeocodeResult": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "found": {
+            "type": "boolean"
+          },
+          "latitude": {
+            "type": "number"
+          },
+          "longitude": {
+            "type": "number"
+          },
+          "score": {
+            "type": "integer"
+          },
+          "quality": {
+            "type": "string"
+          },
+          "address_line": {
+            "type": "string"
+          },
+          "post_code": {
+            "type": "string"
+          },
+          "city": {
+            "type": "string"
+          },
+          "region": {
+            "type": "string"
+          },
+          "country_code": {
+            "type": "string"
+          }
+        }
+      },
+      "GeocodeResponse": {
+        "type": "object",
+        "properties": {
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GeocodeResult"
+            }
+          }
+        }
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "invalid_request",
+              "too_many_jobs",
+              "too_many_resources",
+              "invalid_api_key",
+              "trial_no_credits",
+              "no_credits",
+              "account_blocked",
+              "trial_expired",
+              "result_too_large",
+              "engine_error",
+              "engine_timeout",
+              "geocoding_unavailable"
+            ]
+          },
+          "error": {
+            "type": "string",
+            "description": "Texte humain : ne pas parser, se fier à `code`"
+          },
+          "addresses": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "details": {}
+        }
+      }
+    }
+  }
+}
