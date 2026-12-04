@@ -1,7 +1,7 @@
 ---
 name: nomadia
 description: Copilote pour le Scheduler API de Nomadia (optimisation de tournées et planning field service / livraison). Cadre le besoin, inspecte le projet existant, puis implémente l'intégration — jobs, ressources, fenêtres horaires, compétences, appels API v1, diagnostic d'un job non planifié ou d'une erreur 400. À utiliser dès qu'il est question de planifier des tournées/interventions, d'intégrer ou déboguer le Scheduler API de Nomadia, ou de migrer un ancien payload vers l'API v1.
-version: 2.0
+version: 2.1
 homepage: https://scheduler-json-api.readme.io
 ---
 
@@ -168,6 +168,15 @@ Règles complètes : `reference/regles-entretien.md` (à lire avant le premier e
 5. **Langue** : tout le skill est en français, mais réponds toujours dans la langue du client et
    retraduis tout livrable (PRD, handoff) avant de le lui remettre.
 
+## 3bis. Mode intégration (application existante du client)
+
+Si le client a déjà une application qui planifie et veut l'essayer **sans risque** : suis
+`reference/integration-mode.md`. Résumé : `scan_codebase.py` (lecture seule) → confirmer le mapping avec le
+client → `generate_adapter.py` (nouveau dossier, rien d'existant modifié) → tests sur la sandbox locale
+(`sandbox_server.py`) → un seul point d'appel → mode `shadow` sur le **compte test**. Règles : compte test
+uniquement (clé de prod jamais lue sans confirmation explicite), branche dédiée, jamais de devinette sur
+unité/fuseau, fonctions hors v1 signalées au client. La sandbox est un simulateur : jamais de chiffre de gain.
+
 ## 4. Modèle de données — résumé (détail exact : `reference/entities.md`)
 
 ![Modèle de données API v1](assets/data-model.svg)
@@ -193,6 +202,8 @@ par champ en déclarant un `job_types[]`/`resource_types[]` du même id, ou cré
 | `scripts/validate_payload.py` · `recommend_improvements.py` | uniquement pour automatiser l'une des deux moitiés (CI) |
 | `scripts/csv_to_payload.py` | le client a deux CSV (interventions, techniciens) : `--template` pour des modèles, puis conversion en payload |
 | `scripts/run.py` | premier appel réel en une commande : dry run par défaut (valide + coût max), `--yes` pour appeler, sauvegarder et analyser |
+| `scripts/scan_codebase.py` · `generate_adapter.py` · `sandbox_server.py` | mode intégration (§3bis) : scanner un dépôt client, générer l'adaptateur (off/shadow/on + repli), tester sur sandbox locale |
+| `reference/integration-mode.md` | procédure complète, règles d'or et limites du mode intégration |
 | `scripts/migrate_payload.py` | un payload/code existant utilise l'ancien schéma (sla, requirements, custom_duration…) |
 | `scripts/compare_scenarios.py` | prouver un gain entre deux configs (sans clé : diff de config ; avec clé : vrai avant/après, **consomme des crédits**, accord explicite requis) |
 | `scripts/generate_load_test.py` | générer un payload de charge ; affiche le coût max avant d'écrire, ne fait aucun appel |

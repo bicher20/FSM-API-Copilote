@@ -1,5 +1,16 @@
 # Changelog du skill
 
+## 2.1 — 2026-12-04 — Mode intégration + sandbox locale
+- **Mode intégration** (`reference/integration-mode.md`) : `scan_codebase.py` (lecture seule : langages, points
+  d'insertion, modèles candidats, brouillon de mapping) → `generate_adapter.py` (nouveau dossier Python ou fichier
+  Node, rien d'existant modifié, refuse un mapping « A CONFIRMER ») → adaptateur avec modes `off` / `shadow` /
+  `on`, repli automatique, journal JSONL, comparaison avec l'ancienne logique.
+- **Compte test par défaut** : `NOMADIA_ENV=test` ne lit que `NOMADIA_TEST_API_KEY` ; la clé de prod exige
+  `NOMADIA_ENV=prod` + `NOMADIA_CONFIRM_PROD=yes`.
+- **Sandbox locale** `sandbox_server.py` : simule `/v1/schedule` et `/v1/geocode` (auth, validation stricte,
+  erreurs, crédits, pannes injectables). Simulateur, pas le moteur Nomadia.
+- Tests : `test_integration_mode.py` (scan, génération, adaptateurs Python et Node générés, sandbox).
+
 ## 2.0 — 2026-12-04 — Migration vers l'API v1 + outils d'adoption
 **Rupture de schéma.** La doc publique du Scheduler API (pages `quick-start`, `api-keys`, `post_schedule`,
 `post_geocode`, mises à jour le 03/12/2026) décrit un schéma entièrement refondu par rapport à celui relevé le

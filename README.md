@@ -51,6 +51,8 @@ Ta clé API : https://scheduler-api.nomadia-app.com/dashboard → **Settings →
 | **Un coût maîtrisé** | `run.py` montre le coût maximum et n'appelle qu'avec `--yes` ; les erreurs de l'API ne coûtent rien |
 | **Du CSV au plan** | `csv_to_payload.py` convertit un export Excel (interventions + techniciens) en payload |
 | **Une migration sans douleur** | `migrate_payload.py` convertit l'ancien schéma et liste honnêtement ce qui n'a pas d'équivalent |
+| **Brancher l'appli du client sans risque** | mode intégration : scan du dépôt, adaptateur généré (off / shadow / on + repli), compte test par défaut, tests sur sandbox locale — `reference/integration-mode.md` |
+| **Une sandbox locale** | `sandbox_server.py` simule l'API (sans clé ni crédit) pour tester les échanges ; simulateur, pas le moteur Nomadia |
 | **Un plan expliqué** | taux d'allocation, jobs non planifiés *avec la cause probable*, ratio trajet/travail, retards, solde de crédits |
 | **Des chiffres pour convaincre** | `reference/kpis-metier.md`, `compare_scenarios.py` (avant/après mesuré, jamais promis) |
 | **Un entretien de découverte guidé** | QCM conversationnel avec état persistant et PRD final (`interview_state.py`) |
@@ -76,9 +78,10 @@ skill/                     ← le skill : tout ce qui est installé chez le clie
   llms.txt                 index pour un agent IA qui découvre le skill
   troubleshooting.md       diagnostic par symptôme (erreurs HTTP, job non planifié, plan étrange)
   reference/               schéma des champs, KPIs, offre complète, découverte du besoin, entretien
-  scripts/                 doctor · run · csv_to_payload · migrate_payload · validate · recommend ·
+  scripts/                 doctor · run · scan_codebase · generate_adapter · sandbox_server · csv_to_payload · migrate_payload · validate · recommend ·
                            compare_scenarios · generate_load_test · match_data_model · interview_state + tests
   snippets/                clients Python et JavaScript
+  templates/               modèles de l'adaptateur d'intégration (Python, Node)
   assets/                  schémas SVG (banner, parcours en 5 étapes, modèle de données)
   examples/                payloads valides (+ offre-complete/ : formes hors API, jamais à envoyer)
 app/index.html             copilote de découverte commerciale en chat (une page, aucune dépendance)
