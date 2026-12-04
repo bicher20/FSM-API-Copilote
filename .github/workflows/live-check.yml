@@ -1,0 +1,49 @@
+name: Test réel (compte test)
+
+# Chaque lundi + à la demande : appelle l'API réelle avec la clé du COMPTE TEST (secret NOMADIA_TEST_API_KEY),
+# ~8 crédits par passage, et vérifie que les réponses ont exactement la forme attendue par le skill.
+on:
+  schedule:
+    - cron: "37 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Appels réels sur le compte test
+        id: live
+        env:
+          NOMADIA_TEST_API_KEY: ${{ secrets.NOMADIA_TEST_API_KEY }}
+        run: |
+          set +e
+          python skill/scripts/live_check.py --md live-check.md --save-dir live-responses
+          echo "status=$?" >> "$GITHUB_OUTPUT"
+          cat live-check.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Réponses réelles (données de test uniquement)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: live-responses
+          path: live-responses/
+          if-no-files-found: ignore
+      - name: Ouvrir une issue en cas d'écart
+        if: steps.live.outputs.status == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh label create test-reel --color B60205 --description "Écart entre l'API réelle et le skill" 2>/dev/null || true
+          num=$(gh issue list --label test-reel --state open --json number --jq '.[0].number')
+          if [ -n "$num" ]; then gh issue comment "$num" --body-file live-check.md
+          else gh issue create --title "Test réel : écart entre l'API et le skill" --label test-reel --body-file live-check.md; fi
+      - name: Échec visible si écart
+        if: steps.live.outputs.status == '1'
+        run: exit 1
