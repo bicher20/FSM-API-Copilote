@@ -10,7 +10,7 @@
 // mentionné. Surchargeable via NOMADIA_BASE_URL (ex. une URL de test fournie par Nomadia).
 const BASE_URL = (
   (typeof process !== "undefined" && process.env && process.env.NOMADIA_BASE_URL) ||
-  "https://scheduler-api.nomadia-app.com/api"
+  "https://scheduler-api-test.nomadia-app.com/api"
 ).replace(/\/+$/, "");
 
 // Codes d'erreur de la doc (champ `code` du corps JSON). Ne pas parser `error` (texte humain).

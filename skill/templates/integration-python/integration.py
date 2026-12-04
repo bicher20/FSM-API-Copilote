@@ -21,13 +21,14 @@ from . import adapters, client, mapper
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
 _pending = []
-DEFAULT_URL = "https://scheduler-api.nomadia-app.com/api"
+DEFAULT_URL = "https://scheduler-api-test.nomadia-app.com/api"  # environnement de TEST Nomadia
+PROD_URL = "https://scheduler-api.nomadia-app.com/api"  # production (adresse de la doc publique)
 
 
 def _cfg():
     env = os.environ.get("NOMADIA_ENV", "test").lower()
     return {"mode": os.environ.get("NOMADIA_MODE", "off").lower(), "env": env,
-            "url": os.environ.get("NOMADIA_BASE_URL", DEFAULT_URL),
+            "url": os.environ.get("NOMADIA_BASE_URL") or (PROD_URL if env == "prod" else DEFAULT_URL),
             "timeout": float(os.environ.get("NOMADIA_TIMEOUT", "50")),
             "log": os.environ.get("NOMADIA_LOG", "nomadia_shadow.jsonl"),
             "test_plans": {p.strip() for p in os.environ.get("NOMADIA_TEST_PLANS", "trial,sandbox,test").split(",")}}

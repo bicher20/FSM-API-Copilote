@@ -6,11 +6,10 @@ conversation, suis ces étapes toi-même avec l'utilisateur plutôt que de les r
 
 ## 0. Ce qu'il faut savoir avant de commencer (API v1, doc du 03/12/2026)
 
-- Un seul serveur documenté : `https://scheduler-api.nomadia-app.com/api` (appels sur `/v1/schedule`
-  et `/geocode`). **Plus d'environnement de test séparé dans la doc.** L'ancien hôte
-  `scheduler-api-test.nomadia-app.com` (annoncé par Nomadia le 23/10/2026, versions non définitives)
-  n'est plus documenté : un projet qui le cible encore doit migrer.
-- Portail pour créer ses clés : https://scheduler-api.nomadia-app.com/dashboard → **Settings → API keys**
+- Serveur à utiliser : **l'environnement de TEST** `https://scheduler-api-test.nomadia-app.com/api` (appels sur `/v1/schedule` et `/v1/geocode`).
+  L'adresse de production citée par la doc publique (`https://scheduler-api.nomadia-app.com/api`) ne répondait pas au 04/12/2026 (domaine
+  inexistant) : ne la viser que sur instruction explicite de Nomadia.
+- Portail pour créer ses clés (test) : https://scheduler-api-test.nomadia-app.com/dashboard/cles-api
   (5 clés max par compte, clé affichée **une seule fois**, un nom par usage conseillé).
 - **Le schéma a changé** par rapport aux premières versions du skill (≤ 1.37) : si le client a déjà
   des payloads, `scripts/migrate_payload.py` les convertit (voir `SKILL.md`). L'API rejette désormais
@@ -40,8 +39,8 @@ requête), demande :
 
 > As-tu déjà un compte sur le portail Nomadia Scheduler et ta propre clé API ?
 
-- **Si non** : dirige-le vers https://scheduler-api.nomadia-app.com/dashboard pour créer son compte
-  (essai) et générer sa clé (Settings → API keys). Ne jamais lui proposer une clé déjà présente
+- **Si non** : dirige-le vers le portail de test https://scheduler-api-test.nomadia-app.com/dashboard/cles-api pour créer son compte
+  (essai) et générer sa clé. Ne jamais lui proposer une clé déjà présente
   ailleurs (y compris la tienne si tu es l'intégrateur et pas le client final).
 - **Si `NOMADIA_API_KEY` est déjà définie dans l'environnement** (shell, `.env`…) : ne jamais supposer
   qu'elle appartient au client courant — confirmer à qui elle appartient avant tout appel réel. Une
@@ -73,7 +72,7 @@ Aucun appel réseau : validation locale + recommandations basées sur la configu
 python3 -c "
 import os, json, urllib.request, urllib.error
 
-BASE_URL = os.environ.get('NOMADIA_BASE_URL', 'https://scheduler-api.nomadia-app.com/api').rstrip('/')
+BASE_URL = os.environ.get('NOMADIA_BASE_URL', 'https://scheduler-api-test.nomadia-app.com/api').rstrip('/')
 print(f'[INFO] Appel réel vers {BASE_URL} — consomme des crédits (5 + ressources x jobs planifiés).')
 
 key = os.environ['NOMADIA_API_KEY']
@@ -128,12 +127,12 @@ du skill : faire l'appel depuis un poste ayant un accès normal.
 
 ## Erreur DNS (« Name or service not known » / « could not resolve host »)
 
-1. Vérifier l'hôte ciblé : c'est `scheduler-api.nomadia-app.com` (l'ancien `scheduler-api-test…` n'est
-   plus documenté). Chercher dans le code/`.env` un `NOMADIA_BASE_URL` périmé.
+1. Vérifier l'hôte ciblé : c'est `scheduler-api-test.nomadia-app.com` (environnement de test). L'adresse de
+   production de la doc, `scheduler-api.nomadia-app.com`, n'existait pas au 04/12/2026. Chercher dans le code/`.env` un `NOMADIA_BASE_URL` périmé.
 2. Vérifier avec un résolveur public :
    ```bash
-   dig @1.1.1.1 scheduler-api.nomadia-app.com
-   # ou : nslookup scheduler-api.nomadia-app.com 1.1.1.1
+   dig @1.1.1.1 scheduler-api-test.nomadia-app.com
+   # ou : nslookup scheduler-api-test.nomadia-app.com 1.1.1.1
    ```
 3. Si ça ne résout toujours rien, le problème est local (VPN, proxy d'entreprise, filtrage, `/etc/hosts`) :
    essayer depuis un autre réseau (partage de connexion mobile, par exemple).

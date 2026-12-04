@@ -51,7 +51,7 @@ def main():
     print("→ Relance ton agent (Claude Code, Cursor…), puis dis-lui par exemple :")
     print('   « Utilise le skill nomadia : j\'ai un fichier d\'interventions, planifie mes tournées. »')
     print(f"→ Sans agent : python {dest / 'scripts' / 'csv_to_payload.py'} --template ./mon-projet")
-    print("→ Clé API : https://scheduler-api.nomadia-app.com/dashboard → Settings → API keys")
+    print("→ Clé API (environnement de test) : https://scheduler-api-test.nomadia-app.com/dashboard/cles-api")
 
 
 if __name__ == "__main__":

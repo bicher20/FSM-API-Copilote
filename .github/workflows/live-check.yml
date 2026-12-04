@@ -23,14 +23,15 @@ jobs:
         id: live
         env:
           NOMADIA_TEST_API_KEY: ${{ secrets.NOMADIA_TEST_API_KEY }}
+          NOMADIA_BASE_URL: ${{ vars.NOMADIA_BASE_URL }}   # facultatif ; défaut : environnement de test
         run: |
           set +e
           python skill/scripts/live_check.py --md live-check.md --save-dir live-responses
           echo "status=$?" >> "$GITHUB_OUTPUT"
-          cat live-check.md >> "$GITHUB_STEP_SUMMARY"
+          cat live-check.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || echo "Rapport absent : voir le log." >> "$GITHUB_STEP_SUMMARY"
       - name: Réponses réelles (données de test uniquement)
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: live-responses
           path: live-responses/

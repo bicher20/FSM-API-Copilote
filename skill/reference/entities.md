@@ -19,14 +19,13 @@ Ne jamais écrire un champ de mémoire : ouvrir ce fichier.
 ## Serveur et endpoints
 
 
-- Serveur : `https://scheduler-api.nomadia-app.com/api` — plus d'environnement de test séparé
-  mentionné par la doc.
+- Serveur à utiliser : **environnement de TEST** `https://scheduler-api-test.nomadia-app.com/api`. La doc publique ne cite que
+  `https://scheduler-api.nomadia-app.com/api` (production), qui n'existait pas dans le DNS au 04/12/2026.
 - `POST /v1/schedule` (quick-start : « Base URL `https://scheduler-api.nomadia-app.com/api/v1/` »).
 - `POST /geocode` : la page geocode écrit `https://scheduler-api.nomadia-app.com/api/geocode`
   (sans `/v1`) alors que le quick-start parle de `/api/v1/` pour les deux endpoints.
   **Résolu le 04/12** : l'OpenAPI officiel publié dans la doc donne `POST /api/v1/geocode` (les clients gardent `/api/geocode` en repli).
-- Auth : header `x-api-key`. Portail : https://scheduler-api.nomadia-app.com/dashboard →
-  Settings → API keys.
+- Auth : header `x-api-key`. Portail de test (clés) : https://scheduler-api-test.nomadia-app.com/dashboard/cles-api.
 - Dates `date-time` ISO 8601 ; durées ISO 8601 (`PT30M`).
 - Limites : 2 000 jobs et 50 ressources par requête ; corps max 1 Mo (rejeté avant l'API,
   sans corps JSON d'erreur) ; géocodage 100 adresses/appel ; réponse « quelques secondes,
@@ -168,4 +167,4 @@ Réponse `{ "results": [ ... ] }` dans le même ordre : `id`, `found`, `latitude
 | `job.availabilities` / `job.unavailabilities` | supprimé | |
 | `value_per_hour` sur le job | uniquement sur `job_types[]` | |
 | réponse `allocations`, `travels`, `break_allocations` | `routes[].steps[]` (`travel`/`visit`/`break`) + `summary` + `usage` | |
-| `POST scheduler-api-test.../api/schedule` | `POST scheduler-api.nomadia-app.com/api/v1/schedule` | plus d'environnement de test séparé dans la doc |
+| `POST scheduler-api-test.../api/schedule` | `POST scheduler-api-test.nomadia-app.com/api/v1/schedule` | même hôte de test ; chemin `/v1/` |

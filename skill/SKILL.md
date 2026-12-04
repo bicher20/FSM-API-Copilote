@@ -34,8 +34,10 @@ l'exemple, puis orienter vers le contact nommé, jamais un contact anonyme :
 
 ## Les faits à connaître (API v1)
 
-- `POST https://scheduler-api.nomadia-app.com/api/v1/schedule` · `POST …/api/v1/geocode` (100 adresses max ;
+- **Environnement de TEST, toujours** : `POST https://scheduler-api-test.nomadia-app.com/api/v1/schedule` · `POST …/api/v1/geocode` (100 adresses max ;
   chemin confirmé par l'OpenAPI officiel ; les clients gardent `/api/geocode` en repli).
+- Clés : portail de test https://scheduler-api-test.nomadia-app.com/dashboard/cles-api. L'adresse de production de la doc (`scheduler-api.nomadia-app.com`)
+  ne répondait pas au 04/12/2026 (domaine inexistant) : ne jamais la viser sans instruction explicite.
   Plus d'environnement de test séparé dans la doc. Portail/clés : `…/dashboard` → Settings → API keys
   (5 clés max, affichée une seule fois).
 - Auth : header `x-api-key`. Appel **synchrone** (quelques secondes, jusqu'à ~45 s).

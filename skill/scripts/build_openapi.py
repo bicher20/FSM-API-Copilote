@@ -134,7 +134,8 @@ def openapi():
                  "description": "Alignée sur l'OpenAPI officiel de https://scheduler-json-api.readme.io (vérifié le 2026-12-04)."
                                 " Source de vérité : https://scheduler-json-api.readme.io. Aucun crédit n'est débité sur "
                                 "une erreur. Schedule : 5 + ressources × jobs planifiés crédits ; geocode : 1 crédit par lot de 10."},
-        "servers": [{"url": "https://scheduler-api.nomadia-app.com/api"}],
+        "servers": [{"url": "https://scheduler-api-test.nomadia-app.com/api", "description": "Environnement de TEST Nomadia (à utiliser)"},
+                    {"url": "https://scheduler-api.nomadia-app.com/api", "description": "Production (adresse de la doc publique)"}],
         "security": [{"ApiKey": []}],
         "paths": {
             "/v1/schedule": {"post": {"operationId": "schedule", "summary": "Planifier jobs et ressources",
@@ -169,10 +170,10 @@ def postman():
         "url": {"raw": "{{base_url}}/v1/geocode", "host": ["{{base_url}}"], "path": ["v1", "geocode"]}}}
     return {"info": {"name": "Nomadia Scheduler API v1 (FSM-API-Copilote)", "schema":
                      "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-                     "description": "base_url = https://scheduler-api.nomadia-app.com/api (compte TEST) ou "
+                     "description": "base_url = https://scheduler-api-test.nomadia-app.com/api (environnement de TEST) ou "
                                     "http://127.0.0.1:8787/api (sandbox locale : python scripts/nomadia.py sandbox). "
                                     "api_key : clé du compte test, jamais en clair dans la collection."},
-            "variable": [{"key": "base_url", "value": "http://127.0.0.1:8787/api"}, {"key": "api_key", "value": ""}],
+            "variable": [{"key": "base_url", "value": "https://scheduler-api-test.nomadia-app.com/api"}, {"key": "api_key", "value": ""}],
             "item": [item("Planifier — minimal", "/v1/schedule", "01_minimal.json", ok),
                      item("Planifier — compétence requise", "/v1/schedule", "02_competence_requise.json", ok), geo]}
 

@@ -60,7 +60,8 @@ python skill/scripts/nomadia.py run payload.json --yes   # appel réel + analyse
 **Autre langage que Python ?** Une spécification OpenAPI et une collection Postman (identiques à
 l'OpenAPI officiel de la doc, vérifié chaque semaine) sont dans `skill/reference/` : `openapi-v1.json`, `nomadia.postman_collection.json`.
 
-Ta clé API : https://scheduler-api.nomadia-app.com/dashboard → **Settings → API keys** (affichée une seule fois).
+Ta clé API : portail de **test** Nomadia, https://scheduler-api-test.nomadia-app.com/dashboard/cles-api (affichée une seule fois). Toutes les commandes visent
+l'environnement de test `https://scheduler-api-test.nomadia-app.com/api` par défaut.
 
 ## Ce que tu obtiens
 

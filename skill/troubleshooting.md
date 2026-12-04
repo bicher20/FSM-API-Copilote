@@ -96,9 +96,9 @@ champ n'a changé (y compris un `id` généré différemment à chaque appel cô
 - Sandbox cloud avec liste blanche de domaines : l'appel échoue avec une erreur réseau même avec une
   clé valide — faire l'appel depuis un poste ayant un accès normal.
 - `Name or service not known` : vérifier avec un résolveur public
-  (`nslookup scheduler-api.nomadia-app.com 1.1.1.1`). **L'ancien hôte `scheduler-api-test.nomadia-app.com`
-  n'est plus documenté** (doc du 03/12/2026) : un projet qui le cible encore doit passer sur
-  `https://scheduler-api.nomadia-app.com/api/v1/…` avec une clé créée sur le portail actuel.
+  (`nslookup scheduler-api-test.nomadia-app.com 1.1.1.1`). **Le bon hôte est l'environnement de test
+  `scheduler-api-test.nomadia-app.com`.** L'adresse de production de la doc publique (`scheduler-api.nomadia-app.com`)
+  n'existait pas au 04/12/2026 : un `NOMADIA_BASE_URL` qui la vise donne exactement cette erreur.
 - Problème local (VPN, proxy d'entreprise, `/etc/hosts`) : tester depuis un autre réseau.
 
 ## 9. Checklist pré-vol (ce que `doctor.py` vérifie)

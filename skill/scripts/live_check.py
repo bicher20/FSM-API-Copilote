@@ -30,7 +30,7 @@ sys.path.insert(0, HERE)
 import build_openapi  # noqa: E402
 import validate_payload as vp  # noqa: E402
 
-DEFAULT_URL = "https://scheduler-api.nomadia-app.com/api"
+DEFAULT_URL = "https://scheduler-api-test.nomadia-app.com/api"
 
 
 def next_monday():
@@ -67,6 +67,8 @@ def post(base, path, key, body, timeout=60):
             return e.code, json.loads(e.read() or b"{}")
         except ValueError:
             return e.code, {}
+    except (urllib.error.URLError, OSError) as e:  # DNS, réseau, délai : rapporté, jamais un plantage
+        return 0, {"code": "network", "details": f"serveur injoignable : {getattr(e, 'reason', e)}"}
 
 
 def shape_errors(obj, schema_name, schemas, path="réponse"):
@@ -139,7 +141,7 @@ def run(base, key, save_dir=None):
 
 def render(results, base, md=False):
     ok = all(r[1] for r in results)
-    who = "L'API réelle (compte test)" if base.rstrip("/") == DEFAULT_URL else f"Le serveur {base}"
+    who = "L'API Nomadia (environnement de test)" if base.rstrip("/") == DEFAULT_URL else f"Le serveur {base}"
     head = f"✅ {who} répond exactement comme le skill l'attend." if ok else f"❌ Écart entre {who} et le skill."
     out = (["# Test réel Nomadia (compte test)", "", head, "", f"Serveur : `{base}`", "",
             "| Vérification | Résultat | Détail |", "|---|---|---|"] if md else [head, f"Serveur : {base}"])
@@ -150,7 +152,7 @@ def render(results, base, md=False):
 
 def main():
     ap = argparse.ArgumentParser(description="Test réel sur le compte test Nomadia.")
-    ap.add_argument("--base-url", default=os.environ.get("NOMADIA_BASE_URL", DEFAULT_URL))
+    ap.add_argument("--base-url", default=os.environ.get("NOMADIA_BASE_URL") or DEFAULT_URL)
     ap.add_argument("--md")
     ap.add_argument("--save-dir")
     a = ap.parse_args()

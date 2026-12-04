@@ -37,7 +37,7 @@ from recommend_improvements import recommend_from_payload  # noqa: E402
 
 # API v1 : un seul serveur (plus d'environnement de test séparé dans la doc du 03/12/2026).
 # Surchargeable via NOMADIA_BASE_URL (ex. une URL de test fournie par Nomadia).
-BASE_URL = os.environ.get("NOMADIA_BASE_URL", "https://scheduler-api.nomadia-app.com/api").rstrip("/")
+BASE_URL = os.environ.get("NOMADIA_BASE_URL", "https://scheduler-api-test.nomadia-app.com/api").rstrip("/")
 
 _announced = False
 

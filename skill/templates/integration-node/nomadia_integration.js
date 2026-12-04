@@ -11,7 +11,8 @@
 const fs = require('fs');
 
 const MAPPING = /*__MAPPING__*/null;
-const DEFAULT_URL = 'https://scheduler-api.nomadia-app.com/api';
+const DEFAULT_URL = 'https://scheduler-api-test.nomadia-app.com/api'; // environnement de TEST Nomadia
+const PROD_URL = 'https://scheduler-api.nomadia-app.com/api'; // production (adresse de la doc publique)
 const pending = new Set();
 
 class MappingError extends Error {}
@@ -104,7 +105,7 @@ function parsePlan(r, reverse) {
 
 const cfg = () => ({
   mode: (process.env.NOMADIA_MODE || 'off').toLowerCase(), env: (process.env.NOMADIA_ENV || 'test').toLowerCase(),
-  url: (process.env.NOMADIA_BASE_URL || DEFAULT_URL).replace(/\/$/, ''), timeout: Number(process.env.NOMADIA_TIMEOUT || 50) * 1000,
+  url: (process.env.NOMADIA_BASE_URL || ((process.env.NOMADIA_ENV || 'test').toLowerCase() === 'prod' ? PROD_URL : DEFAULT_URL)).replace(/\/$/, ''), timeout: Number(process.env.NOMADIA_TIMEOUT || 50) * 1000,
   log: process.env.NOMADIA_LOG || 'nomadia_shadow.jsonl',
   testPlans: new Set((process.env.NOMADIA_TEST_PLANS || 'trial,sandbox,test').split(',').map((x) => x.trim())),
 });

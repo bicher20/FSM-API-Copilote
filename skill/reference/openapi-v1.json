@@ -7,7 +7,12 @@
   },
   "servers": [
     {
-      "url": "https://scheduler-api.nomadia-app.com/api"
+      "url": "https://scheduler-api-test.nomadia-app.com/api",
+      "description": "Environnement de TEST Nomadia (à utiliser)"
+    },
+    {
+      "url": "https://scheduler-api.nomadia-app.com/api",
+      "description": "Production (adresse de la doc publique)"
     }
   ],
   "security": [

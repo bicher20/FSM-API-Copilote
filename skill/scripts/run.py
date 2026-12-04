@@ -13,7 +13,7 @@ La clé API vient de la variable d'environnement NOMADIA_API_KEY (jamais en argu
 Options :
     --yes             confirme l'appel réel (consomme des crédits : 5 + ressources × jobs planifiés)
     --out FICHIER     réponse sauvegardée ici (défaut : <payload>.response.json)
-    --base-url URL    défaut https://scheduler-api.nomadia-app.com/api (ou NOMADIA_BASE_URL)
+    --base-url URL    défaut https://scheduler-api-test.nomadia-app.com/api (ou NOMADIA_BASE_URL)
 
 Sans --yes, rien n'est envoyé : c'est le « dry run » qui montre le coût maximum et les [HIGH] éventuels.
 """
@@ -44,7 +44,7 @@ def main():
     ap.add_argument("payload")
     ap.add_argument("--yes", action="store_true")
     ap.add_argument("--out")
-    ap.add_argument("--base-url", default=os.environ.get("NOMADIA_BASE_URL", "https://scheduler-api.nomadia-app.com/api"))
+    ap.add_argument("--base-url", default=os.environ.get("NOMADIA_BASE_URL", "https://scheduler-api-test.nomadia-app.com/api"))
     a = ap.parse_args()
 
     try:

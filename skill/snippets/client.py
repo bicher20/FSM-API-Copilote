@@ -16,7 +16,7 @@ import requests
 
 # API v1 (doc publique du 03/12/2026) : un seul serveur, pas d'environnement de test séparé
 # mentionné. Surchargeable via NOMADIA_BASE_URL (ex. une URL de test fournie par Nomadia).
-BASE_URL = os.environ.get("NOMADIA_BASE_URL", "https://scheduler-api.nomadia-app.com/api").rstrip("/")
+BASE_URL = os.environ.get("NOMADIA_BASE_URL", "https://scheduler-api-test.nomadia-app.com/api").rstrip("/")
 
 # Codes d'erreur de la doc (champ `code` du corps JSON). Ne pas parser `error` (texte humain).
 # Aucun crédit n'est débité sur une erreur.

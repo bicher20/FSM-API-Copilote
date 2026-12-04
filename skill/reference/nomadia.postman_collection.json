@@ -2,12 +2,12 @@
   "info": {
     "name": "Nomadia Scheduler API v1 (FSM-API-Copilote)",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "base_url = https://scheduler-api.nomadia-app.com/api (compte TEST) ou http://127.0.0.1:8787/api (sandbox locale : python scripts/nomadia.py sandbox). api_key : clé du compte test, jamais en clair dans la collection."
+    "description": "base_url = https://scheduler-api-test.nomadia-app.com/api (environnement de TEST) ou http://127.0.0.1:8787/api (sandbox locale : python scripts/nomadia.py sandbox). api_key : clé du compte test, jamais en clair dans la collection."
   },
   "variable": [
     {
       "key": "base_url",
-      "value": "http://127.0.0.1:8787/api"
+      "value": "https://scheduler-api-test.nomadia-app.com/api"
     },
     {
       "key": "api_key",
