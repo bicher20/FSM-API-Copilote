@@ -1,5 +1,19 @@
 # Changelog du skill
 
+## 2.3 — 2026-12-04 — Pour chaque profil : développeur, ESN, décideur, DPO
+- **Entrées par rôle** dans le README (+ `README.en.md`), engagements explicites (compte test, rien d'existant
+  modifié, aucun gain inventé, adéquation honnête).
+- **ESN / intégrateur** : `fit_check.py` (v1 ou offre complète, 2 min), `estimate_integration.py` (fourchette
+  d'effort + signaux hors v1), `shadow_report.py` (rapport d'essai d'une page, critères de passage en `on`),
+  `split_batches.py` (lots par zone ≤ 50 ressources / 2 000 jobs, perte d'optimisation annoncée).
+- **DPO** : option `pseudonymize_ids` des adaptateurs Python et Node (ids opaques vers l'API, vrais ids
+  restitués localement) ; `reference/securite-rgpd.md`.
+- **Décideur** : `reference/dossier-decideur.md` (protocole d'essai, critères de sortie écrits d'avance).
+- **Veille doc** : `doc_watch.py` + GitHub Action hebdomadaire qui ouvre une issue en cas d'écart (heuristique,
+  faux positifs dans `vendor-docs/doc-watch-ignore.json` ; pas encore exécutée contre les vraies pages).
+- Journal shadow : champ `plan` (permet d'exclure les appels sandbox). Scanner : ignore les adaptateurs générés.
+- Ancien schéma 1.37 sorti du skill livré (`vendor-docs/legacy-2026-10-27/`).
+
 ## 2.2 — 2026-12-04 — Adoption : commande unique, OpenAPI, dépôt public assaini
 - **`scripts/nomadia.py`** : un seul point d'entrée (`demo` sans clé ni réseau, `init`, `convert`, `doctor`, `run`,
   `sandbox`, `scan`, `adapter`…). Les scripts historiques restent utilisables seuls.

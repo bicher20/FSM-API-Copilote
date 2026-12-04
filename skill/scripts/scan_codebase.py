@@ -54,8 +54,11 @@ ENTITY_HINT = re.compile(r"(job|task|tache|mission|intervention|visit|visite|rdv
 def walk(root):
     n = 0
     for dp, dns, fns in os.walk(root):
-        dns[:] = [d for d in dns if d not in SKIP_DIRS and not d.startswith(".")]
+        dns[:] = [d for d in dns if d not in SKIP_DIRS and not d.startswith(".")
+                  and not os.path.exists(os.path.join(dp, d, ".nomadia-generated"))]  # nos propres adaptateurs
         for fn in fns:
+            if fn.startswith("nomadia_") or (fn == "validate_payload.py" and "nomadia_sandbox_server.py" in fns):
+                continue
             ext = os.path.splitext(fn)[1].lower()
             if ext in LANG_BY_EXT or fn in ("package.json", "requirements.txt", "pyproject.toml", "pom.xml",
                                             "composer.json", "go.mod", "Gemfile", "build.gradle"):

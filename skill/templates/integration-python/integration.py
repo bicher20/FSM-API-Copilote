@@ -59,7 +59,7 @@ def _call_nomadia(jobs, resources, cfg):
     """-> plan neutre. Lève NomadiaUnavailable / MappingError ; l'appelant décide du repli."""
     with open(os.path.join(_HERE, "mapping.json"), encoding="utf-8") as f:
         m = json.load(f)
-    payload, skipped = mapper.build_payload(jobs, resources, m)
+    payload, skipped, reverse = mapper.build_payload(jobs, resources, m)
     if not payload["jobs"] or not payload["resources"]:
         raise client.NomadiaUnavailable(f"rien à envoyer après mapping ({len(skipped)} éléments écartés)")
     try:  # validation gratuite avant tout appel (fichier copié par generate_adapter.py)
@@ -74,7 +74,7 @@ def _call_nomadia(jobs, resources, cfg):
     if fail and ("127.0.0.1" in cfg["url"] or "localhost" in cfg["url"]):  # jamais vers l'API réelle
         extra["x-sandbox-fail"] = fail
     resp = client.post(cfg["url"], "/v1/schedule", _key(cfg), payload, cfg["timeout"], extra)
-    plan = mapper.parse_plan(resp)
+    plan = mapper.parse_plan(resp, reverse)
     plan["skipped_inputs"] = skipped
     plan_name = (plan["usage"] or {}).get("plan")
     if cfg["env"] == "test" and plan_name and plan_name not in cfg["test_plans"]:
@@ -103,7 +103,8 @@ def _shadow_worker(jobs, resources, legacy_result, cfg):
     try:
         plan = _call_nomadia(jobs, resources, cfg)
         _log(cfg, {"mode": "shadow", "ok": True, "latency_s": round(time.time() - t0, 2), "kpis": plan["kpis"],
-                   "credits": (plan["usage"] or {}).get("credits_consumed"), "unassigned": len(plan["unassigned"]),
+                   "credits": (plan["usage"] or {}).get("credits_consumed"), "plan": (plan["usage"] or {}).get("plan"),
+                   "unassigned": len(plan["unassigned"]),
                    "skipped_inputs": plan["skipped_inputs"][:20], "warning": plan.get("warning"),
                    **_compare(legacy_result, plan)})
     except Exception as e:  # noqa: BLE001
@@ -130,7 +131,8 @@ def schedule(jobs, resources, legacy=None):
     try:
         plan = _call_nomadia(jobs, resources, cfg)
         _log(cfg, {"mode": "on", "ok": True, "kpis": plan["kpis"], "unassigned": len(plan["unassigned"]),
-                   "credits": (plan["usage"] or {}).get("credits_consumed"), "warning": plan.get("warning")})
+                   "credits": (plan["usage"] or {}).get("credits_consumed"), "plan": (plan["usage"] or {}).get("plan"),
+                   "warning": plan.get("warning")})
         return adapters.neutral_to_client(plan)
     except Exception as e:  # noqa: BLE001
         _log(cfg, {"mode": "on", "ok": False, "fallback": legacy is not None,

@@ -37,6 +37,15 @@ export NOMADIA_MODE=shadow             # d'abord shadow, plusieurs jours, puis o
 ```
 Le journal affiche le plan du compte (`warning` si ce n'est pas un compte d'essai) et les crédits consommés.
 
+## Données personnelles
+
+`"pseudonymize_ids": true` dans `mapping.json` : l'API ne voit que des ids opaques (`J1`, `R1`…), les vrais ids
+sont restitués localement. Aucun nom, téléphone ni e-mail n'est envoyé. Le journal reste chez vous.
+
+## Rapport d'essai
+
+`python <skill>/scripts/nomadia.py report nomadia_shadow.jsonl --md rapport.md`
+
 ## Le point d'appel (la seule ligne à modifier dans votre code)
 
 ```python

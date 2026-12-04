@@ -50,6 +50,11 @@ function coords(o, spec, what) {
 function buildPayload(jobs, resources, m = MAPPING) {
   const off = m.timezone_offset, jm = m.job, rm = m.resource;
   const locs = [], ids = new Map(), skipped = [];
+  // pseudonymize_ids : ids opaques (J1, R1...) vers l'API ; `reverse` rend les vrais ids (parsePlan)
+  const pseudo = Boolean(m.pseudonymize_ids), jmap = new Map();
+  const rmap = new Map(pseudo ? resources.map((r, i) => [String(get(r, rm.id)), 'R' + (i + 1)]) : []);
+  const jidOut = (x) => (pseudo ? (jmap.has(x) || jmap.set(x, 'J' + (jmap.size + 1)), jmap.get(x)) : x);
+  const ridOut = (x) => (pseudo && rmap.has(x) ? rmap.get(x) : x);
   const locId = (lat, lng) => {
     const key = lat.toFixed(6) + ',' + lng.toFixed(6);
     if (!ids.has(key)) { ids.set(key, 'L' + (ids.size + 1)); locs.push({ id: ids.get(key), latitude: lat, longitude: lng }); }
@@ -60,7 +65,7 @@ function buildPayload(jobs, resources, m = MAPPING) {
     const id = String(get(j, jm.id));
     try {
       const [lat, lng] = coords(j, jm, 'job');
-      const job = { id, location_id: locId(lat, lng), duration: toDuration(get(j, jm.duration), jm.duration_unit),
+      const job = { id: jidOut(id), location_id: locId(lat, lng), duration: toDuration(get(j, jm.duration), jm.duration_unit),
         time_window: { earliest_start: toIso(get(j, jm.earliest_start), off), latest_start: toIso(get(j, jm.latest_start), off) } };
       if (jm.required_skills) { const sk = get(j, jm.required_skills); if (sk && sk.length !== 0) job.required_skills = arr(sk); }
       if (jm.priority) {
@@ -69,14 +74,14 @@ function buildPayload(jobs, resources, m = MAPPING) {
         const v = get(j, f), p = vals[String(v)] || (['low', 'normal', 'high', 'critical'].includes(String(v)) ? String(v) : null);
         if (p) job.priority = p;
       }
-      if (jm.fixed_resource_id) { const fr = get(j, jm.fixed_resource_id); if (fr != null && fr !== '') job.fixed_resource_id = String(fr); }
+      if (jm.fixed_resource_id) { const fr = get(j, jm.fixed_resource_id); if (fr != null && fr !== '') job.fixed_resource_id = ridOut(String(fr)); }
       outJobs.push(job);
     } catch (e) { if (e instanceof MappingError) skipped.push({ kind: 'job', id, reason: e.message }); else throw e; }
   }
   for (const r of resources) {
     const id = String(get(r, rm.id));
     try {
-      const res = { id, shifts: [{ start: toIso(get(r, rm.shift_start), off), end: toIso(get(r, rm.shift_end), off) }] };
+      const res = { id: ridOut(id), shifts: [{ start: toIso(get(r, rm.shift_start), off), end: toIso(get(r, rm.shift_end), off) }] };
       if (rm.latitude) { const [lat, lng] = coords(r, rm, 'ressource'); res.start_location_id = res.end_location_id = locId(lat, lng); }
       if (rm.skills) { const sk = get(r, rm.skills); if (sk && sk.length !== 0) res.skills = arr(sk); }
       outRes.push(res);
@@ -84,14 +89,16 @@ function buildPayload(jobs, resources, m = MAPPING) {
   }
   const payload = { jobs: outJobs, resources: outRes, locations: locs };
   if (m.optimization_goal) payload.optimization_goal = m.optimization_goal;
-  return { payload, skipped };
+  const reverse = new Map([...jmap, ...rmap].map(([k, v]) => [v, k]));
+  return { payload, skipped, reverse };
 }
 
-function parsePlan(r) {
+function parsePlan(r, reverse) {
+  const real = (x) => (reverse && reverse.has(x) ? reverse.get(x) : x);
   const assignments = [];
   for (const route of r.routes || []) for (const s of route.steps || [])
-    if (s.type === 'visit') assignments.push({ job_id: s.job_id, resource_id: route.resource_id, start: s.start, end: s.end });
-  return { assignments, unassigned: (r.unallocated_job_reasons || []).map((u) => ({ job_id: u.job_id, reason: u.unallocated_reason })),
+    if (s.type === 'visit') assignments.push({ job_id: real(s.job_id), resource_id: real(route.resource_id), start: s.start, end: s.end });
+  return { assignments, unassigned: (r.unallocated_job_reasons || []).map((u) => ({ job_id: real(u.job_id), reason: u.unallocated_reason })),
     kpis: r.summary || {}, usage: r.usage || {} };
 }
 
@@ -139,9 +146,9 @@ async function post(c, body, retries = 1) {
 }
 
 async function callNomadia(jobs, resources, c) {
-  const { payload, skipped } = buildPayload(jobs, resources);
+  const { payload, skipped, reverse } = buildPayload(jobs, resources);
   if (!payload.jobs.length || !payload.resources.length) throw new Unavailable(`rien à envoyer après mapping (${skipped.length} écartés)`);
-  const plan = parsePlan(await post(c, payload));
+  const plan = parsePlan(await post(c, payload), reverse);
   plan.skipped_inputs = skipped;
   const name = plan.usage && plan.usage.plan;
   if (c.env === 'test' && name && !c.testPlans.has(name)) plan.warning = `NOMADIA_ENV=test mais plan=${name} : clé d'essai ?`;
@@ -175,7 +182,7 @@ async function schedule(jobs, resources, { legacy } = {}) {
     const result = await legacy();
     const snapJ = [...jobs], snapR = [...resources], t0 = Date.now();
     const p = callNomadia(snapJ, snapR, c).then(
-      (plan) => log(c, { mode: 'shadow', ok: true, latency_s: (Date.now() - t0) / 1000, kpis: plan.kpis, credits: plan.usage.credits_consumed,
+      (plan) => log(c, { mode: 'shadow', ok: true, latency_s: (Date.now() - t0) / 1000, kpis: plan.kpis, credits: plan.usage.credits_consumed, plan: plan.usage.plan,
         unassigned: plan.unassigned.length, skipped_inputs: plan.skipped_inputs.slice(0, 20), warning: plan.warning, ...compare(result, plan) }),
       (e) => log(c, { mode: 'shadow', ok: false, latency_s: (Date.now() - t0) / 1000, error: `${e.name}: ${e.message}`, code: e.code }),
     ).finally(() => pending.delete(p));
@@ -184,7 +191,7 @@ async function schedule(jobs, resources, { legacy } = {}) {
   }
   try {
     const plan = await callNomadia(jobs, resources, c);
-    log(c, { mode: 'on', ok: true, kpis: plan.kpis, unassigned: plan.unassigned.length, credits: plan.usage.credits_consumed, warning: plan.warning });
+    log(c, { mode: 'on', ok: true, kpis: plan.kpis, unassigned: plan.unassigned.length, credits: plan.usage.credits_consumed, plan: plan.usage.plan, warning: plan.warning });
     return hooks.neutralToClient(plan);
   } catch (e) {
     log(c, { mode: 'on', ok: false, fallback: Boolean(legacy), error: `${e.name}: ${e.message}`, code: e.code });

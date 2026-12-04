@@ -29,8 +29,7 @@ parcourir le repo au hasard.
   self-service (transcrit des pages publiques de scheduler-json-api.readme.io, relevées le
   03/12/2026, pas de la doc PDF de l'offre complète), + table de correspondance ancien
   schéma -> v1. Source de vérité primaire — ne jamais répondre de mémoire.
-- reference/legacy-entities-2026-10-27.md — ANCIEN schéma (skill <= 1.37), archivé ; ne sert
-  qu'à comprendre un vieux payload.
+- (ancien schéma <= 1.37 : hors du skill, dans vendor-docs/legacy-2026-10-27/ du dépôt ; migrate_payload.py suffit.)
 - reference/offre-complete-nomadia.md — pour un besoin sans équivalent self-service
   (multi-ressources, stock, ordre entre jobs, horizon borné, récurrence, priorité de
   rdv dédiée) : exemple tiré de l'offre complète + comment orienter vers un contact
@@ -143,3 +142,5 @@ ci-dessus ne suppose un agent IA précis, seulement un accès fichiers + shell.
 - scripts/scan_codebase.py, generate_adapter.py, sandbox_server.py — outils du mode intégration ; templates/ = modèles générés.
 - scripts/nomadia.py — commande unique (demo, init, convert, doctor, run, sandbox, scan, adapter).
 - reference/openapi-v1.json, reference/nomadia.postman_collection.json — spécification et collection NON officielles (doc du 2026-12-03).
+- scripts/fit_check.py, estimate_integration.py, shadow_report.py, split_batches.py, doc_watch.py — adéquation, devis ESN, rapport d'essai, lots, veille doc.
+- reference/dossier-decideur.md, reference/securite-rgpd.md — décideur (essai sans risque) et DPO (données envoyées, pseudonymisation).

@@ -10,7 +10,10 @@ nomadia — point d'entrée unique du skill (Python 3, stdlib uniquement).
     python scripts/nomadia.py sandbox               # sandbox locale (simulateur) sur 127.0.0.1:8787
     python scripts/nomadia.py scan /depot/client    # mode intégration : scanner un dépôt client
     python scripts/nomadia.py adapter ...           # mode intégration : générer l'adaptateur
-    autres : validate · recommend · migrate · compare · loadtest · match · openapi
+    python scripts/nomadia.py fit                   # API v1 ou offre complète ? (2 minutes)
+    python scripts/nomadia.py estimate /depot       # ESN : fourchette d'effort pour un devis
+    python scripts/nomadia.py report journal.jsonl  # rapport d'essai shadow d'une page
+    autres : validate · recommend · migrate · split · compare · loadtest · match · openapi · watch
 
 `nomadia.py COMMANDE --help` affiche l'aide de la commande. Les anciens scripts restent utilisables seuls.
 """
@@ -33,6 +36,11 @@ COMMANDS = {  # commande -> (script, description)
     "sandbox": ("sandbox_server.py", "sandbox locale : simulateur de l'API (pas le moteur Nomadia)"),
     "scan": ("scan_codebase.py", "mode intégration : scanner un dépôt client (lecture seule)"),
     "adapter": ("generate_adapter.py", "mode intégration : générer l'adaptateur (off/shadow/on)"),
+    "fit": ("fit_check.py", "test d'adéquation en 2 min : API v1 ou offre complète ?"),
+    "estimate": ("estimate_integration.py", "ESN : fourchette d'effort d'intégration à partir du dépôt client"),
+    "report": ("shadow_report.py", "rapport d'une page sur le journal du mode shadow (--md)"),
+    "split": ("split_batches.py", "découper un payload > 50 ressources / 2 000 jobs en lots"),
+    "watch": ("doc_watch.py", "comparer la doc publique au schéma du skill (réseau requis)"),
     "compare": ("compare_scenarios.py", "comparer deux configurations"),
     "loadtest": ("generate_load_test.py", "générer un payload de charge"),
     "match": ("match_data_model.py", "rapprocher des champs client du vocabulaire Nomadia"),

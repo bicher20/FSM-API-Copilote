@@ -54,10 +54,23 @@ def _coords(item, spec, what):
 
 
 def build_payload(jobs, resources, m):
-    """-> (payload, skipped). Les éléments inexploitables sont écartés ET listés — jamais devinés."""
+    """-> (payload, skipped, reverse_ids). Les éléments inexploitables sont écartés ET listés — jamais devinés.
+    Si mapping["pseudonymize_ids"] est vrai, les ids envoyés à l'API sont opaques (J1, R1...) et `reverse_ids`
+    permet de retrouver les vrais ids dans la réponse (parse_plan) : aucun identifiant métier ne sort."""
     off = m.get("timezone_offset")
     jm, rm = m["job"], m["resource"]
     locs, loc_ids, skipped = [], {}, []
+    pseudo = bool(m.get("pseudonymize_ids"))
+    rmap = {str(get(r, rm["id"])): f"R{i + 1}" for i, r in enumerate(resources)} if pseudo else {}
+    jmap = {}
+
+    def jid_out(real):
+        if not pseudo:
+            return real
+        return jmap.setdefault(real, f"J{len(jmap) + 1}")
+
+    def rid_out(real):
+        return rmap.get(real, real) if pseudo else real
 
     def loc_id(lat, lng):
         key = (round(lat, 6), round(lng, 6))
@@ -71,7 +84,7 @@ def build_payload(jobs, resources, m):
         jid = str(get(j, jm["id"]))
         try:
             lat, lng = _coords(j, jm, "job")
-            job = {"id": jid, "location_id": loc_id(lat, lng),
+            job = {"id": jid_out(jid), "location_id": loc_id(lat, lng),
                    "duration": to_duration(get(j, jm["duration"]), jm.get("duration_unit")),
                    "time_window": {"earliest_start": to_iso(get(j, jm["earliest_start"]), off),
                                    "latest_start": to_iso(get(j, jm["latest_start"]), off)}}
@@ -89,7 +102,7 @@ def build_payload(jobs, resources, m):
             if jm.get("fixed_resource_id"):
                 fr = get(j, jm["fixed_resource_id"])
                 if fr not in (None, ""):
-                    job["fixed_resource_id"] = str(fr)
+                    job["fixed_resource_id"] = rid_out(str(fr))
             out_jobs.append(job)
         except (MappingError, ValueError, TypeError) as e:
             skipped.append({"kind": "job", "id": jid, "reason": str(e)})
@@ -98,7 +111,7 @@ def build_payload(jobs, resources, m):
     for r in resources:
         rid = str(get(r, rm["id"]))
         try:
-            res = {"id": rid, "shifts": [{"start": to_iso(get(r, rm["shift_start"]), off),
+            res = {"id": rid_out(rid), "shifts": [{"start": to_iso(get(r, rm["shift_start"]), off),
                                           "end": to_iso(get(r, rm["shift_end"]), off)}]}
             if rm.get("latitude"):
                 lat, lng = _coords(r, rm, "ressource")
@@ -115,14 +128,16 @@ def build_payload(jobs, resources, m):
     payload = {"jobs": out_jobs, "resources": out_res, "locations": locs}
     if m.get("optimization_goal"):
         payload["optimization_goal"] = m["optimization_goal"]
-    return payload, skipped
+    reverse = {v: k for k, v in {**jmap, **rmap}.items()}
+    return payload, skipped, reverse
 
 
-def parse_plan(resp):
-    """Réponse v1 -> plan neutre {assignments, unassigned, kpis, usage}."""
-    assignments = [{"job_id": s["job_id"], "resource_id": r["resource_id"], "start": s["start"], "end": s["end"]}
+def parse_plan(resp, reverse=None):
+    """Réponse v1 -> plan neutre {assignments, unassigned, kpis, usage}, avec les VRAIS ids du client."""
+    real = (lambda x: reverse.get(x, x)) if reverse else (lambda x: x)
+    assignments = [{"job_id": real(s["job_id"]), "resource_id": real(r["resource_id"]), "start": s["start"], "end": s["end"]}
                    for r in resp.get("routes", []) for s in r.get("steps", []) if s.get("type") == "visit"]
     return {"assignments": assignments,
-            "unassigned": [{"job_id": u["job_id"], "reason": u.get("unallocated_reason")}
+            "unassigned": [{"job_id": real(u["job_id"]), "reason": u.get("unallocated_reason")}
                            for u in resp.get("unallocated_job_reasons", [])],
             "kpis": resp.get("summary", {}), "usage": resp.get("usage", {})}

@@ -1,7 +1,7 @@
 ---
 name: nomadia
 description: Copilote pour le Scheduler API de Nomadia (optimisation de tournées et planning field service / livraison). Cadre le besoin, inspecte le projet existant, puis implémente l'intégration — jobs, ressources, fenêtres horaires, compétences, appels API v1, diagnostic d'un job non planifié ou d'une erreur 400. À utiliser dès qu'il est question de planifier des tournées/interventions, d'intégrer ou déboguer le Scheduler API de Nomadia, ou de migrer un ancien payload vers l'API v1.
-version: 2.2
+version: 2.3
 homepage: https://scheduler-json-api.readme.io
 ---
 
@@ -172,7 +172,7 @@ Règles complètes : `reference/regles-entretien.md` (à lire avant le premier e
 
 Si le client a déjà une application qui planifie et veut l'essayer **sans risque** : suis
 `reference/integration-mode.md`. Résumé : `scan_codebase.py` (lecture seule) → confirmer le mapping avec le
-client → `generate_adapter.py` (nouveau dossier, rien d'existant modifié) → tests sur la sandbox locale
+client (proposer `"pseudonymize_ids": true`) → `generate_adapter.py` (nouveau dossier, rien d'existant modifié) → tests sur la sandbox locale
 (`sandbox_server.py`) → un seul point d'appel → mode `shadow` sur le **compte test**. Règles : compte test
 uniquement (clé de prod jamais lue sans confirmation explicite), branche dédiée, jamais de devinette sur
 unité/fuseau, fonctions hors v1 signalées au client. La sandbox est un simulateur : jamais de chiffre de gain.
@@ -200,6 +200,12 @@ par champ en déclarant un `job_types[]`/`resource_types[]` du même id, ou cré
 | `reference/entities.md` | tu as besoin du nom exact/type/défaut d'un champ, ou de la table ancien → nouveau schéma |
 | `scripts/nomadia.py` | **point d'entrée unique** pour un humain : `demo`, `init`, `convert`, `doctor`, `run`, `sandbox`, `scan`, `adapter`… (délègue aux scripts ci-dessous) |
 | `reference/openapi-v1.json` · `nomadia.postman_collection.json` | générer un SDK (Java, .NET…) ou tester à la main ; non officiels, régénérés par `scripts/build_openapi.py` |
+| `scripts/fit_check.py` (`nomadia.py fit`) | **tôt**, dès qu'un besoin ressemble à l'offre complète : verdict v1 / adaptations / offre complète (`--answers` JSON pour un agent) |
+| `scripts/estimate_integration.py` (`estimate`) | un intégrateur/ESN doit chiffrer : fourchette d'effort heuristique + signaux hors v1 (`--md` pour une proposition) |
+| `scripts/shadow_report.py` (`report`) | après un essai shadow : rapport d'une page, critères de passage en `on` (sandbox exclue) |
+| `scripts/split_batches.py` (`split`) | payload > 50 ressources / 2 000 jobs : lots par zone ; **dire** que l'optimisation ne traverse pas les lots |
+| `scripts/doc_watch.py` (`watch`) | vérifier que la doc publique n'a pas changé (réseau requis ; GitHub Action hebdo) |
+| `reference/dossier-decideur.md` · `securite-rgpd.md` | un décideur veut un essai sans risque ; un DPO demande quelles données sortent (ne jamais inventer les réponses que seul Nomadia peut donner) |
 | `scripts/doctor.py` | **réflexe par défaut** avant tout appel réel (valide puis recommande) ; `--response` après un appel |
 | `scripts/validate_payload.py` · `recommend_improvements.py` | uniquement pour automatiser l'une des deux moitiés (CI) |
 | `scripts/csv_to_payload.py` | le client a deux CSV (interventions, techniciens) : `--template` pour des modèles, puis conversion en payload |
@@ -230,4 +236,4 @@ Si Python 3 n'est pas disponible, dis-le explicitement plutôt que de deviner le
   `reference/entities.md`). Index agents : https://scheduler-json-api.readme.io/llms.txt
 - Offre complète (uniquement pour `reference/offre-complete-nomadia.md`) : PDF « Scheduler Schema
   Documentation » fourni par Nomadia — jamais une référence pour un payload self-service.
-- Ancien schéma (≤ 1.37) archivé : `reference/legacy-entities-2026-10-27.md`.
+- Ancien schéma (≤ 1.37) archivé hors du skill : `vendor-docs/legacy-2026-10-27/entities-skill-1.37.md` (dépôt).

@@ -1,0 +1,40 @@
+name: Veille doc Nomadia
+
+# Chaque lundi : compare la doc publique du Scheduler API au schéma du skill.
+# En cas d'écart, ouvre (ou complète) une issue « Veille doc » : personne ne découvre une rupture en prod.
+on:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Comparer la doc publique au schéma du skill
+        id: watch
+        run: |
+          set +e
+          python skill/scripts/doc_watch.py --md doc-watch.md
+          echo "status=$?" >> "$GITHUB_OUTPUT"
+          cat doc-watch.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Ouvrir ou compléter l'issue
+        if: steps.watch.outputs.status != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh label create veille-doc --color B60205 --description "Écart détecté avec la doc publique" 2>/dev/null || true
+          num=$(gh issue list --label veille-doc --state open --json number --jq '.[0].number')
+          if [ -n "$num" ]; then
+            gh issue comment "$num" --body-file doc-watch.md
+          else
+            gh issue create --title "Veille doc : écart avec la doc publique du Scheduler API" --label veille-doc --body-file doc-watch.md
+          fi

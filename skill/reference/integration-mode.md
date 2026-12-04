@@ -23,9 +23,12 @@ existant, éteinte par défaut ; on ne réécrit jamais l'existant.
 1. **Scanner** (lecture seule) : `python scripts/scan_codebase.py /depot/client --json rapport.json --mapping nomadia_mapping.json`
    → langages, moteurs déjà utilisés, points d'insertion probables, modèles candidats, brouillon de mapping,
    liste « à confirmer ». Lire ensuite le code des fichiers signalés : le scanner est heuristique.
+0. **Adéquation et devis** : `nomadia.py fit` (API v1 ou offre complète ?) puis `nomadia.py estimate /depot/client --md estimation.md`
+   (fourchette d'effort heuristique, signaux de besoins hors v1).
 2. **Confirmer le mapping avec le client** (champ par champ ce qui est ambigu : durée et son unité, fuseau,
    priorité et ses valeurs, compétences, coordonnées GPS). Compléter `nomadia_mapping.json`. Si les adresses
-   n'ont pas de GPS : géocoder d'abord (`POST /v1/geocode`, 1 crédit par lot de 10).
+   n'ont pas de GPS : géocoder d'abord (`POST /v1/geocode`, 1 crédit par lot de 10). Proposer
+   `"pseudonymize_ids": true` (ids opaques vers l'API, vrais ids restitués localement — `securite-rgpd.md`).
 3. **Générer** : `python scripts/generate_adapter.py --mapping nomadia_mapping.json --out /depot/client/nomadia_integration [--lang node] [--sample sample_data.json]`
 4. **Tester sur la sandbox locale** (sans clé, sans crédit) : `python -m unittest nomadia_integration.test_integration -v`
    (Node : `node --test nomadia_integration.test.js`). 8 tests : off inchangé, shadow sans effet sur l'appli,
@@ -35,7 +38,8 @@ existant, éteinte par défaut ; on ne réécrit jamais l'existant.
 6. **Poser le point d'appel** (la seule modification de l'existant) :
    `schedule(jobs, resources, legacy=lambda: ancien_planificateur(jobs, resources))`.
 7. **Compte test réel** : `NOMADIA_TEST_API_KEY` + `NOMADIA_MODE=shadow`, quelques jours. Lire
-   `nomadia_shadow.jsonl` : taux d'erreur, latence, crédits, `same_resource_rate`, jobs écartés, `warning`.
+   `nomadia_shadow.jsonl`, ou mieux : `nomadia.py report nomadia_shadow.jsonl --md rapport.md` (rapport d'une page
+   pour le client, critères de passage en `on` ; les appels sandbox sont exclus).
 8. **Décider avec le client** : passer en `on` (repli conservé) seulement si le journal est propre. Si le
    client veut la production : c'est une décision explicite du client, hors de ce skill.
 

@@ -9,7 +9,7 @@ Ne jamais écrire un champ de mémoire : ouvrir ce fichier.
 > `sla` → `time_window`, `requirements` → `required_skills`/`skills`, `custom_duration` →
 > `duration` (obligatoire), `start_date_time` → `start`, etc. Table de correspondance en bas
 > de ce fichier ; `scripts/migrate_payload.py` convertit automatiquement un ancien payload.
-> L'ancien schéma est archivé dans `legacy-entities-2026-10-27.md`.
+> L'ancien schéma est archivé hors du skill : `vendor-docs/legacy-2026-10-27/entities-skill-1.37.md`.
 
 > ⚠️ **L'API rejette désormais les champs inconnus** (HTTP 400 `invalid_request`, détail dans
 > `details`). Avant, un champ inconnu était silencieusement ignoré (HTTP 200). Un payload

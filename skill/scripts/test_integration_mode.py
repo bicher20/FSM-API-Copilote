@@ -126,6 +126,43 @@ class ModeIntegration(unittest.TestCase):
         t = subprocess.run(["node", "--test", "nomadia_integration.test.js"], cwd=d, capture_output=True, text=True)
         self.assertEqual(t.returncode, 0, t.stdout[-2000:] + t.stderr[-1000:])
 
+    def test_pseudonymisation_des_ids_python_et_node(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location(
+            "tpl_mapper", os.path.join(os.path.dirname(HERE), "templates", "integration-python", "mapper.py"))
+        mp = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mp)
+        m, p = self.completed_mapping()
+        m["pseudonymize_ids"] = True
+        jobs = [{"id": "CLIENT-DUPONT-42", "adresse_lat": 48.85, "adresse_lng": 2.35, "duree_minutes": 30,
+                 "date_rdv_debut": "2026-12-07T08:00:00", "date_rdv_fin": "2026-12-07T12:00:00", "competences": [],
+                 "urgence": 2}]
+        res = [{"id": "TECH-MARTIN", "depot_lat": 48.8, "depot_lng": 2.3, "debut_service": "2026-12-07T08:00:00",
+                "fin_service": "2026-12-07T17:00:00", "competences": []}]
+        payload, skipped, rev = mp.build_payload(jobs, res, m)
+        txt = json.dumps(payload)
+        self.assertNotIn("DUPONT", txt)
+        self.assertNotIn("MARTIN", txt)
+        resp = {"routes": [{"resource_id": "R1", "steps": [{"type": "visit", "job_id": "J1", "start": "a", "end": "b"}]}],
+                "unallocated_job_reasons": [], "summary": {}, "usage": {}}
+        plan = mp.parse_plan(resp, rev)
+        self.assertEqual(plan["assignments"][0], {"job_id": "CLIENT-DUPONT-42", "resource_id": "TECH-MARTIN",
+                                                  "start": "a", "end": "b"})
+        if shutil.which("node"):
+            d = os.path.join(self.tmp, "pseudo_node")
+            os.makedirs(d, exist_ok=True)
+            run(os.path.join(HERE, "generate_adapter.py"), "--mapping", p, "--out", os.path.join(d, "ni.js"), "--lang", "node")
+            js = ("const n=require('./ni.js');const m=Object.assign({},n.MAPPING,{pseudonymize_ids:true});"
+                  f"const r=n.buildPayload({json.dumps(jobs)},{json.dumps(res)},m);"
+                  "const p=n.parsePlan({routes:[{resource_id:'R1',steps:[{type:'visit',job_id:'J1',start:'a',end:'b'}]}]},r.reverse);"
+                  "console.log(JSON.stringify({payload:r.payload,a:p.assignments[0]}));")
+            out = subprocess.run(["node", "-e", js], cwd=d, capture_output=True, text=True)
+            self.assertEqual(out.returncode, 0, out.stderr)
+            o = json.loads(out.stdout)
+            self.assertNotIn("DUPONT", json.dumps(o["payload"]))
+            self.assertEqual(o["a"]["job_id"], "CLIENT-DUPONT-42")
+            self.assertEqual(o["a"]["resource_id"], "TECH-MARTIN")
+
     def test_sandbox_formes_de_reponse_et_erreurs(self):
         srv = sandbox_server.make_server(0, credits=100)
         threading.Thread(target=srv.serve_forever, daemon=True).start()
