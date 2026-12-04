@@ -723,7 +723,7 @@
             "type": "integer"
           },
           "credit_balance": {
-            "type": "integer"
+            "type": "number"
           },
           "plan": {
             "type": "string"

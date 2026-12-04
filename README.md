@@ -137,9 +137,9 @@ python scripts/package_for_client.py --client "Nom du client"   # → dist/<clie
 ## Statut et contributions
 
 - Le schéma du skill est **identique à l'OpenAPI officiel** publié dans la doc readme.io (vérifié le 04/12/2026 ;
-  la GitHub Action `doc-watch.yml` le revérifie chaque lundi et ouvre une issue en cas d'écart). **Il n'a pas encore
-  été vérifié par un appel réel** : premier appel sur le compte test, compare la réponse à
-  `skill/reference/entities.md` et signale tout écart ([FEEDBACK.md](FEEDBACK.md)).
+  la GitHub Action `doc-watch.yml` le revérifie chaque lundi et ouvre une issue en cas d'écart). **Vérifié aussi par de
+  vrais appels** sur l'environnement de test (04/12/2026 : planification, rejet des champs inconnus, géocodage, crédits),
+  revérifiés chaque lundi par `live-check.yml`. Un écart ? [FEEDBACK.md](FEEDBACK.md).
 - Contribuer : [CONTRIBUTING.md](CONTRIBUTING.md). CI : `python install.py --check`.
 
 ## Contact

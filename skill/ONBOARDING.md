@@ -105,8 +105,8 @@ Puis analyser le résultat :
 python3 skill/scripts/doctor.py skill/examples/01_minimal.json --response nomadia_response.json
 ```
 
-**Premier appel d'un skill 2.0 :** le schéma v1 vient de la doc publique et n'a pas encore été
-confirmé par un appel réel depuis ce skill. Si la réponse ne ressemble pas à
+**Premier appel :** le schéma v1 du skill est vérifié par de vrais appels sur l'environnement de test
+(04/12/2026, puis chaque semaine). Si la réponse ne ressemble pas à
 `summary` / `routes` / `unallocated_job_reasons` / `usage` (voir `reference/entities.md`), ou si
 l'API renvoie un 400 sur un payload que `doctor.py` valide, **signale-le** (`FEEDBACK.md`) : c'est
 exactement l'information qui permet de recaler le skill.

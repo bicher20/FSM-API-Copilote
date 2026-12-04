@@ -18,8 +18,8 @@ homepage: https://scheduler-json-api.readme.io
 > `routes`/`summary`/`usage`, et **l'API rejette désormais les champs inconnus** (HTTP 400).
 > Un payload écrit avec le skill ≤ 1.37 échoue : `scripts/migrate_payload.py` le convertit.
 > ✅ Le schéma du skill est **identique à l'OpenAPI officiel** publié dans la doc (vérifié le 04/12/2026, puis
-> chaque semaine par `doc_watch.py`). ⚠️ Pas encore vérifié par un **appel réel** : au premier appel avec une clé
-> de test, compare la réponse à `reference/entities.md`.
+> chaque semaine par `doc_watch.py`). ✅ **Vérifié par de vrais appels** sur l'environnement de test
+> (04/12/2026, puis chaque lundi par `live_check.py`) : forme des réponses, rejet des champs inconnus, géocodage, crédits.
 
 ## Deux offres Nomadia, à ne jamais confondre
 

@@ -3,7 +3,7 @@
 Génère reference/openapi-v1.json (OpenAPI 3.0) et reference/nomadia.postman_collection.json.
 
 Aligné sur l'OpenAPI officiel publié dans la doc readme.io (vérifié le 2026-12-04 ; doc_watch.py le revérifie).
-Pas encore vérifié par un appel réel à l'API. Sert à générer des SDK (Java, .NET, Go...) et à
+Vérifié par de vrais appels sur l'environnement de test (live_check.py). Sert à générer des SDK (Java, .NET, Go...) et à
 tester à la main dans Postman. test_openapi.py vérifie qu'il reste cohérent avec validate_payload.py.
 
 Usage :  python3 build_openapi.py          # réécrit les deux fichiers dans ../reference/
@@ -93,7 +93,7 @@ SCHEMAS = {
         "job_id": STR, "unallocated_reason": {"type": "string", "description": "Liste ouverte (ex. NoPossibleResources, "
                                               "NoValidTimeWithinSchedulingWindow, AllPossibleResourcesFull…)"}}},
     "UsageSummary": {"type": "object", "properties": {"credits_consumed": INT, "credits_out_of_plan": INT,
-                                                      "credit_balance": INT, "plan": STR, "credits_expire_on": STR}},
+                                                      "credit_balance": NUM, "plan": STR, "credits_expire_on": STR}},
     "Route": {"type": "object", "properties": {"resource_id": STR, "summary": ref("RouteSummary"), "steps": arr("RouteStep")}},
     "RouteSummary": {"type": "object", "properties": {"jobs": INT, "start": DT, "end": DT, "work_time": INT,
                                                       "travel_time": INT, "break_time": INT, "distance_in_metres": INT,

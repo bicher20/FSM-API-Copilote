@@ -31,7 +31,7 @@ def _cfg():
             "url": os.environ.get("NOMADIA_BASE_URL") or (PROD_URL if env == "prod" else DEFAULT_URL),
             "timeout": float(os.environ.get("NOMADIA_TIMEOUT", "50")),
             "log": os.environ.get("NOMADIA_LOG", "nomadia_shadow.jsonl"),
-            "test_plans": {p.strip() for p in os.environ.get("NOMADIA_TEST_PLANS", "trial,sandbox,test").split(",")}}
+            "test_plans": {p.strip() for p in os.environ.get("NOMADIA_TEST_PLANS", "trial,sandbox,test,partner").split(",")}}
 
 
 def _key(cfg):

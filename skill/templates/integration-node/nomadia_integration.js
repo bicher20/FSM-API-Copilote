@@ -107,7 +107,7 @@ const cfg = () => ({
   mode: (process.env.NOMADIA_MODE || 'off').toLowerCase(), env: (process.env.NOMADIA_ENV || 'test').toLowerCase(),
   url: (process.env.NOMADIA_BASE_URL || ((process.env.NOMADIA_ENV || 'test').toLowerCase() === 'prod' ? PROD_URL : DEFAULT_URL)).replace(/\/$/, ''), timeout: Number(process.env.NOMADIA_TIMEOUT || 50) * 1000,
   log: process.env.NOMADIA_LOG || 'nomadia_shadow.jsonl',
-  testPlans: new Set((process.env.NOMADIA_TEST_PLANS || 'trial,sandbox,test').split(',').map((x) => x.trim())),
+  testPlans: new Set((process.env.NOMADIA_TEST_PLANS || 'trial,sandbox,test,partner').split(',').map((x) => x.trim())),
 });
 
 function apiKey(c) {
