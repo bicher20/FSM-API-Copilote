@@ -12,6 +12,8 @@ import copy
 import json
 import subprocess
 import sys
+for _s in (sys.stdin, sys.stdout, sys.stderr):  # Windows : console en UTF-8 (accents, emojis)
+    getattr(_s, "reconfigure", lambda **k: None)(encoding="utf-8", errors="replace")
 from pathlib import Path
 
 SKILL_DIR = Path(__file__).resolve().parent.parent
@@ -60,11 +62,11 @@ for p in sorted((EXAMPLES_DIR / "offre-complete").glob("*.json")):
     check(f"exemple offre-complete/{p.name} refusé (hors API v1)", bool(e))
 
 # --- CLI : exit codes ---
-proc = subprocess.run([sys.executable, str(VALIDATOR), "-"], input=json.dumps(load_minimal()), capture_output=True, text=True)
+proc = subprocess.run([sys.executable, str(VALIDATOR), "-"], input=json.dumps(load_minimal()), capture_output=True, text=True, encoding="utf-8", errors="replace")
 check("CLI : payload valide -> exit 0", proc.returncode == 0, proc.stdout)
 bad = load_minimal()
 bad["jobs"][0]["location_id"] = "NOPE"
-proc = subprocess.run([sys.executable, str(VALIDATOR), "-"], input=json.dumps(bad), capture_output=True, text=True)
+proc = subprocess.run([sys.executable, str(VALIDATOR), "-"], input=json.dumps(bad), capture_output=True, text=True, encoding="utf-8", errors="replace")
 check("CLI : payload invalide -> exit 1", proc.returncode == 1, proc.stdout)
 
 # --- références orphelines ---

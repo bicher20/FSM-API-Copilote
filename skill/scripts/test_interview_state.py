@@ -17,6 +17,8 @@ réel en cours en lançant ces tests.
 import io
 import json
 import sys
+for _s in (sys.stdin, sys.stdout, sys.stderr):  # Windows : console en UTF-8 (accents, emojis)
+    getattr(_s, "reconfigure", lambda **k: None)(encoding="utf-8", errors="replace")
 import tempfile
 from contextlib import redirect_stdout
 from pathlib import Path

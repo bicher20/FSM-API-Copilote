@@ -12,6 +12,8 @@ que 'disponibiliteRessource' ne soit plus traité comme un seul token illisible.
 """
 import json
 import sys
+for _s in (sys.stdin, sys.stdout, sys.stderr):  # Windows : console en UTF-8 (accents, emojis)
+    getattr(_s, "reconfigure", lambda **k: None)(encoding="utf-8", errors="replace")
 from pathlib import Path
 
 SKILL_DIR = Path(__file__).resolve().parent.parent

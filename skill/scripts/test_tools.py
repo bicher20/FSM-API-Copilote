@@ -5,6 +5,8 @@ Exécuter : python3 skill/scripts/test_tools.py — doit afficher "TOUS LES TEST
 import json
 import subprocess
 import sys
+for _s in (sys.stdin, sys.stdout, sys.stderr):  # Windows : console en UTF-8 (accents, emojis)
+    getattr(_s, "reconfigure", lambda **k: None)(encoding="utf-8", errors="replace")
 import tempfile
 from pathlib import Path
 
@@ -57,22 +59,22 @@ with tempfile.TemporaryDirectory() as tmp:
 
     # run.py : dry run, sans --yes ne contacte rien
     (tmp / "payload.json").write_text(json.dumps(payload), encoding="utf-8")
-    p = subprocess.run([sys.executable, "-I", str(SCRIPTS / "run.py"), str(tmp / "payload.json")], capture_output=True, text=True)
+    p = subprocess.run([sys.executable, "-I", str(SCRIPTS / "run.py"), str(tmp / "payload.json")], capture_output=True, text=True, encoding="utf-8", errors="replace")
     check("run.py dry run : exit 0 + coût affiché", p.returncode == 0 and "coût MAXIMUM" in p.stdout and "Dry run" in p.stdout, p.stdout + p.stderr)
     bad = dict(payload); bad["jobs"] = [dict(payload["jobs"][0], sla={})]
     (tmp / "bad.json").write_text(json.dumps(bad), encoding="utf-8")
-    p = subprocess.run([sys.executable, "-I", str(SCRIPTS / "run.py"), str(tmp / "bad.json"), "--yes"], capture_output=True, text=True)
+    p = subprocess.run([sys.executable, "-I", str(SCRIPTS / "run.py"), str(tmp / "bad.json"), "--yes"], capture_output=True, text=True, encoding="utf-8", errors="replace")
     check("run.py : payload invalide bloqué avant tout appel", p.returncode == 1 and "invalide" in p.stdout, p.stdout)
     env_no_key = {"PATH": "/usr/bin:/bin"}
-    p = subprocess.run([sys.executable, "-I", str(SCRIPTS / "run.py"), str(tmp / "payload.json"), "--yes"], capture_output=True, text=True, env=env_no_key)
+    p = subprocess.run([sys.executable, "-I", str(SCRIPTS / "run.py"), str(tmp / "payload.json"), "--yes"], capture_output=True, text=True, encoding="utf-8", errors="replace", env=env_no_key)
     check("run.py --yes sans clé : refuse proprement", p.returncode == 1 and "NOMADIA_API_KEY" in p.stdout, p.stdout)
 
     # csv_to_payload CLI + template
-    p = subprocess.run([sys.executable, "-I", str(SCRIPTS / "csv_to_payload.py"), "--template", str(tmp / "t")], capture_output=True, text=True)
+    p = subprocess.run([sys.executable, "-I", str(SCRIPTS / "csv_to_payload.py"), "--template", str(tmp / "t")], capture_output=True, text=True, encoding="utf-8", errors="replace")
     check("--template écrit les deux CSV", p.returncode == 0 and (tmp / "t" / "jobs.csv").exists() and (tmp / "t" / "resources.csv").exists(), p.stderr)
 
     # install.py vers un dossier temporaire
-    p = subprocess.run([sys.executable, str(ROOT / "install.py"), "--target", str(tmp / "skills")], capture_output=True, text=True)
+    p = subprocess.run([sys.executable, str(ROOT / "install.py"), "--target", str(tmp / "skills")], capture_output=True, text=True, encoding="utf-8", errors="replace")
     check("install.py copie le skill", p.returncode == 0 and (tmp / "skills" / "nomadia" / "SKILL.md").exists(), p.stdout + p.stderr)
 
 print()
