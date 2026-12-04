@@ -83,8 +83,9 @@ def main():
 
     key = os.environ.get("NOMADIA_TEST_API_KEY") or os.environ.get("NOMADIA_API_KEY")  # clé du compte TEST d'abord
     if not key:
-        print("\n[ERROR] NOMADIA_API_KEY non définie. Crée une clé sur le portail (Settings → API keys), puis "
-              "`export NOMADIA_API_KEY=...` (PowerShell : `$env:NOMADIA_API_KEY=\"...\"`).")
+        print("\n[ERROR] NOMADIA_TEST_API_KEY non définie. Crée une clé sur le portail de test "
+              "(https://scheduler-api-test.nomadia-app.com/dashboard/cles-api), puis "
+              "`export NOMADIA_TEST_API_KEY=...` (PowerShell : `$env:NOMADIA_TEST_API_KEY=\"...\"`).")
         sys.exit(1)
 
     print(f"\n=== 3/3 Appel réel vers {a.base_url.rstrip('/')}/v1/schedule ===")

@@ -3,6 +3,7 @@ Tests de csv_to_payload.py, run.py (dry run uniquement : aucun appel réseau) et
 Exécuter : python3 skill/scripts/test_tools.py — doit afficher "TOUS LES TESTS PASSENT".
 """
 import json
+import os
 import subprocess
 import sys
 for _s in (sys.stdin, sys.stdout, sys.stderr):  # Windows : console en UTF-8 (accents, emojis)
@@ -65,9 +66,9 @@ with tempfile.TemporaryDirectory() as tmp:
     (tmp / "bad.json").write_text(json.dumps(bad), encoding="utf-8")
     p = subprocess.run([sys.executable, "-I", str(SCRIPTS / "run.py"), str(tmp / "bad.json"), "--yes"], capture_output=True, text=True, encoding="utf-8", errors="replace")
     check("run.py : payload invalide bloqué avant tout appel", p.returncode == 1 and "invalide" in p.stdout, p.stdout)
-    env_no_key = {"PATH": "/usr/bin:/bin"}
+    env_no_key = {k: v for k, v in os.environ.items() if not k.startswith("NOMADIA_")}  # Windows a besoin de SYSTEMROOT…
     p = subprocess.run([sys.executable, "-I", str(SCRIPTS / "run.py"), str(tmp / "payload.json"), "--yes"], capture_output=True, text=True, encoding="utf-8", errors="replace", env=env_no_key)
-    check("run.py --yes sans clé : refuse proprement", p.returncode == 1 and "NOMADIA_API_KEY" in p.stdout, p.stdout)
+    check("run.py --yes sans clé : refuse proprement", p.returncode == 1 and "NOMADIA_TEST_API_KEY" in p.stdout, p.stdout + p.stderr)
 
     # csv_to_payload CLI + template
     p = subprocess.run([sys.executable, "-I", str(SCRIPTS / "csv_to_payload.py"), "--template", str(tmp / "t")], capture_output=True, text=True, encoding="utf-8", errors="replace")
