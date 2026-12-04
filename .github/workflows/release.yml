@@ -1,9 +1,13 @@
 name: Release
 
-# Pousser un tag vX.Y (ex. git tag v2.5 && git push origin v2.5) publie une release avec le skill prêt à installer.
+# Deux façons de publier une version :
+#  - pousser un tag vX.Y (git tag v2.6 && git push origin v2.6) : la release est créée ici ;
+#  - ou créer la release dans l'interface GitHub (Releases → Draft a new release) : les archives y sont ajoutées.
 on:
   push:
     tags: ["v*"]
+  release:
+    types: [published]
 
 permissions:
   contents: write
@@ -21,10 +25,16 @@ jobs:
         run: |
           cd skill && zip -qr "../nomadia-skill-${GITHUB_REF_NAME}.zip" . -x '*__pycache__*' && cd ..
           zip -qr "FSM-API-Copilote-${GITHUB_REF_NAME}.zip" . -x '.git/*' '*__pycache__*' "nomadia-skill-${GITHUB_REF_NAME}.zip"
-      - name: Publier la release
+      - name: Publier la release (tag poussé)
+        if: github.event_name == 'push'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           notes=$(awk '/^## /{n++} n==1' skill/CHANGELOG.md)
           gh release create "$GITHUB_REF_NAME" "nomadia-skill-${GITHUB_REF_NAME}.zip" "FSM-API-Copilote-${GITHUB_REF_NAME}.zip" \
             --title "FSM-API-Copilote $GITHUB_REF_NAME" --notes "$notes"
+      - name: Ajouter les archives (release créée dans l'interface)
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$GITHUB_REF_NAME" "nomadia-skill-${GITHUB_REF_NAME}.zip" "FSM-API-Copilote-${GITHUB_REF_NAME}.zip" --clobber
