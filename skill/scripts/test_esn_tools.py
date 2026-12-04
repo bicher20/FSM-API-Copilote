@@ -98,7 +98,7 @@ class Estimate(unittest.TestCase):
             rep["mapping_draft"], rep["to_confirm"] = scan_codebase.draft_mapping(rep)
             e = est.estimate(rep, est.detect_out_of_scope(d))
         labels = [l for l, _, _ in e["lines"]]
-        self.assertTrue(any("à la main" in l for l in labels))  # java : pas de génération
+        self.assertTrue(any("client Java vérifié" in l for l in labels))  # java : client prêt, pas d'adaptateur généré
         self.assertIn("pièces / stock", e["out_of_scope"])
         self.assertLess(e["low"], e["high"])
         self.assertIn("Non contractuel", est.render(e, md=True))
