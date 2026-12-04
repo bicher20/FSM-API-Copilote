@@ -26,6 +26,9 @@ def check():
                            env={**os.environ, "PYTHONIOENCODING": "utf-8"})
         tail = (p.stdout.strip().splitlines() or ["(aucune sortie)"])[-1]
         print(f"{'OK  ' if p.returncode == 0 else 'ÉCHEC'} {test} — {tail}")
+        if p.returncode != 0:  # détail de l'échec : les dernières lignes utiles
+            detail = (p.stdout + "\n" + p.stderr).strip().splitlines()[-25:]
+            print("\n".join("      " + line for line in detail))
         ok &= p.returncode == 0
     p = subprocess.run([sys.executable, "-I", str(SKILL / "scripts" / "doctor.py"), str(SKILL / "examples" / "01_minimal.json")],
                        capture_output=True, text=True, encoding="utf-8", errors="replace")

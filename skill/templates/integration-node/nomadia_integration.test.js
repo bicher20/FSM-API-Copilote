@@ -29,7 +29,10 @@ const records = async () => { await mod.shadowJoin(); return fs.existsSync(logFi
 
 before(async () => {
   server = spawn(process.env.PYTHON || (process.platform === 'win32' ? 'python' : 'python3'), [path.join(__dirname, 'nomadia_sandbox_server.py'), '--port', String(PORT)], { env: { ...process.env, SANDBOX_QUIET: '1' } });
-  await new Promise((r) => setTimeout(r, 800));
+  for (let i = 0; i < 60; i++) { // attend que la sandbox réponde (démarrage lent sur certaines machines)
+    try { if ((await fetch(`http://127.0.0.1:${PORT}/health`)).ok) break; } catch (_) { /* pas encore prête */ }
+    await new Promise((r) => setTimeout(r, 250));
+  }
   mod = require('./nomadia_integration.js');
 });
 after(() => server.kill());
