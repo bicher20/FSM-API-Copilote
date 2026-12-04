@@ -1,5 +1,11 @@
 # FSM-API-Copilote — le Scheduler API de Nomadia, prêt à l'emploi
 
+[![Tests](https://github.com/bicher20/FSM-API-Copilote/actions/workflows/tests.yml/badge.svg)](https://github.com/bicher20/FSM-API-Copilote/actions/workflows/tests.yml)
+[![Test réel](https://github.com/bicher20/FSM-API-Copilote/actions/workflows/live-check.yml/badge.svg)](https://github.com/bicher20/FSM-API-Copilote/actions/workflows/live-check.yml)
+[![Veille doc](https://github.com/bicher20/FSM-API-Copilote/actions/workflows/doc-watch.yml/badge.svg)](https://github.com/bicher20/FSM-API-Copilote/actions/workflows/doc-watch.yml)
+[![Licence Apache 2.0](https://img.shields.io/badge/licence-Apache%202.0-blue.svg)](LICENSE)
+[![Ouvrir dans Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/bicher20/FSM-API-Copilote)
+
 <p align="center"><img src="skill/assets/banner.svg" alt="FSM-API-Copilote" width="100%"></p>
 
 **Donne tes interventions et tes techniciens, obtiens des tournées optimisées.** Ce repo est le copilote
@@ -9,7 +15,7 @@ pour agent IA (Claude Code, Cursor, Copilot…) **et** des outils en ligne de co
 
 > 🇬🇧 English: [README.en.md](README.en.md)
 
-> **Version 2.4 — API v1.** Le skill suit la doc publique du Scheduler API du 03/12/2026. Si tu as des
+> **Version 2.5 — API v1.** Le skill suit la doc publique du Scheduler API du 03/12/2026. Si tu as des
 > payloads écrits avant (`sla`, `requirements`, `custom_duration`…), ils doivent être convertis :
 > `python skill/scripts/migrate_payload.py ancien.json -o nouveau.json`. [Détails](skill/CHANGELOG.md).
 
@@ -17,9 +23,10 @@ pour agent IA (Claude Code, Cursor, Copilot…) **et** des outils en ligne de co
 
 | Tu es… | Ce qui t'importe | Commence par |
 |---|---|---|
-| **Développeur** | un premier résultat en 10 minutes, sans clé | `python skill/scripts/nomadia.py demo`, puis [Démarrer en 3 minutes](#démarrer-en-3-minutes) |
+| **Développeur** | un premier résultat en 10 minutes, sans clé | `python skill/scripts/nomadia.py demo` (ou le bouton Codespaces : rien à installer), puis [Démarrer en 3 minutes](#démarrer-en-3-minutes) |
+| **Utilisateur d'un agent IA** (Claude, Cursor, VS Code) | que l'agent appelle l'API lui-même, sans risque | [serveur MCP](#serveur-mcp--lapi-dans-ton-agent-ia) : 7 outils `nomadia_*`, essai à blanc tant que tu n'as pas confirmé |
 | **Intégrateur / ESN** | chiffrer vite, ne rien casser chez le client, réutiliser | `nomadia.py fit` → `nomadia.py estimate /depot-client` → [mode intégration](skill/reference/integration-mode.md) (adaptateur généré, shadow, repli) → `nomadia.py report` |
-| **Décideur (DSI, ops)** | un essai sans risque, des chiffres sur tes données, une décision défendable | [Dossier décideur](skill/reference/dossier-decideur.md) : protocole d'essai, critères de sortie, réversibilité |
+| **Décideur (DSI, ops)** | un essai sans risque, des chiffres sur tes données, une décision défendable | [Dossier décideur](skill/reference/dossier-decideur.md) : protocole d'essai, critères de sortie, réversibilité ; `nomadia.py map` : le plan sur une carte |
 | **DPO / sécurité** | quelles données sortent, où va la clé | [Sécurité et RGPD](skill/reference/securite-rgpd.md) : ids pseudonymisables, aucun nom envoyé, questions à poser à Nomadia |
 | **Autre langage (Java, .NET, Go…)** | un SDK, pas du Python | [OpenAPI](skill/reference/openapi-v1.json) + [collection Postman](skill/reference/nomadia.postman_collection.json) (alignés sur l'OpenAPI officiel) |
 
@@ -77,6 +84,7 @@ l'environnement de test `https://scheduler-api-test.nomadia-app.com/api` par dé
 | **SDK et Postman** | `openapi-v1.json` + collection Postman, identiques à l'OpenAPI officiel (veille hebdo) et au validateur (tests) |
 | **Chiffrer et prouver (ESN)** | `estimate` (fourchette d'effort + signaux hors v1), `report` (rapport d'essai d'une page), `split` (lots ≤ 50 ressources / 2 000 jobs, perte d'optimisation annoncée) |
 | **Jamais surpris par la doc** | GitHub Action hebdo `doc-watch.yml` : ouvre une issue si la doc publique s'écarte du schéma du skill |
+| **Le plan sur une carte** | `nomadia.py map` : page HTML autonome, tournées en couleur, retards et non planifiés |
 | **Un plan expliqué** | taux d'allocation, jobs non planifiés *avec la cause probable*, ratio trajet/travail, retards, solde de crédits |
 | **Des chiffres pour convaincre** | `reference/kpis-metier.md`, `compare_scenarios.py` (avant/après mesuré, jamais promis) |
 | **Un entretien de découverte guidé** | QCM conversationnel avec état persistant et PRD final (`interview_state.py`) |
@@ -91,6 +99,28 @@ heures supplémentaires et coûts · objectifs d'optimisation (`minimize_travel`
 `maximize_on_time_starts`, `balance_workload`) · jusqu'à 2 000 jobs et 50 ressources par appel · géocodage.
 Binôme, stock de pièces, ordre entre jobs, horizon borné, disponibilité récurrente : **offre complète Nomadia**
 (`skill/reference/offre-complete-nomadia.md`) — contact ci-dessous.
+
+## Serveur MCP — l'API dans ton agent IA
+
+Les agents compatibles MCP (Claude Desktop, Claude Code, Cursor, VS Code…) appellent directement :
+`nomadia_validate` (gratuit) · `nomadia_schedule` · `nomadia_geocode` · `nomadia_explain_plan` ·
+`nomadia_csv_to_payload` · `nomadia_fit_check` · `nomadia_schema`.
+
+- **Claude Code** : le fichier `.mcp.json` du dépôt le déclare déjà (lance Claude Code à la racine du dépôt).
+- **Autres clients** : ajoute dans leur configuration MCP :
+  ```json
+  {"mcpServers": {"nomadia": {"command": "python",
+    "args": ["/chemin/FSM-API-Copilote/skill/scripts/mcp_server.py"],
+    "env": {"NOMADIA_TEST_API_KEY": "ta clé de test"}}}}
+  ```
+Garde-fous : environnement de **test**, clé jamais passée en argument ni renvoyée, et tout outil payant fait un
+**essai à blanc** (coût maximum) tant que l'agent n'a pas `confirm=true` — après ton accord.
+
+## Exemples par secteur
+
+[`skill/examples/secteurs/`](skill/examples/secteurs/README.md) : maintenance CVC (Lyon), soins infirmiers à domicile
+(Marseille), livraison d'électroménager (Île-de-France), chantiers sur deux jours (Bordeaux). Tous validés et envoyés
+à l'API réelle par le test réel.
 
 ## Contenu du repo
 
@@ -140,7 +170,9 @@ python scripts/package_for_client.py --client "Nom du client"   # → dist/<clie
   la GitHub Action `doc-watch.yml` le revérifie chaque lundi et ouvre une issue en cas d'écart). **Vérifié aussi par de
   vrais appels** sur l'environnement de test (04/12/2026 : planification, rejet des champs inconnus, géocodage, crédits),
   revérifiés chaque lundi par `live-check.yml`. Un écart ? [FEEDBACK.md](FEEDBACK.md).
-- Contribuer : [CONTRIBUTING.md](CONTRIBUTING.md). CI : `python install.py --check`.
+- Contribuer : [CONTRIBUTING.md](CONTRIBUTING.md). CI : `python install.py --check` (Linux, Windows, macOS ; Python 3.10 et 3.13).
+- Licence : [Apache 2.0](LICENSE) — utilisable librement, y compris commercialement, en citant la source ([NOTICE](NOTICE)).
+- Versions : un tag `vX.Y` publie une release avec le skill prêt à installer.
 
 ## Contact
 

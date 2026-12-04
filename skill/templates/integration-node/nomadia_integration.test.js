@@ -28,7 +28,7 @@ function sample() {
 const records = async () => { await mod.shadowJoin(); return fs.existsSync(logFile) ? fs.readFileSync(logFile, 'utf8').trim().split('\n').filter(Boolean).map(JSON.parse) : []; };
 
 before(async () => {
-  server = spawn('python3', [path.join(__dirname, 'nomadia_sandbox_server.py'), '--port', String(PORT)], { env: { ...process.env, SANDBOX_QUIET: '1' } });
+  server = spawn(process.env.PYTHON || (process.platform === 'win32' ? 'python' : 'python3'), [path.join(__dirname, 'nomadia_sandbox_server.py'), '--port', String(PORT)], { env: { ...process.env, SANDBOX_QUIET: '1' } });
   await new Promise((r) => setTimeout(r, 800));
   mod = require('./nomadia_integration.js');
 });

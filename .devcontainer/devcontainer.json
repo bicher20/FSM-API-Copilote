@@ -1,0 +1,13 @@
+{
+  "name": "FSM-API-Copilote",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12",
+  "features": { "ghcr.io/devcontainers/features/node:1": { "version": "22" } },
+  "postCreateCommand": "python install.py --check && python skill/scripts/nomadia.py demo",
+  "secrets": {
+    "NOMADIA_TEST_API_KEY": {
+      "description": "Clé du portail de TEST Nomadia (facultatif : la démo et la sandbox marchent sans)",
+      "documentationUrl": "https://scheduler-api-test.nomadia-app.com/dashboard/cles-api"
+    }
+  },
+  "customizations": { "codespaces": { "openFiles": ["README.md"] } }
+}

@@ -51,9 +51,9 @@ class ModeIntegration(unittest.TestCase):
     def setUpClass(cls):
         cls.tmp = tempfile.mkdtemp()
         os.makedirs(os.path.join(cls.tmp, "app"))
-        with open(os.path.join(cls.tmp, "app", "models.py"), "w") as f:
+        with open(os.path.join(cls.tmp, "app", "models.py"), "w", encoding="utf-8") as f:
             f.write(MODELS)
-        with open(os.path.join(cls.tmp, "app", "planning.py"), "w") as f:
+        with open(os.path.join(cls.tmp, "app", "planning.py"), "w", encoding="utf-8") as f:
             f.write("def planifier_tournee(interventions, techniciens):\n    return {}\n")
 
     @classmethod
@@ -63,11 +63,11 @@ class ModeIntegration(unittest.TestCase):
     def completed_mapping(self):
         r = run(os.path.join(HERE, "scan_codebase.py"), self.tmp, "--mapping", os.path.join(self.tmp, "m.json"))
         self.assertEqual(r.returncode, 0, r.stderr)
-        m = json.load(open(os.path.join(self.tmp, "m.json")))
+        m = json.load(open(os.path.join(self.tmp, "m.json"), encoding="utf-8"))
         m["timezone_offset"], m["job"]["duration_unit"] = "+01:00", "minutes"
         m["job"]["priority"] = {"field": "urgence", "values": {"1": "low", "2": "normal", "3": "high"}}
         p = os.path.join(self.tmp, "m_ok.json")
-        json.dump(m, open(p, "w"))
+        json.dump(m, open(p, "w", encoding="utf-8"))
         return m, p
 
     def test_scan_trouve_modeles_et_point_d_insertion(self):
@@ -97,10 +97,10 @@ class ModeIntegration(unittest.TestCase):
         _, p = self.completed_mapping()
         target = os.path.join(self.tmp, "existant")
         os.makedirs(target)
-        open(os.path.join(target, "important.txt"), "w").write("garder")
+        open(os.path.join(target, "important.txt"), "w", encoding="utf-8").write("garder")
         r = run(os.path.join(HERE, "generate_adapter.py"), "--mapping", p, "--out", target, "--force")
         self.assertEqual(r.returncode, 1)
-        self.assertEqual(open(os.path.join(target, "important.txt")).read(), "garder")
+        self.assertEqual(open(os.path.join(target, "important.txt"), encoding="utf-8").read(), "garder")
 
     def test_adaptateur_python_genere_passe_ses_tests(self):
         _, p = self.completed_mapping()
@@ -111,9 +111,9 @@ class ModeIntegration(unittest.TestCase):
                            cwd=self.tmp, capture_output=True, text=True)  # sans -I : le paquet est dans cwd
         self.assertEqual(t.returncode, 0, t.stderr[-2000:])
         # régénération : adapters.py modifié à la main est préservé
-        open(os.path.join(out, "adapters.py"), "a").write("\n# ADAPTATION MANUELLE\n")
+        open(os.path.join(out, "adapters.py"), "a", encoding="utf-8").write("\n# ADAPTATION MANUELLE\n")
         run(os.path.join(HERE, "generate_adapter.py"), "--mapping", p, "--out", out, "--force")
-        self.assertIn("ADAPTATION MANUELLE", open(os.path.join(out, "adapters.py")).read())
+        self.assertIn("ADAPTATION MANUELLE", open(os.path.join(out, "adapters.py"), encoding="utf-8").read())
 
     @unittest.skipUnless(shutil.which("node"), "node absent")
     def test_adaptateur_node_genere_passe_ses_tests(self):
@@ -167,7 +167,7 @@ class ModeIntegration(unittest.TestCase):
         srv = sandbox_server.make_server(0, credits=100)
         threading.Thread(target=srv.serve_forever, daemon=True).start()
         base = f"http://127.0.0.1:{srv.server_address[1]}/api"
-        payload = json.load(open(os.path.join(os.path.dirname(HERE), "examples", "01_minimal.json")))
+        payload = json.load(open(os.path.join(os.path.dirname(HERE), "examples", "01_minimal.json"), encoding="utf-8"))
 
         def post(path, body, key="k", extra=None):
             req = urllib.request.Request(base + path, data=json.dumps(body).encode(), method="POST",

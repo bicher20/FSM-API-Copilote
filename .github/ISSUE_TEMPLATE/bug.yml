@@ -1,0 +1,14 @@
+name: Bug
+description: Un script, l'adaptateur ou le serveur MCP ne fait pas ce qu'il devrait
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes: {label: "Ce qui s'est passé", description: "Commande lancée, message obtenu (sans jamais coller de clé API)"}
+    validations: {required: true}
+  - type: textarea
+    id: expected
+    attributes: {label: "Ce qui était attendu"}
+  - type: input
+    id: env
+    attributes: {label: "Système et version de Python", placeholder: "Windows 11, Python 3.12"}

@@ -144,3 +144,6 @@ ci-dessus ne suppose un agent IA précis, seulement un accès fichiers + shell.
 - reference/openapi-v1.json, reference/nomadia.postman_collection.json — spécification et collection alignées sur l'OpenAPI officiel de la doc (vérifié le 2026-12-04, veille hebdo).
 - scripts/fit_check.py, estimate_integration.py, shadow_report.py, split_batches.py, doc_watch.py — adéquation, devis ESN, rapport d'essai, lots, veille doc.
 - reference/dossier-decideur.md, reference/securite-rgpd.md — décideur (essai sans risque) et DPO (données envoyées, pseudonymisation).
+- scripts/mcp_server.py — serveur MCP (stdio) : nomadia_validate, nomadia_schedule, nomadia_geocode, nomadia_explain_plan, nomadia_csv_to_payload, nomadia_fit_check, nomadia_schema.
+- scripts/plan_map.py — carte HTML d'un plan ; scripts/live_check.py — test réel sur l'environnement de test.
+- examples/secteurs/ — maintenance CVC, soins à domicile, livraison, BTP sur deux jours.

@@ -1,0 +1,299 @@
+{
+ "optimization_goal": "balance_workload",
+ "locations": [
+  {
+   "id": "DEPOT-MERIGNAC",
+   "latitude": 44.8378,
+   "longitude": -0.6545
+  },
+  {
+   "id": "CHANTIER-01",
+   "latitude": 44.79777,
+   "longitude": -0.66889
+  },
+  {
+   "id": "CHANTIER-02",
+   "latitude": 44.83662,
+   "longitude": -0.67182
+  },
+  {
+   "id": "CHANTIER-03",
+   "latitude": 44.82425,
+   "longitude": -0.48638
+  },
+  {
+   "id": "CHANTIER-04",
+   "latitude": 44.79551,
+   "longitude": -0.57178
+  },
+  {
+   "id": "CHANTIER-05",
+   "latitude": 44.80427,
+   "longitude": -0.65332
+  },
+  {
+   "id": "CHANTIER-06",
+   "latitude": 44.80188,
+   "longitude": -0.48078
+  },
+  {
+   "id": "CHANTIER-07",
+   "latitude": 44.89263,
+   "longitude": -0.51131
+  },
+  {
+   "id": "CHANTIER-08",
+   "latitude": 44.79095,
+   "longitude": -0.62259
+  },
+  {
+   "id": "CHANTIER-09",
+   "latitude": 44.86032,
+   "longitude": -0.52806
+  },
+  {
+   "id": "CHANTIER-10",
+   "latitude": 44.77387,
+   "longitude": -0.55629
+  },
+  {
+   "id": "CHANTIER-11",
+   "latitude": 44.82207,
+   "longitude": -0.63625
+  },
+  {
+   "id": "CHANTIER-12",
+   "latitude": 44.83577,
+   "longitude": -0.67199
+  }
+ ],
+ "resources": [
+  {
+   "id": "COMPAGNON-1",
+   "start_location_id": "DEPOT-MERIGNAC",
+   "end_location_id": "DEPOT-MERIGNAC",
+   "skills": [
+    "Plomberie"
+   ],
+   "shifts": [
+    {
+     "start": "2026-12-07T07:30:00+01:00",
+     "end": "2026-12-07T16:30:00+01:00"
+    },
+    {
+     "start": "2026-12-08T07:30:00+01:00",
+     "end": "2026-12-08T16:30:00+01:00"
+    }
+   ]
+  },
+  {
+   "id": "COMPAGNON-2",
+   "start_location_id": "DEPOT-MERIGNAC",
+   "end_location_id": "DEPOT-MERIGNAC",
+   "skills": [
+    "Electricite"
+   ],
+   "shifts": [
+    {
+     "start": "2026-12-07T07:30:00+01:00",
+     "end": "2026-12-07T16:30:00+01:00"
+    },
+    {
+     "start": "2026-12-08T07:30:00+01:00",
+     "end": "2026-12-08T16:30:00+01:00"
+    }
+   ]
+  },
+  {
+   "id": "COMPAGNON-3",
+   "start_location_id": "DEPOT-MERIGNAC",
+   "end_location_id": "DEPOT-MERIGNAC",
+   "skills": [
+    "Plomberie"
+   ],
+   "shifts": [
+    {
+     "start": "2026-12-07T07:30:00+01:00",
+     "end": "2026-12-07T16:30:00+01:00"
+    },
+    {
+     "start": "2026-12-08T07:30:00+01:00",
+     "end": "2026-12-08T16:30:00+01:00"
+    }
+   ],
+   "unavailabilities": [
+    {
+     "start": "2026-12-08T07:30:00+01:00",
+     "end": "2026-12-08T12:00:00+01:00"
+    }
+   ]
+  },
+  {
+   "id": "COMPAGNON-4",
+   "start_location_id": "DEPOT-MERIGNAC",
+   "end_location_id": "DEPOT-MERIGNAC",
+   "skills": [
+    "Electricite"
+   ],
+   "shifts": [
+    {
+     "start": "2026-12-07T07:30:00+01:00",
+     "end": "2026-12-07T16:30:00+01:00"
+    },
+    {
+     "start": "2026-12-08T07:30:00+01:00",
+     "end": "2026-12-08T16:30:00+01:00"
+    }
+   ]
+  }
+ ],
+ "jobs": [
+  {
+   "id": "TRAVAUX-01",
+   "location_id": "CHANTIER-01",
+   "duration": "PT3H",
+   "time_window": {
+    "earliest_start": "2026-12-07T07:30:00+01:00",
+    "latest_start": "2026-12-08T15:00:00+01:00"
+   },
+   "required_skills": [
+    "Plomberie"
+   ]
+  },
+  {
+   "id": "TRAVAUX-02",
+   "location_id": "CHANTIER-02",
+   "duration": "PT2H",
+   "time_window": {
+    "earliest_start": "2026-12-07T07:30:00+01:00",
+    "latest_start": "2026-12-08T15:00:00+01:00"
+   },
+   "required_skills": [
+    "Electricite"
+   ]
+  },
+  {
+   "id": "TRAVAUX-03",
+   "location_id": "CHANTIER-03",
+   "duration": "PT2H",
+   "time_window": {
+    "earliest_start": "2026-12-07T07:30:00+01:00",
+    "latest_start": "2026-12-08T15:00:00+01:00"
+   },
+   "required_skills": [
+    "Plomberie"
+   ]
+  },
+  {
+   "id": "TRAVAUX-04",
+   "location_id": "CHANTIER-04",
+   "duration": "PT10H",
+   "time_window": {
+    "earliest_start": "2026-12-07T07:30:00+01:00",
+    "latest_start": "2026-12-08T15:00:00+01:00"
+   },
+   "required_skills": [
+    "Electricite"
+   ],
+   "split_allowed": true
+  },
+  {
+   "id": "TRAVAUX-05",
+   "location_id": "CHANTIER-05",
+   "duration": "PT2H",
+   "time_window": {
+    "earliest_start": "2026-12-07T07:30:00+01:00",
+    "latest_start": "2026-12-08T15:00:00+01:00"
+   },
+   "required_skills": [
+    "Plomberie"
+   ]
+  },
+  {
+   "id": "TRAVAUX-06",
+   "location_id": "CHANTIER-06",
+   "duration": "PT2H",
+   "time_window": {
+    "earliest_start": "2026-12-07T07:30:00+01:00",
+    "latest_start": "2026-12-08T15:00:00+01:00"
+   },
+   "required_skills": [
+    "Electricite"
+   ]
+  },
+  {
+   "id": "TRAVAUX-07",
+   "location_id": "CHANTIER-07",
+   "duration": "PT3H",
+   "time_window": {
+    "earliest_start": "2026-12-07T07:30:00+01:00",
+    "latest_start": "2026-12-08T15:00:00+01:00"
+   },
+   "required_skills": [
+    "Plomberie"
+   ]
+  },
+  {
+   "id": "TRAVAUX-08",
+   "location_id": "CHANTIER-08",
+   "duration": "PT10H",
+   "time_window": {
+    "earliest_start": "2026-12-07T07:30:00+01:00",
+    "latest_start": "2026-12-08T15:00:00+01:00"
+   },
+   "required_skills": [
+    "Electricite"
+   ],
+   "split_allowed": true
+  },
+  {
+   "id": "TRAVAUX-09",
+   "location_id": "CHANTIER-09",
+   "duration": "PT3H",
+   "time_window": {
+    "earliest_start": "2026-12-07T07:30:00+01:00",
+    "latest_start": "2026-12-08T15:00:00+01:00"
+   },
+   "required_skills": [
+    "Plomberie"
+   ]
+  },
+  {
+   "id": "TRAVAUX-10",
+   "location_id": "CHANTIER-10",
+   "duration": "PT4H",
+   "time_window": {
+    "earliest_start": "2026-12-07T07:30:00+01:00",
+    "latest_start": "2026-12-08T15:00:00+01:00"
+   },
+   "required_skills": [
+    "Electricite"
+   ]
+  },
+  {
+   "id": "TRAVAUX-11",
+   "location_id": "CHANTIER-11",
+   "duration": "PT2H",
+   "time_window": {
+    "earliest_start": "2026-12-07T07:30:00+01:00",
+    "latest_start": "2026-12-08T15:00:00+01:00"
+   },
+   "required_skills": [
+    "Plomberie"
+   ]
+  },
+  {
+   "id": "TRAVAUX-12",
+   "location_id": "CHANTIER-12",
+   "duration": "PT10H",
+   "time_window": {
+    "earliest_start": "2026-12-07T07:30:00+01:00",
+    "latest_start": "2026-12-08T15:00:00+01:00"
+   },
+   "required_skills": [
+    "Electricite"
+   ],
+   "split_allowed": true
+  }
+ ]
+}

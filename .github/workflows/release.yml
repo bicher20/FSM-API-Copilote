@@ -1,0 +1,30 @@
+name: Release
+
+# Pousser un tag vX.Y (ex. git tag v2.5 && git push origin v2.5) publie une release avec le skill prêt à installer.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: python install.py --check
+      - name: Archive du skill
+        run: |
+          cd skill && zip -qr "../nomadia-skill-${GITHUB_REF_NAME}.zip" . -x '*__pycache__*' && cd ..
+          zip -qr "FSM-API-Copilote-${GITHUB_REF_NAME}.zip" . -x '.git/*' '*__pycache__*' "nomadia-skill-${GITHUB_REF_NAME}.zip"
+      - name: Publier la release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          notes=$(awk '/^## /{n++} n==1' skill/CHANGELOG.md)
+          gh release create "$GITHUB_REF_NAME" "nomadia-skill-${GITHUB_REF_NAME}.zip" "FSM-API-Copilote-${GITHUB_REF_NAME}.zip" \
+            --title "FSM-API-Copilote $GITHUB_REF_NAME" --notes "$notes"

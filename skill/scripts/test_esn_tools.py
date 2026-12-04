@@ -90,7 +90,7 @@ class Fit(unittest.TestCase):
 class Estimate(unittest.TestCase):
     def test_fourchette_et_hors_perimetre(self):
         with tempfile.TemporaryDirectory() as d:
-            with open(os.path.join(d, "app.java"), "w") as f:
+            with open(os.path.join(d, "app.java"), "w", encoding="utf-8") as f:
                 f.write("public class Intervention { private String id; private int stockPieces; }\n"
                         "class Planning { void dispatch() {} void assign() {} }\n")
             import scan_codebase

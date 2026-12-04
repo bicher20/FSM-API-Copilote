@@ -75,7 +75,7 @@ def gen_python(out, m, sample, force):
         json.dump(m, f, ensure_ascii=False, indent=2)
     if sample:
         shutil.copy(sample, os.path.join(out, "sample_data.json"))
-    with open(os.path.join(out, MARK), "w") as f:
+    with open(os.path.join(out, MARK), "w", encoding="utf-8") as f:
         f.write("généré par generate_adapter.py\n")
 
 

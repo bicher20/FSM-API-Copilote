@@ -1,0 +1,14 @@
+name: Écart avec l'API
+description: L'API renvoie autre chose que ce que le skill attend (champ, erreur, coût)
+labels: [api]
+body:
+  - type: textarea
+    id: payload
+    attributes: {label: "Payload envoyé (données anonymisées)", render: json}
+  - type: textarea
+    id: response
+    attributes: {label: "Réponse de l'API (code HTTP + corps)", render: json}
+    validations: {required: true}
+  - type: input
+    id: server
+    attributes: {label: "Serveur", value: "https://scheduler-api-test.nomadia-app.com/api"}

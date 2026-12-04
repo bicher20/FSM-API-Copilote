@@ -68,7 +68,7 @@ check(
 
 # --- corpus mixte FR/EN/camelCase : les champs camelCase doivent matcher comme leur
 #     équivalent snake_case, pas finir en "aucune correspondance fiable" ---
-with open(FIXTURES_DIR / "corpus_fsm_generique.json") as f:
+with open(FIXTURES_DIR / "corpus_fsm_generique.json", encoding="utf-8") as f:
     corpus = json.load(f)
 
 results = match_fields(corpus)

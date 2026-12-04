@@ -1,5 +1,18 @@
 # Changelog du skill
 
+## 2.5 — 2026-12-04 — Vérifié par l'API réelle, serveur MCP, carte, secteurs
+- **Environnement de test** : tout vise `https://scheduler-api-test.nomadia-app.com/api` (portail des clés :
+  `/dashboard/cles-api`). L'adresse de production de la doc publique (`scheduler-api.nomadia-app.com`) n'existe pas
+  dans le DNS au 04/12/2026. Corrige la v2.0, qui déclarait à tort l'hôte de test obsolète.
+- **Test réel** (`live_check.py`, GitHub Action hebdo + à la demande) : forme des réponses, rejet des champs inconnus,
+  géocodage, coût en crédits — tout conforme sur l'API réelle. `--examples` envoie tous les exemples.
+- **Serveur MCP** (`mcp_server.py`, `.mcp.json`) : 7 outils `nomadia_*`, essai à blanc par défaut, clé jamais exposée.
+- **Carte du plan** (`plan_map.py`) : page HTML autonome (Leaflet / OpenStreetMap).
+- **Exemples par secteur** : maintenance CVC, soins à domicile, livraison, BTP sur deux jours.
+- **Licence Apache 2.0** (+ `NOTICE`). CI sur Linux, Windows et macOS (Python 3.10 et 3.13) ; Codespaces ;
+  modèles d'issues ; publication automatique des releases sur tag `vX.Y`.
+- `credit_balance` est un nombre décimal ; un compte `partner` est un compte de test légitime.
+
 ## 2.4 — 2026-12-04 — Schéma vérifié contre l'OpenAPI officiel
 - **Découverte** : la version Markdown des pages de référence readme.io (`post_schedule.md`, `post_geocode.md`)
   contient l'OpenAPI **officiel** de l'API. Comparé au skill : les 9 entités de la requête, la réponse, les

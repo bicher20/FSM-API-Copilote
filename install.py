@@ -20,7 +20,7 @@ SKILL = ROOT / "skill"
 
 def check():
     ok = True
-    for test in ("test_validate_payload.py", "test_interview_state.py", "test_match_data_model.py", "test_tools.py", "test_integration_mode.py", "test_openapi.py", "test_esn_tools.py", "test_doc_watch.py"):
+    for test in ("test_validate_payload.py", "test_interview_state.py", "test_match_data_model.py", "test_tools.py", "test_integration_mode.py", "test_openapi.py", "test_esn_tools.py", "test_doc_watch.py", "test_mcp_server.py", "test_plan_map.py"):
         p = subprocess.run([sys.executable, "-I", str(SKILL / "scripts" / test)], capture_output=True, text=True)
         tail = (p.stdout.strip().splitlines() or ["(aucune sortie)"])[-1]
         print(f"{'OK  ' if p.returncode == 0 else 'ÉCHEC'} {test} — {tail}")

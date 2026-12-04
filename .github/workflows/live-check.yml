@@ -6,6 +6,11 @@ on:
   schedule:
     - cron: "37 6 * * 1"
   workflow_dispatch:
+    inputs:
+      examples:
+        description: "Envoyer aussi tous les exemples du skill (environ 1 600 crédits)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -26,7 +31,7 @@ jobs:
           NOMADIA_BASE_URL: ${{ vars.NOMADIA_BASE_URL }}   # facultatif ; défaut : environnement de test
         run: |
           set +e
-          python skill/scripts/live_check.py --md live-check.md --save-dir live-responses
+          python skill/scripts/live_check.py --md live-check.md --save-dir live-responses ${{ inputs.examples && '--examples' || '' }}
           echo "status=$?" >> "$GITHUB_OUTPUT"
           cat live-check.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || echo "Rapport absent : voir le log." >> "$GITHUB_STEP_SUMMARY"
       - name: Réponses réelles (données de test uniquement)

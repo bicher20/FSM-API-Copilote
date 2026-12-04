@@ -1,0 +1,11 @@
+name: Besoin métier ou fonctionnalité
+description: Un cas d'usage que le skill ne couvre pas encore
+labels: [besoin]
+body:
+  - type: textarea
+    id: need
+    attributes: {label: "Le besoin", description: "Métier, nombre de techniciens et d'interventions, contraintes (compétences, créneaux, pièces…)"}
+    validations: {required: true}
+  - type: dropdown
+    id: role
+    attributes: {label: "Vous êtes", options: ["Développeur", "Intégrateur / ESN", "Décideur", "Autre"]}

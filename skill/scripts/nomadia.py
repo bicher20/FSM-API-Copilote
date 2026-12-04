@@ -10,6 +10,8 @@ nomadia — point d'entrée unique du skill (Python 3, stdlib uniquement).
     python scripts/nomadia.py sandbox               # sandbox locale (simulateur) sur 127.0.0.1:8787
     python scripts/nomadia.py scan /depot/client    # mode intégration : scanner un dépôt client
     python scripts/nomadia.py adapter ...           # mode intégration : générer l'adaptateur
+    python scripts/nomadia.py map p.json p.response.json -o plan.html   # carte du plan
+    python scripts/nomadia.py mcp --self-test       # serveur MCP pour Claude, Cursor, VS Code…
     python scripts/nomadia.py fit                   # API v1 ou offre complète ? (2 minutes)
     python scripts/nomadia.py estimate /depot       # ESN : fourchette d'effort pour un devis
     python scripts/nomadia.py report journal.jsonl  # rapport d'essai shadow d'une page
@@ -36,6 +38,9 @@ COMMANDS = {  # commande -> (script, description)
     "sandbox": ("sandbox_server.py", "sandbox locale : simulateur de l'API (pas le moteur Nomadia)"),
     "scan": ("scan_codebase.py", "mode intégration : scanner un dépôt client (lecture seule)"),
     "adapter": ("generate_adapter.py", "mode intégration : générer l'adaptateur (off/shadow/on)"),
+    "map": ("plan_map.py", "carte HTML du plan : payload + réponse (ou --demo)"),
+    "mcp": ("mcp_server.py", "serveur MCP pour agents IA (stdio) ; --self-test pour vérifier"),
+    "live": ("live_check.py", "test réel sur l'environnement de test (clé NOMADIA_TEST_API_KEY)"),
     "fit": ("fit_check.py", "test d'adéquation en 2 min : API v1 ou offre complète ?"),
     "estimate": ("estimate_integration.py", "ESN : fourchette d'effort d'intégration à partir du dépôt client"),
     "report": ("shadow_report.py", "rapport d'une page sur le journal du mode shadow (--md)"),

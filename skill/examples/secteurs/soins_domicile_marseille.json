@@ -1,0 +1,572 @@
+{
+ "optimization_goal": "maximize_on_time_starts",
+ "locations": [
+  {
+   "id": "CABINET",
+   "latitude": 43.2965,
+   "longitude": 5.3698
+  },
+  {
+   "id": "DOMICILE-IDE-1",
+   "latitude": 43.31736,
+   "longitude": 5.41762
+  },
+  {
+   "id": "DOMICILE-IDE-2",
+   "latitude": 43.26339,
+   "longitude": 5.34513
+  },
+  {
+   "id": "DOMICILE-IDE-3",
+   "latitude": 43.31013,
+   "longitude": 5.39982
+  },
+  {
+   "id": "DOMICILE-IDE-4",
+   "latitude": 43.30018,
+   "longitude": 5.36388
+  },
+  {
+   "id": "DOMICILE-IDE-5",
+   "latitude": 43.29636,
+   "longitude": 5.38897
+  },
+  {
+   "id": "PATIENT-01",
+   "latitude": 43.29812,
+   "longitude": 5.34217
+  },
+  {
+   "id": "PATIENT-02",
+   "latitude": 43.30385,
+   "longitude": 5.43251
+  },
+  {
+   "id": "PATIENT-03",
+   "latitude": 43.33494,
+   "longitude": 5.39618
+  },
+  {
+   "id": "PATIENT-04",
+   "latitude": 43.29021,
+   "longitude": 5.44617
+  },
+  {
+   "id": "PATIENT-05",
+   "latitude": 43.3271,
+   "longitude": 5.37096
+  },
+  {
+   "id": "PATIENT-06",
+   "latitude": 43.33318,
+   "longitude": 5.44709
+  },
+  {
+   "id": "PATIENT-07",
+   "latitude": 43.32918,
+   "longitude": 5.39361
+  },
+  {
+   "id": "PATIENT-08",
+   "latitude": 43.25774,
+   "longitude": 5.35228
+  },
+  {
+   "id": "PATIENT-09",
+   "latitude": 43.25767,
+   "longitude": 5.3443
+  },
+  {
+   "id": "PATIENT-10",
+   "latitude": 43.29102,
+   "longitude": 5.45982
+  },
+  {
+   "id": "PATIENT-11",
+   "latitude": 43.30745,
+   "longitude": 5.34546
+  },
+  {
+   "id": "PATIENT-12",
+   "latitude": 43.31968,
+   "longitude": 5.42282
+  },
+  {
+   "id": "PATIENT-13",
+   "latitude": 43.33066,
+   "longitude": 5.4268
+  },
+  {
+   "id": "PATIENT-14",
+   "latitude": 43.27538,
+   "longitude": 5.45734
+  },
+  {
+   "id": "PATIENT-15",
+   "latitude": 43.25612,
+   "longitude": 5.42556
+  },
+  {
+   "id": "PATIENT-16",
+   "latitude": 43.31152,
+   "longitude": 5.3846
+  },
+  {
+   "id": "PATIENT-17",
+   "latitude": 43.29304,
+   "longitude": 5.3886
+  },
+  {
+   "id": "PATIENT-18",
+   "latitude": 43.29008,
+   "longitude": 5.43641
+  },
+  {
+   "id": "PATIENT-19",
+   "latitude": 43.30617,
+   "longitude": 5.38366
+  },
+  {
+   "id": "PATIENT-20",
+   "latitude": 43.27508,
+   "longitude": 5.42162
+  },
+  {
+   "id": "PATIENT-21",
+   "latitude": 43.29576,
+   "longitude": 5.38392
+  },
+  {
+   "id": "PATIENT-22",
+   "latitude": 43.26218,
+   "longitude": 5.36545
+  },
+  {
+   "id": "PATIENT-23",
+   "latitude": 43.3235,
+   "longitude": 5.44274
+  },
+  {
+   "id": "PATIENT-24",
+   "latitude": 43.26681,
+   "longitude": 5.44759
+  },
+  {
+   "id": "PATIENT-25",
+   "latitude": 43.27096,
+   "longitude": 5.45403
+  },
+  {
+   "id": "PATIENT-26",
+   "latitude": 43.31062,
+   "longitude": 5.39059
+  },
+  {
+   "id": "PATIENT-27",
+   "latitude": 43.29074,
+   "longitude": 5.40621
+  },
+  {
+   "id": "PATIENT-28",
+   "latitude": 43.27118,
+   "longitude": 5.34909
+  },
+  {
+   "id": "PATIENT-29",
+   "latitude": 43.29119,
+   "longitude": 5.45078
+  },
+  {
+   "id": "PATIENT-30",
+   "latitude": 43.32821,
+   "longitude": 5.4298
+  }
+ ],
+ "resources": [
+  {
+   "id": "IDE-1",
+   "start_location_id": "DOMICILE-IDE-1",
+   "end_location_id": "DOMICILE-IDE-1",
+   "shifts": [
+    {
+     "start": "2026-12-07T06:30:00+01:00",
+     "end": "2026-12-07T13:00:00+01:00"
+    }
+   ],
+   "skills": [
+    "Pansement complexe"
+   ]
+  },
+  {
+   "id": "IDE-2",
+   "start_location_id": "DOMICILE-IDE-2",
+   "end_location_id": "DOMICILE-IDE-2",
+   "shifts": [
+    {
+     "start": "2026-12-07T06:30:00+01:00",
+     "end": "2026-12-07T13:00:00+01:00"
+    }
+   ],
+   "skills": [
+    "Pansement complexe"
+   ]
+  },
+  {
+   "id": "IDE-3",
+   "start_location_id": "DOMICILE-IDE-3",
+   "end_location_id": "DOMICILE-IDE-3",
+   "shifts": [
+    {
+     "start": "2026-12-07T06:30:00+01:00",
+     "end": "2026-12-07T13:00:00+01:00"
+    }
+   ]
+  },
+  {
+   "id": "IDE-4",
+   "start_location_id": "DOMICILE-IDE-4",
+   "end_location_id": "DOMICILE-IDE-4",
+   "shifts": [
+    {
+     "start": "2026-12-07T06:30:00+01:00",
+     "end": "2026-12-07T13:00:00+01:00"
+    }
+   ]
+  },
+  {
+   "id": "IDE-5",
+   "start_location_id": "DOMICILE-IDE-5",
+   "end_location_id": "DOMICILE-IDE-5",
+   "shifts": [
+    {
+     "start": "2026-12-07T06:30:00+01:00",
+     "end": "2026-12-07T13:00:00+01:00"
+    }
+   ]
+  }
+ ],
+ "jobs": [
+  {
+   "id": "SOIN-001",
+   "location_id": "PATIENT-01",
+   "duration": "PT20M",
+   "time_window": {
+    "earliest_start": "2026-12-07T07:00:00+01:00",
+    "latest_start": "2026-12-07T12:00:00+01:00"
+   },
+   "priority": "normal"
+  },
+  {
+   "id": "SOIN-002",
+   "location_id": "PATIENT-02",
+   "duration": "PT30M",
+   "time_window": {
+    "earliest_start": "2026-12-07T07:00:00+01:00",
+    "latest_start": "2026-12-07T12:00:00+01:00"
+   },
+   "priority": "normal"
+  },
+  {
+   "id": "SOIN-003",
+   "location_id": "PATIENT-03",
+   "duration": "PT20M",
+   "time_window": {
+    "earliest_start": "2026-12-07T07:00:00+01:00",
+    "latest_start": "2026-12-07T12:00:00+01:00"
+   },
+   "priority": "normal"
+  },
+  {
+   "id": "SOIN-004",
+   "location_id": "PATIENT-04",
+   "duration": "PT15M",
+   "time_window": {
+    "earliest_start": "2026-12-07T07:00:00+01:00",
+    "latest_start": "2026-12-07T07:45:00+01:00",
+    "late_start": "forbidden"
+   },
+   "priority": "critical"
+  },
+  {
+   "id": "SOIN-005",
+   "location_id": "PATIENT-05",
+   "duration": "PT45M",
+   "time_window": {
+    "earliest_start": "2026-12-07T08:00:00+01:00",
+    "latest_start": "2026-12-07T11:00:00+01:00"
+   },
+   "priority": "high",
+   "required_skills": [
+    "Pansement complexe"
+   ]
+  },
+  {
+   "id": "SOIN-006",
+   "location_id": "PATIENT-06",
+   "duration": "PT20M",
+   "time_window": {
+    "earliest_start": "2026-12-07T07:00:00+01:00",
+    "latest_start": "2026-12-07T12:00:00+01:00"
+   },
+   "priority": "normal"
+  },
+  {
+   "id": "SOIN-007",
+   "location_id": "PATIENT-07",
+   "duration": "PT30M",
+   "time_window": {
+    "earliest_start": "2026-12-07T07:00:00+01:00",
+    "latest_start": "2026-12-07T12:00:00+01:00"
+   },
+   "priority": "normal"
+  },
+  {
+   "id": "SOIN-008",
+   "location_id": "PATIENT-08",
+   "duration": "PT15M",
+   "time_window": {
+    "earliest_start": "2026-12-07T07:00:00+01:00",
+    "latest_start": "2026-12-07T07:45:00+01:00",
+    "late_start": "forbidden"
+   },
+   "priority": "critical"
+  },
+  {
+   "id": "SOIN-009",
+   "location_id": "PATIENT-09",
+   "duration": "PT30M",
+   "time_window": {
+    "earliest_start": "2026-12-07T07:00:00+01:00",
+    "latest_start": "2026-12-07T12:00:00+01:00"
+   },
+   "priority": "normal"
+  },
+  {
+   "id": "SOIN-010",
+   "location_id": "PATIENT-10",
+   "duration": "PT45M",
+   "time_window": {
+    "earliest_start": "2026-12-07T08:00:00+01:00",
+    "latest_start": "2026-12-07T11:00:00+01:00"
+   },
+   "priority": "high",
+   "required_skills": [
+    "Pansement complexe"
+   ]
+  },
+  {
+   "id": "SOIN-011",
+   "location_id": "PATIENT-11",
+   "duration": "PT20M",
+   "time_window": {
+    "earliest_start": "2026-12-07T07:00:00+01:00",
+    "latest_start": "2026-12-07T12:00:00+01:00"
+   },
+   "priority": "normal"
+  },
+  {
+   "id": "SOIN-012",
+   "location_id": "PATIENT-12",
+   "duration": "PT15M",
+   "time_window": {
+    "earliest_start": "2026-12-07T07:00:00+01:00",
+    "latest_start": "2026-12-07T07:45:00+01:00",
+    "late_start": "forbidden"
+   },
+   "priority": "critical"
+  },
+  {
+   "id": "SOIN-013",
+   "location_id": "PATIENT-13",
+   "duration": "PT30M",
+   "time_window": {
+    "earliest_start": "2026-12-07T07:00:00+01:00",
+    "latest_start": "2026-12-07T12:00:00+01:00"
+   },
+   "priority": "normal"
+  },
+  {
+   "id": "SOIN-014",
+   "location_id": "PATIENT-14",
+   "duration": "PT20M",
+   "time_window": {
+    "earliest_start": "2026-12-07T07:00:00+01:00",
+    "latest_start": "2026-12-07T12:00:00+01:00"
+   },
+   "priority": "normal"
+  },
+  {
+   "id": "SOIN-015",
+   "location_id": "PATIENT-15",
+   "duration": "PT45M",
+   "time_window": {
+    "earliest_start": "2026-12-07T08:00:00+01:00",
+    "latest_start": "2026-12-07T11:00:00+01:00"
+   },
+   "priority": "high",
+   "required_skills": [
+    "Pansement complexe"
+   ]
+  },
+  {
+   "id": "SOIN-016",
+   "location_id": "PATIENT-16",
+   "duration": "PT15M",
+   "time_window": {
+    "earliest_start": "2026-12-07T07:00:00+01:00",
+    "latest_start": "2026-12-07T07:45:00+01:00",
+    "late_start": "forbidden"
+   },
+   "priority": "critical"
+  },
+  {
+   "id": "SOIN-017",
+   "location_id": "PATIENT-17",
+   "duration": "PT20M",
+   "time_window": {
+    "earliest_start": "2026-12-07T07:00:00+01:00",
+    "latest_start": "2026-12-07T12:00:00+01:00"
+   },
+   "priority": "normal"
+  },
+  {
+   "id": "SOIN-018",
+   "location_id": "PATIENT-18",
+   "duration": "PT20M",
+   "time_window": {
+    "earliest_start": "2026-12-07T07:00:00+01:00",
+    "latest_start": "2026-12-07T12:00:00+01:00"
+   },
+   "priority": "normal"
+  },
+  {
+   "id": "SOIN-019",
+   "location_id": "PATIENT-19",
+   "duration": "PT20M",
+   "time_window": {
+    "earliest_start": "2026-12-07T07:00:00+01:00",
+    "latest_start": "2026-12-07T12:00:00+01:00"
+   },
+   "priority": "normal"
+  },
+  {
+   "id": "SOIN-020",
+   "location_id": "PATIENT-20",
+   "duration": "PT15M",
+   "time_window": {
+    "earliest_start": "2026-12-07T07:00:00+01:00",
+    "latest_start": "2026-12-07T07:45:00+01:00",
+    "late_start": "forbidden"
+   },
+   "priority": "critical"
+  },
+  {
+   "id": "SOIN-021",
+   "location_id": "PATIENT-21",
+   "duration": "PT30M",
+   "time_window": {
+    "earliest_start": "2026-12-07T07:00:00+01:00",
+    "latest_start": "2026-12-07T12:00:00+01:00"
+   },
+   "priority": "normal"
+  },
+  {
+   "id": "SOIN-022",
+   "location_id": "PATIENT-22",
+   "duration": "PT30M",
+   "time_window": {
+    "earliest_start": "2026-12-07T07:00:00+01:00",
+    "latest_start": "2026-12-07T12:00:00+01:00"
+   },
+   "priority": "normal"
+  },
+  {
+   "id": "SOIN-023",
+   "location_id": "PATIENT-23",
+   "duration": "PT30M",
+   "time_window": {
+    "earliest_start": "2026-12-07T07:00:00+01:00",
+    "latest_start": "2026-12-07T12:00:00+01:00"
+   },
+   "priority": "normal"
+  },
+  {
+   "id": "SOIN-024",
+   "location_id": "PATIENT-24",
+   "duration": "PT15M",
+   "time_window": {
+    "earliest_start": "2026-12-07T07:00:00+01:00",
+    "latest_start": "2026-12-07T07:45:00+01:00",
+    "late_start": "forbidden"
+   },
+   "priority": "critical"
+  },
+  {
+   "id": "SOIN-025",
+   "location_id": "PATIENT-25",
+   "duration": "PT45M",
+   "time_window": {
+    "earliest_start": "2026-12-07T08:00:00+01:00",
+    "latest_start": "2026-12-07T11:00:00+01:00"
+   },
+   "priority": "high",
+   "required_skills": [
+    "Pansement complexe"
+   ]
+  },
+  {
+   "id": "SOIN-026",
+   "location_id": "PATIENT-26",
+   "duration": "PT30M",
+   "time_window": {
+    "earliest_start": "2026-12-07T07:00:00+01:00",
+    "latest_start": "2026-12-07T12:00:00+01:00"
+   },
+   "priority": "normal"
+  },
+  {
+   "id": "SOIN-027",
+   "location_id": "PATIENT-27",
+   "duration": "PT20M",
+   "time_window": {
+    "earliest_start": "2026-12-07T07:00:00+01:00",
+    "latest_start": "2026-12-07T12:00:00+01:00"
+   },
+   "priority": "normal"
+  },
+  {
+   "id": "SOIN-028",
+   "location_id": "PATIENT-28",
+   "duration": "PT15M",
+   "time_window": {
+    "earliest_start": "2026-12-07T07:00:00+01:00",
+    "latest_start": "2026-12-07T07:45:00+01:00",
+    "late_start": "forbidden"
+   },
+   "priority": "critical"
+  },
+  {
+   "id": "SOIN-029",
+   "location_id": "PATIENT-29",
+   "duration": "PT30M",
+   "time_window": {
+    "earliest_start": "2026-12-07T07:00:00+01:00",
+    "latest_start": "2026-12-07T12:00:00+01:00"
+   },
+   "priority": "normal"
+  },
+  {
+   "id": "SOIN-030",
+   "location_id": "PATIENT-30",
+   "duration": "PT45M",
+   "time_window": {
+    "earliest_start": "2026-12-07T08:00:00+01:00",
+    "latest_start": "2026-12-07T11:00:00+01:00"
+   },
+   "priority": "high",
+   "required_skills": [
+    "Pansement complexe"
+   ]
+  }
+ ]
+}

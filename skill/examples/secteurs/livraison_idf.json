@@ -1,0 +1,644 @@
+{
+ "optimization_goal": "minimize_resources",
+ "locations": [
+  {
+   "id": "ENTREPOT-RUNGIS",
+   "latitude": 48.7468,
+   "longitude": 2.3517
+  },
+  {
+   "id": "ADR-01",
+   "latitude": 48.79711,
+   "longitude": 2.36486
+  },
+  {
+   "id": "ADR-02",
+   "latitude": 48.95983,
+   "longitude": 2.34128
+  },
+  {
+   "id": "ADR-03",
+   "latitude": 48.75573,
+   "longitude": 2.18642
+  },
+  {
+   "id": "ADR-04",
+   "latitude": 48.80224,
+   "longitude": 2.26074
+  },
+  {
+   "id": "ADR-05",
+   "latitude": 48.86983,
+   "longitude": 2.36668
+  },
+  {
+   "id": "ADR-06",
+   "latitude": 48.89338,
+   "longitude": 2.23261
+  },
+  {
+   "id": "ADR-07",
+   "latitude": 48.94833,
+   "longitude": 2.35779
+  },
+  {
+   "id": "ADR-08",
+   "latitude": 48.90114,
+   "longitude": 2.20351
+  },
+  {
+   "id": "ADR-09",
+   "latitude": 48.75027,
+   "longitude": 2.44411
+  },
+  {
+   "id": "ADR-10",
+   "latitude": 48.85346,
+   "longitude": 2.42352
+  },
+  {
+   "id": "ADR-11",
+   "latitude": 48.91139,
+   "longitude": 2.49149
+  },
+  {
+   "id": "ADR-12",
+   "latitude": 48.91475,
+   "longitude": 2.37584
+  },
+  {
+   "id": "ADR-13",
+   "latitude": 48.95093,
+   "longitude": 2.21474
+  },
+  {
+   "id": "ADR-14",
+   "latitude": 48.85877,
+   "longitude": 2.26868
+  },
+  {
+   "id": "ADR-15",
+   "latitude": 48.92695,
+   "longitude": 2.46936
+  },
+  {
+   "id": "ADR-16",
+   "latitude": 48.86174,
+   "longitude": 2.31165
+  },
+  {
+   "id": "ADR-17",
+   "latitude": 48.86818,
+   "longitude": 2.31895
+  },
+  {
+   "id": "ADR-18",
+   "latitude": 48.95701,
+   "longitude": 2.41115
+  },
+  {
+   "id": "ADR-19",
+   "latitude": 48.94554,
+   "longitude": 2.51497
+  },
+  {
+   "id": "ADR-20",
+   "latitude": 48.90767,
+   "longitude": 2.29167
+  },
+  {
+   "id": "ADR-21",
+   "latitude": 48.95713,
+   "longitude": 2.37322
+  },
+  {
+   "id": "ADR-22",
+   "latitude": 48.89191,
+   "longitude": 2.51399
+  },
+  {
+   "id": "ADR-23",
+   "latitude": 48.80839,
+   "longitude": 2.20332
+  },
+  {
+   "id": "ADR-24",
+   "latitude": 48.76124,
+   "longitude": 2.451
+  },
+  {
+   "id": "ADR-25",
+   "latitude": 48.9553,
+   "longitude": 2.18876
+  },
+  {
+   "id": "ADR-26",
+   "latitude": 48.92451,
+   "longitude": 2.47525
+  },
+  {
+   "id": "ADR-27",
+   "latitude": 48.8852,
+   "longitude": 2.43791
+  },
+  {
+   "id": "ADR-28",
+   "latitude": 48.91243,
+   "longitude": 2.2932
+  },
+  {
+   "id": "ADR-29",
+   "latitude": 48.8613,
+   "longitude": 2.5175
+  },
+  {
+   "id": "ADR-30",
+   "latitude": 48.74174,
+   "longitude": 2.21833
+  },
+  {
+   "id": "ADR-31",
+   "latitude": 48.74753,
+   "longitude": 2.24832
+  },
+  {
+   "id": "ADR-32",
+   "latitude": 48.80999,
+   "longitude": 2.27049
+  },
+  {
+   "id": "ADR-33",
+   "latitude": 48.97517,
+   "longitude": 2.29618
+  },
+  {
+   "id": "ADR-34",
+   "latitude": 48.97008,
+   "longitude": 2.48328
+  },
+  {
+   "id": "ADR-35",
+   "latitude": 48.83042,
+   "longitude": 2.47428
+  },
+  {
+   "id": "ADR-36",
+   "latitude": 48.89453,
+   "longitude": 2.38214
+  },
+  {
+   "id": "ADR-37",
+   "latitude": 48.76462,
+   "longitude": 2.50889
+  },
+  {
+   "id": "ADR-38",
+   "latitude": 48.80511,
+   "longitude": 2.39512
+  },
+  {
+   "id": "ADR-39",
+   "latitude": 48.96474,
+   "longitude": 2.32898
+  },
+  {
+   "id": "ADR-40",
+   "latitude": 48.86507,
+   "longitude": 2.36627
+  }
+ ],
+ "resource_types": [
+  {
+   "id": "equipe_livraison",
+   "start_location_id": "ENTREPOT-RUNGIS",
+   "end_location_id": "ENTREPOT-RUNGIS",
+   "max_jobs_per_shift": 12,
+   "travel_time_multiplier": 1.3,
+   "shift_penalty": 200
+  }
+ ],
+ "resources": [
+  {
+   "id": "CAMION-01",
+   "cost_level": "equipe_livraison",
+   "shifts": [
+    {
+     "start": "2026-12-07T07:30:00+01:00",
+     "end": "2026-12-07T19:00:00+01:00"
+    }
+   ]
+  },
+  {
+   "id": "CAMION-02",
+   "cost_level": "equipe_livraison",
+   "shifts": [
+    {
+     "start": "2026-12-07T07:30:00+01:00",
+     "end": "2026-12-07T19:00:00+01:00"
+    }
+   ]
+  },
+  {
+   "id": "CAMION-03",
+   "cost_level": "equipe_livraison",
+   "shifts": [
+    {
+     "start": "2026-12-07T07:30:00+01:00",
+     "end": "2026-12-07T19:00:00+01:00"
+    }
+   ]
+  },
+  {
+   "id": "CAMION-04",
+   "cost_level": "equipe_livraison",
+   "shifts": [
+    {
+     "start": "2026-12-07T07:30:00+01:00",
+     "end": "2026-12-07T19:00:00+01:00"
+    }
+   ]
+  },
+  {
+   "id": "CAMION-05",
+   "cost_level": "equipe_livraison",
+   "shifts": [
+    {
+     "start": "2026-12-07T07:30:00+01:00",
+     "end": "2026-12-07T19:00:00+01:00"
+    }
+   ]
+  },
+  {
+   "id": "CAMION-06",
+   "cost_level": "equipe_livraison",
+   "shifts": [
+    {
+     "start": "2026-12-07T07:30:00+01:00",
+     "end": "2026-12-07T19:00:00+01:00"
+    }
+   ]
+  }
+ ],
+ "jobs": [
+  {
+   "id": "CMD-0001",
+   "location_id": "ADR-01",
+   "duration": "PT15M",
+   "time_window": {
+    "earliest_start": "2026-12-07T12:00:00+01:00",
+    "latest_start": "2026-12-07T14:00:00+01:00"
+   }
+  },
+  {
+   "id": "CMD-0002",
+   "location_id": "ADR-02",
+   "duration": "PT15M",
+   "time_window": {
+    "earliest_start": "2026-12-07T16:00:00+01:00",
+    "latest_start": "2026-12-07T18:00:00+01:00"
+   }
+  },
+  {
+   "id": "CMD-0003",
+   "location_id": "ADR-03",
+   "duration": "PT45M",
+   "time_window": {
+    "earliest_start": "2026-12-07T14:00:00+01:00",
+    "latest_start": "2026-12-07T16:00:00+01:00"
+   }
+  },
+  {
+   "id": "CMD-0004",
+   "location_id": "ADR-04",
+   "duration": "PT15M",
+   "time_window": {
+    "earliest_start": "2026-12-07T14:00:00+01:00",
+    "latest_start": "2026-12-07T16:00:00+01:00"
+   }
+  },
+  {
+   "id": "CMD-0005",
+   "location_id": "ADR-05",
+   "duration": "PT15M",
+   "time_window": {
+    "earliest_start": "2026-12-07T14:00:00+01:00",
+    "latest_start": "2026-12-07T16:00:00+01:00"
+   }
+  },
+  {
+   "id": "CMD-0006",
+   "location_id": "ADR-06",
+   "duration": "PT45M",
+   "time_window": {
+    "earliest_start": "2026-12-07T10:00:00+01:00",
+    "latest_start": "2026-12-07T12:00:00+01:00"
+   }
+  },
+  {
+   "id": "CMD-0007",
+   "location_id": "ADR-07",
+   "duration": "PT15M",
+   "time_window": {
+    "earliest_start": "2026-12-07T08:00:00+01:00",
+    "latest_start": "2026-12-07T10:00:00+01:00"
+   }
+  },
+  {
+   "id": "CMD-0008",
+   "location_id": "ADR-08",
+   "duration": "PT15M",
+   "time_window": {
+    "earliest_start": "2026-12-07T16:00:00+01:00",
+    "latest_start": "2026-12-07T18:00:00+01:00"
+   }
+  },
+  {
+   "id": "CMD-0009",
+   "location_id": "ADR-09",
+   "duration": "PT45M",
+   "time_window": {
+    "earliest_start": "2026-12-07T12:00:00+01:00",
+    "latest_start": "2026-12-07T14:00:00+01:00"
+   }
+  },
+  {
+   "id": "CMD-0010",
+   "location_id": "ADR-10",
+   "duration": "PT15M",
+   "time_window": {
+    "earliest_start": "2026-12-07T14:00:00+01:00",
+    "latest_start": "2026-12-07T16:00:00+01:00"
+   }
+  },
+  {
+   "id": "CMD-0011",
+   "location_id": "ADR-11",
+   "duration": "PT15M",
+   "time_window": {
+    "earliest_start": "2026-12-07T14:00:00+01:00",
+    "latest_start": "2026-12-07T16:00:00+01:00"
+   }
+  },
+  {
+   "id": "CMD-0012",
+   "location_id": "ADR-12",
+   "duration": "PT45M",
+   "time_window": {
+    "earliest_start": "2026-12-07T10:00:00+01:00",
+    "latest_start": "2026-12-07T12:00:00+01:00"
+   }
+  },
+  {
+   "id": "CMD-0013",
+   "location_id": "ADR-13",
+   "duration": "PT15M",
+   "time_window": {
+    "earliest_start": "2026-12-07T10:00:00+01:00",
+    "latest_start": "2026-12-07T12:00:00+01:00"
+   }
+  },
+  {
+   "id": "CMD-0014",
+   "location_id": "ADR-14",
+   "duration": "PT15M",
+   "time_window": {
+    "earliest_start": "2026-12-07T14:00:00+01:00",
+    "latest_start": "2026-12-07T16:00:00+01:00"
+   }
+  },
+  {
+   "id": "CMD-0015",
+   "location_id": "ADR-15",
+   "duration": "PT45M",
+   "time_window": {
+    "earliest_start": "2026-12-07T14:00:00+01:00",
+    "latest_start": "2026-12-07T16:00:00+01:00"
+   }
+  },
+  {
+   "id": "CMD-0016",
+   "location_id": "ADR-16",
+   "duration": "PT15M",
+   "time_window": {
+    "earliest_start": "2026-12-07T12:00:00+01:00",
+    "latest_start": "2026-12-07T14:00:00+01:00"
+   }
+  },
+  {
+   "id": "CMD-0017",
+   "location_id": "ADR-17",
+   "duration": "PT15M",
+   "time_window": {
+    "earliest_start": "2026-12-07T10:00:00+01:00",
+    "latest_start": "2026-12-07T12:00:00+01:00"
+   }
+  },
+  {
+   "id": "CMD-0018",
+   "location_id": "ADR-18",
+   "duration": "PT45M",
+   "time_window": {
+    "earliest_start": "2026-12-07T08:00:00+01:00",
+    "latest_start": "2026-12-07T10:00:00+01:00"
+   }
+  },
+  {
+   "id": "CMD-0019",
+   "location_id": "ADR-19",
+   "duration": "PT15M",
+   "time_window": {
+    "earliest_start": "2026-12-07T10:00:00+01:00",
+    "latest_start": "2026-12-07T12:00:00+01:00"
+   }
+  },
+  {
+   "id": "CMD-0020",
+   "location_id": "ADR-20",
+   "duration": "PT15M",
+   "time_window": {
+    "earliest_start": "2026-12-07T16:00:00+01:00",
+    "latest_start": "2026-12-07T18:00:00+01:00"
+   }
+  },
+  {
+   "id": "CMD-0021",
+   "location_id": "ADR-21",
+   "duration": "PT45M",
+   "time_window": {
+    "earliest_start": "2026-12-07T10:00:00+01:00",
+    "latest_start": "2026-12-07T12:00:00+01:00"
+   }
+  },
+  {
+   "id": "CMD-0022",
+   "location_id": "ADR-22",
+   "duration": "PT15M",
+   "time_window": {
+    "earliest_start": "2026-12-07T12:00:00+01:00",
+    "latest_start": "2026-12-07T14:00:00+01:00"
+   }
+  },
+  {
+   "id": "CMD-0023",
+   "location_id": "ADR-23",
+   "duration": "PT15M",
+   "time_window": {
+    "earliest_start": "2026-12-07T14:00:00+01:00",
+    "latest_start": "2026-12-07T16:00:00+01:00"
+   }
+  },
+  {
+   "id": "CMD-0024",
+   "location_id": "ADR-24",
+   "duration": "PT45M",
+   "time_window": {
+    "earliest_start": "2026-12-07T14:00:00+01:00",
+    "latest_start": "2026-12-07T16:00:00+01:00"
+   }
+  },
+  {
+   "id": "CMD-0025",
+   "location_id": "ADR-25",
+   "duration": "PT15M",
+   "time_window": {
+    "earliest_start": "2026-12-07T14:00:00+01:00",
+    "latest_start": "2026-12-07T16:00:00+01:00"
+   }
+  },
+  {
+   "id": "CMD-0026",
+   "location_id": "ADR-26",
+   "duration": "PT15M",
+   "time_window": {
+    "earliest_start": "2026-12-07T08:00:00+01:00",
+    "latest_start": "2026-12-07T10:00:00+01:00"
+   }
+  },
+  {
+   "id": "CMD-0027",
+   "location_id": "ADR-27",
+   "duration": "PT45M",
+   "time_window": {
+    "earliest_start": "2026-12-07T14:00:00+01:00",
+    "latest_start": "2026-12-07T16:00:00+01:00"
+   }
+  },
+  {
+   "id": "CMD-0028",
+   "location_id": "ADR-28",
+   "duration": "PT15M",
+   "time_window": {
+    "earliest_start": "2026-12-07T12:00:00+01:00",
+    "latest_start": "2026-12-07T14:00:00+01:00"
+   }
+  },
+  {
+   "id": "CMD-0029",
+   "location_id": "ADR-29",
+   "duration": "PT15M",
+   "time_window": {
+    "earliest_start": "2026-12-07T12:00:00+01:00",
+    "latest_start": "2026-12-07T14:00:00+01:00"
+   }
+  },
+  {
+   "id": "CMD-0030",
+   "location_id": "ADR-30",
+   "duration": "PT45M",
+   "time_window": {
+    "earliest_start": "2026-12-07T16:00:00+01:00",
+    "latest_start": "2026-12-07T18:00:00+01:00"
+   }
+  },
+  {
+   "id": "CMD-0031",
+   "location_id": "ADR-31",
+   "duration": "PT15M",
+   "time_window": {
+    "earliest_start": "2026-12-07T14:00:00+01:00",
+    "latest_start": "2026-12-07T16:00:00+01:00"
+   }
+  },
+  {
+   "id": "CMD-0032",
+   "location_id": "ADR-32",
+   "duration": "PT15M",
+   "time_window": {
+    "earliest_start": "2026-12-07T08:00:00+01:00",
+    "latest_start": "2026-12-07T10:00:00+01:00"
+   }
+  },
+  {
+   "id": "CMD-0033",
+   "location_id": "ADR-33",
+   "duration": "PT45M",
+   "time_window": {
+    "earliest_start": "2026-12-07T12:00:00+01:00",
+    "latest_start": "2026-12-07T14:00:00+01:00"
+   }
+  },
+  {
+   "id": "CMD-0034",
+   "location_id": "ADR-34",
+   "duration": "PT15M",
+   "time_window": {
+    "earliest_start": "2026-12-07T14:00:00+01:00",
+    "latest_start": "2026-12-07T16:00:00+01:00"
+   }
+  },
+  {
+   "id": "CMD-0035",
+   "location_id": "ADR-35",
+   "duration": "PT15M",
+   "time_window": {
+    "earliest_start": "2026-12-07T14:00:00+01:00",
+    "latest_start": "2026-12-07T16:00:00+01:00"
+   }
+  },
+  {
+   "id": "CMD-0036",
+   "location_id": "ADR-36",
+   "duration": "PT45M",
+   "time_window": {
+    "earliest_start": "2026-12-07T16:00:00+01:00",
+    "latest_start": "2026-12-07T18:00:00+01:00"
+   }
+  },
+  {
+   "id": "CMD-0037",
+   "location_id": "ADR-37",
+   "duration": "PT15M",
+   "time_window": {
+    "earliest_start": "2026-12-07T16:00:00+01:00",
+    "latest_start": "2026-12-07T18:00:00+01:00"
+   }
+  },
+  {
+   "id": "CMD-0038",
+   "location_id": "ADR-38",
+   "duration": "PT15M",
+   "time_window": {
+    "earliest_start": "2026-12-07T10:00:00+01:00",
+    "latest_start": "2026-12-07T12:00:00+01:00"
+   }
+  },
+  {
+   "id": "CMD-0039",
+   "location_id": "ADR-39",
+   "duration": "PT45M",
+   "time_window": {
+    "earliest_start": "2026-12-07T12:00:00+01:00",
+    "latest_start": "2026-12-07T14:00:00+01:00"
+   }
+  },
+  {
+   "id": "CMD-0040",
+   "location_id": "ADR-40",
+   "duration": "PT15M",
+   "time_window": {
+    "earliest_start": "2026-12-07T08:00:00+01:00",
+    "latest_start": "2026-12-07T10:00:00+01:00"
+   }
+  }
+ ]
+}

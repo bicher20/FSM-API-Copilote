@@ -14,6 +14,7 @@ Usage :
     python3 live_check.py                  # appels réels
     python3 live_check.py --md rapport.md  # + rapport Markdown (GitHub Action)
     python3 live_check.py --save-dir out/  # enregistre les réponses (données de test uniquement)
+    python3 live_check.py --examples       # + envoie TOUS les exemples du skill (environ 1 600 crédits)
     options : --base-url URL (défaut NOMADIA_BASE_URL ou l'API réelle)
 Codes de sortie : 0 = tout conforme, 1 = écart, 2 = pas de clé.
 """
@@ -139,6 +140,27 @@ def run(base, key, save_dir=None):
     return results
 
 
+def run_examples(base, key):
+    """Envoie chaque exemple du skill à l'API réelle : prouve que ce qu'on montre aux prospects passe vraiment."""
+    root = os.path.join(os.path.dirname(HERE), "examples")
+    files = sorted(f for f in os.listdir(root) if f.endswith(".json")) + \
+        sorted(os.path.join("secteurs", f) for f in os.listdir(os.path.join(root, "secteurs")) if f.endswith(".json"))
+    out = []
+    for f in files:
+        with open(os.path.join(root, f), encoding="utf-8") as fh:
+            p = json.load(fh)
+        st, body = post(base, "/v1/schedule", key, p, timeout=120)
+        if st == 200:
+            s = body.get("summary", {})
+            reasons = sorted({u.get("unallocated_reason") for u in body.get("unallocated_job_reasons", [])})
+            out.append((f"exemple {f}", True, f"{s.get('jobs_allocated')}/{s.get('jobs_submitted')} planifiés"
+                        + (f" ; non planifiés : {', '.join(reasons)}" if reasons else "")
+                        + f" ; {body.get('usage', {}).get('credits_consumed')} crédits"))
+        else:
+            out.append((f"exemple {f}", False, f"HTTP {st} {body.get('code', '')} {str(body.get('details', ''))[:200]}"))
+    return out
+
+
 def render(results, base, md=False):
     ok = all(r[1] for r in results)
     who = "L'API Nomadia (environnement de test)" if base.rstrip("/") == DEFAULT_URL else f"Le serveur {base}"
@@ -155,6 +177,7 @@ def main():
     ap.add_argument("--base-url", default=os.environ.get("NOMADIA_BASE_URL") or DEFAULT_URL)
     ap.add_argument("--md")
     ap.add_argument("--save-dir")
+    ap.add_argument("--examples", action="store_true", help="envoie aussi tous les exemples du skill (plus de crédits)")
     a = ap.parse_args()
     key = os.environ.get("NOMADIA_TEST_API_KEY")
     if not key:
@@ -164,6 +187,8 @@ def main():
                 f.write("# Test réel Nomadia\n\nSecret `NOMADIA_TEST_API_KEY` absent : test non lancé.\n")
         return 2
     results = run(a.base_url, key, a.save_dir)
+    if a.examples:
+        results += run_examples(a.base_url, key)
     report = render(results, a.base_url, md=bool(a.md))
     print(render(results, a.base_url))
     if a.md:

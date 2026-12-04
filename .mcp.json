@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "nomadia": {
+      "command": "python",
+      "args": ["skill/scripts/mcp_server.py"],
+      "env": { "NOMADIA_TEST_API_KEY": "${NOMADIA_TEST_API_KEY}" }
+    }
+  }
+}

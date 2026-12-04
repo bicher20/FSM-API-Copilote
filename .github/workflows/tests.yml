@@ -9,16 +9,27 @@ permissions:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python: ["3.10", "3.13"]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with:
-          python-version: "3.12"
-      - name: Tests du skill, exemples et installateur
+          python-version: ${{ matrix.python }}
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+      - name: Tests du skill, exemples, installateur, adaptateurs, serveur MCP
         run: python install.py --check
       - name: Tous les exemples passent le validateur
+        shell: bash
         run: |
-          for f in skill/examples/*.json; do python skill/scripts/validate_payload.py "$f" || exit 1; done
-      - name: Syntaxe du client JS
-        run: node --check skill/snippets/client.js
+          for f in skill/examples/*.json skill/examples/secteurs/*.json; do python skill/scripts/validate_payload.py "$f" > /dev/null || { echo "KO $f"; exit 1; }; done
+      - name: Syntaxe des clients JS
+        run: |
+          node --check skill/snippets/client.js
+          node --check skill/templates/integration-node/nomadia_integration.js
