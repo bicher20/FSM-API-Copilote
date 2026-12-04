@@ -9,7 +9,7 @@ pour agent IA (Claude Code, Cursor, Copilot…) **et** des outils en ligne de co
 
 > 🇬🇧 English: [README.en.md](README.en.md)
 
-> **Version 2.3 — API v1.** Le skill suit la doc publique du Scheduler API du 03/12/2026. Si tu as des
+> **Version 2.4 — API v1.** Le skill suit la doc publique du Scheduler API du 03/12/2026. Si tu as des
 > payloads écrits avant (`sla`, `requirements`, `custom_duration`…), ils doivent être convertis :
 > `python skill/scripts/migrate_payload.py ancien.json -o nouveau.json`. [Détails](skill/CHANGELOG.md).
 
@@ -21,7 +21,7 @@ pour agent IA (Claude Code, Cursor, Copilot…) **et** des outils en ligne de co
 | **Intégrateur / ESN** | chiffrer vite, ne rien casser chez le client, réutiliser | `nomadia.py fit` → `nomadia.py estimate /depot-client` → [mode intégration](skill/reference/integration-mode.md) (adaptateur généré, shadow, repli) → `nomadia.py report` |
 | **Décideur (DSI, ops)** | un essai sans risque, des chiffres sur tes données, une décision défendable | [Dossier décideur](skill/reference/dossier-decideur.md) : protocole d'essai, critères de sortie, réversibilité |
 | **DPO / sécurité** | quelles données sortent, où va la clé | [Sécurité et RGPD](skill/reference/securite-rgpd.md) : ids pseudonymisables, aucun nom envoyé, questions à poser à Nomadia |
-| **Autre langage (Java, .NET, Go…)** | un SDK, pas du Python | [OpenAPI](skill/reference/openapi-v1.json) + [collection Postman](skill/reference/nomadia.postman_collection.json) (non officiels) |
+| **Autre langage (Java, .NET, Go…)** | un SDK, pas du Python | [OpenAPI](skill/reference/openapi-v1.json) + [collection Postman](skill/reference/nomadia.postman_collection.json) (alignés sur l'OpenAPI officiel) |
 
 **Engagements du copilote** : compte **test** par défaut (la clé de prod n'est jamais lue sans confirmation
 explicite) · rien d'existant modifié chez le client sauf un point d'appel · aucun chiffre de gain inventé (la
@@ -57,8 +57,8 @@ export NOMADIA_TEST_API_KEY="…"                       # clé de ton compte TES
 python skill/scripts/nomadia.py run payload.json --yes   # appel réel + analyse du plan
 ```
 
-**Autre langage que Python ?** Une spécification OpenAPI et une collection Postman (non officielles,
-transcrites de la doc publique) sont dans `skill/reference/` : `openapi-v1.json`, `nomadia.postman_collection.json`.
+**Autre langage que Python ?** Une spécification OpenAPI et une collection Postman (identiques à
+l'OpenAPI officiel de la doc, vérifié chaque semaine) sont dans `skill/reference/` : `openapi-v1.json`, `nomadia.postman_collection.json`.
 
 Ta clé API : https://scheduler-api.nomadia-app.com/dashboard → **Settings → API keys** (affichée une seule fois).
 
@@ -73,7 +73,7 @@ Ta clé API : https://scheduler-api.nomadia-app.com/dashboard → **Settings →
 | **Une migration sans douleur** | `migrate_payload.py` convertit l'ancien schéma et liste honnêtement ce qui n'a pas d'équivalent |
 | **Brancher l'appli du client sans risque** | mode intégration : scan du dépôt, adaptateur généré (off / shadow / on + repli), compte test par défaut, tests sur sandbox locale — `reference/integration-mode.md` |
 | **Une sandbox locale** | `sandbox_server.py` simule l'API (sans clé ni crédit) pour tester les échanges ; simulateur, pas le moteur Nomadia |
-| **SDK et Postman** | `openapi-v1.json` + collection Postman (non officiels), vérifiés contre le validateur à chaque test |
+| **SDK et Postman** | `openapi-v1.json` + collection Postman, identiques à l'OpenAPI officiel (veille hebdo) et au validateur (tests) |
 | **Chiffrer et prouver (ESN)** | `estimate` (fourchette d'effort + signaux hors v1), `report` (rapport d'essai d'une page), `split` (lots ≤ 50 ressources / 2 000 jobs, perte d'optimisation annoncée) |
 | **Jamais surpris par la doc** | GitHub Action hebdo `doc-watch.yml` : ouvre une issue si la doc publique s'écarte du schéma du skill |
 | **Un plan expliqué** | taux d'allocation, jobs non planifiés *avec la cause probable*, ratio trajet/travail, retards, solde de crédits |
@@ -135,8 +135,9 @@ python scripts/package_for_client.py --client "Nom du client"   # → dist/<clie
 
 ## Statut et contributions
 
-- Le schéma v1 est transcrit de la doc publique (relevé du 03/12/2026, voir `vendor-docs/`) ; **il n'a pas encore
-  été confirmé par un appel réel depuis ce skill** — premier appel : compare la réponse à
+- Le schéma du skill est **identique à l'OpenAPI officiel** publié dans la doc readme.io (vérifié le 04/12/2026 ;
+  la GitHub Action `doc-watch.yml` le revérifie chaque lundi et ouvre une issue en cas d'écart). **Il n'a pas encore
+  été vérifié par un appel réel** : premier appel sur le compte test, compare la réponse à
   `skill/reference/entities.md` et signale tout écart ([FEEDBACK.md](FEEDBACK.md)).
 - Contribuer : [CONTRIBUTING.md](CONTRIBUTING.md). CI : `python install.py --check`.
 

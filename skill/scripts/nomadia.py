@@ -40,11 +40,11 @@ COMMANDS = {  # commande -> (script, description)
     "estimate": ("estimate_integration.py", "ESN : fourchette d'effort d'intégration à partir du dépôt client"),
     "report": ("shadow_report.py", "rapport d'une page sur le journal du mode shadow (--md)"),
     "split": ("split_batches.py", "découper un payload > 50 ressources / 2 000 jobs en lots"),
-    "watch": ("doc_watch.py", "comparer la doc publique au schéma du skill (réseau requis)"),
+    "watch": ("doc_watch.py", "comparer l'OpenAPI officiel de la doc au skill (réseau requis)"),
     "compare": ("compare_scenarios.py", "comparer deux configurations"),
     "loadtest": ("generate_load_test.py", "générer un payload de charge"),
     "match": ("match_data_model.py", "rapprocher des champs client du vocabulaire Nomadia"),
-    "openapi": ("build_openapi.py", "régénérer l'OpenAPI et la collection Postman (non officiels)"),
+    "openapi": ("build_openapi.py", "régénérer l'OpenAPI et la collection Postman"),
 }
 
 

@@ -1,7 +1,7 @@
 ---
 name: nomadia
 description: Copilote pour le Scheduler API de Nomadia (optimisation de tournées et planning field service / livraison). Cadre le besoin, inspecte le projet existant, puis implémente l'intégration — jobs, ressources, fenêtres horaires, compétences, appels API v1, diagnostic d'un job non planifié ou d'une erreur 400. À utiliser dès qu'il est question de planifier des tournées/interventions, d'intégrer ou déboguer le Scheduler API de Nomadia, ou de migrer un ancien payload vers l'API v1.
-version: 2.3
+version: 2.4
 homepage: https://scheduler-json-api.readme.io
 ---
 
@@ -17,8 +17,9 @@ homepage: https://scheduler-json-api.readme.io
 > `custom_duration` → `duration`, `start_date_time` → `start`, réponse `allocations` →
 > `routes`/`summary`/`usage`, et **l'API rejette désormais les champs inconnus** (HTTP 400).
 > Un payload écrit avec le skill ≤ 1.37 échoue : `scripts/migrate_payload.py` le convertit.
-> ⚠️ Le schéma v1 vient de la doc publique, **pas encore confirmé par un appel réel** depuis ce
-> skill : au premier appel avec une clé valide, compare la réponse à `reference/entities.md`.
+> ✅ Le schéma du skill est **identique à l'OpenAPI officiel** publié dans la doc (vérifié le 04/12/2026, puis
+> chaque semaine par `doc_watch.py`). ⚠️ Pas encore vérifié par un **appel réel** : au premier appel avec une clé
+> de test, compare la réponse à `reference/entities.md`.
 
 ## Deux offres Nomadia, à ne jamais confondre
 
@@ -33,8 +34,8 @@ l'exemple, puis orienter vers le contact nommé, jamais un contact anonyme :
 
 ## Les faits à connaître (API v1)
 
-- `POST https://scheduler-api.nomadia-app.com/api/v1/schedule` · `POST …/geocode` (100 adresses max ;
-  la doc est incohérente sur `/v1` pour le geocode, les clients essaient les deux).
+- `POST https://scheduler-api.nomadia-app.com/api/v1/schedule` · `POST …/api/v1/geocode` (100 adresses max ;
+  chemin confirmé par l'OpenAPI officiel ; les clients gardent `/api/geocode` en repli).
   Plus d'environnement de test séparé dans la doc. Portail/clés : `…/dashboard` → Settings → API keys
   (5 clés max, affichée une seule fois).
 - Auth : header `x-api-key`. Appel **synchrone** (quelques secondes, jusqu'à ~45 s).
@@ -199,7 +200,7 @@ par champ en déclarant un `job_types[]`/`resource_types[]` du même id, ou cré
 |---|---|
 | `reference/entities.md` | tu as besoin du nom exact/type/défaut d'un champ, ou de la table ancien → nouveau schéma |
 | `scripts/nomadia.py` | **point d'entrée unique** pour un humain : `demo`, `init`, `convert`, `doctor`, `run`, `sandbox`, `scan`, `adapter`… (délègue aux scripts ci-dessous) |
-| `reference/openapi-v1.json` · `nomadia.postman_collection.json` | générer un SDK (Java, .NET…) ou tester à la main ; non officiels, régénérés par `scripts/build_openapi.py` |
+| `reference/openapi-v1.json` · `nomadia.postman_collection.json` | générer un SDK (Java, .NET…) ou tester à la main ; identiques à l'OpenAPI officiel (`doc_watch.py`), régénérés par `scripts/build_openapi.py` |
 | `scripts/fit_check.py` (`nomadia.py fit`) | **tôt**, dès qu'un besoin ressemble à l'offre complète : verdict v1 / adaptations / offre complète (`--answers` JSON pour un agent) |
 | `scripts/estimate_integration.py` (`estimate`) | un intégrateur/ESN doit chiffrer : fourchette d'effort heuristique + signaux hors v1 (`--md` pour une proposition) |
 | `scripts/shadow_report.py` (`report`) | après un essai shadow : rapport d'une page, critères de passage en `on` (sandbox exclue) |

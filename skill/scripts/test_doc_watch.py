@@ -1,35 +1,53 @@
 #!/usr/bin/env python3
-"""Tests de doc_watch.py sur des pages HTML factices (aucun réseau)."""
+"""Tests de doc_watch.py sur des pages readme.io factices (aucun réseau)."""
+import copy
+import json
 import os
 import sys
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import build_openapi  # noqa: E402
 import doc_watch  # noqa: E402
 
 
-def page(fields):
-    body = ",".join(f'\\"{f}\\":{{\\"type\\":\\"string\\"}}' for f in fields)
-    return f'<html><script id="__NEXT_DATA__">{{"props":{{{body}}}}}</script></html>'
+def official_like():
+    """Notre spec, renommée comme l'officielle (préfixe JSON sur les entités)."""
+    spec = copy.deepcopy(build_openapi.openapi())
+    sch = spec["components"]["schemas"]
+    for n in ("Job", "TimeWindow", "JobType", "Resource", "ResourceType", "Location", "Shift", "Break",
+              "ResourceUnavailability", "Route", "RouteStep", "RouteSummary", "ScheduleSummary",
+              "UnallocatedJobReason", "GeocodeAddress", "GeocodeResult"):
+        sch["JSON" + n] = sch.pop(n)
+    return spec
+
+
+def page(spec):
+    return "# Schedule\n\nTexte.\n\n```json\n" + json.dumps(spec) + "\n```\n"
 
 
 class DocWatch(unittest.TestCase):
-    def test_doc_identique_aucun_ecart(self):
-        r = doc_watch.compare([page(sorted(doc_watch.known_fields()))])
-        self.assertEqual(r, {"missing": [], "new": []})
+    def test_extraction_et_aucun_ecart(self):
+        spec = doc_watch.extract_openapi(page(official_like()))
+        self.assertEqual(doc_watch.compare([spec]), [])
 
-    def test_champ_renomme_detecte(self):
-        f = sorted(doc_watch.known_fields() - {"time_window"}) + ["service_window"]
-        r = doc_watch.compare([page(f)])
-        self.assertEqual(r["missing"], ["time_window"])
-        self.assertEqual(r["new"], ["service_window"])
+    def test_champ_ajoute_supprime_obligatoire_enum_chemin(self):
+        spec = official_like()
+        job = spec["components"]["schemas"]["JSONJob"]
+        job["properties"]["service_window"] = {"type": "object"}
+        del job["properties"]["split_allowed"]
+        job["required"].append("priority")
+        spec["components"]["schemas"]["OptimizationGoal"]["enum"].append("minimize_cost")
+        spec["paths"]["/v2/schedule"] = spec["paths"].pop("/v1/schedule")
+        d = " | ".join(doc_watch.compare([spec]))
+        for needle in ("NOUVEAUX champs dans la doc : service_window", "ABSENTS de la doc : split_allowed",
+                       "obligatoires", "minimize_cost", "/v2/schedule"):
+            self.assertIn(needle, d)
 
-    def test_ignore_et_rendu(self):
-        f = sorted(doc_watch.known_fields()) + ["readme_noise"]
-        self.assertEqual(doc_watch.compare([page(f)], {"readme_noise"})["new"], [])
-        txt = doc_watch.render({"missing": ["sla"], "new": []}, [("u", "HTTPError")], md=True)
+    def test_rendu(self):
+        self.assertIn("Aucun écart", doc_watch.render([], []))
+        txt = doc_watch.render(["x"], [("u", "HTTPError")], md=True)
         self.assertIn("inaccessibles", txt)
-        self.assertIn("`sla`", txt)
 
 
 if __name__ == "__main__":

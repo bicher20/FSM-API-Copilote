@@ -141,6 +141,6 @@ ci-dessus ne suppose un agent IA précis, seulement un accès fichiers + shell.
 - reference/integration-mode.md — brancher l'API dans l'appli d'un client (scan, adaptateur, shadow, repli, compte test).
 - scripts/scan_codebase.py, generate_adapter.py, sandbox_server.py — outils du mode intégration ; templates/ = modèles générés.
 - scripts/nomadia.py — commande unique (demo, init, convert, doctor, run, sandbox, scan, adapter).
-- reference/openapi-v1.json, reference/nomadia.postman_collection.json — spécification et collection NON officielles (doc du 2026-12-03).
+- reference/openapi-v1.json, reference/nomadia.postman_collection.json — spécification et collection alignées sur l'OpenAPI officiel de la doc (vérifié le 2026-12-04, veille hebdo).
 - scripts/fit_check.py, estimate_integration.py, shadow_report.py, split_batches.py, doc_watch.py — adéquation, devis ESN, rapport d'essai, lots, veille doc.
 - reference/dossier-decideur.md, reference/securite-rgpd.md — décideur (essai sans risque) et DPO (données envoyées, pseudonymisation).

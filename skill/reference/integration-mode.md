@@ -63,7 +63,7 @@ comparer ses plans à ceux du client pour argumenter. Le vrai test de qualité =
 
 - Le scanner et le mapping sont des aides, pas une garantie : sur du code inconnu, les tests et le mode ombre
   sont le vrai filet.
-- Le schéma v1 vient de la doc publique du 03/12/2026 ; il n'est pas confirmé par un appel réel tant qu'un
+- Le schéma v1 est identique à l'OpenAPI officiel de la doc (vérifié le 04/12/2026) ; il n'est pas vérifié par un appel réel tant qu'un
   premier appel n'a pas été fait avec une clé de test.
 - « Compte test » = clé d'un compte d'essai (la doc publique ne mentionne pas de serveur de test séparé).
   Les crédits d'essai sont limités et expirent ; le journal les affiche.

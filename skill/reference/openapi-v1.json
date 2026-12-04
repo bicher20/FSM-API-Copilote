@@ -1,9 +1,9 @@
 {
   "openapi": "3.0.3",
   "info": {
-    "title": "Nomadia Scheduler API (v1) — transcription NON OFFICIELLE",
-    "version": "1.0.0-doc-2026-12-03",
-    "description": "Transcrit de la doc publique du 2026-12-03 ; non fourni par Nomadia, non confirmé par un appel réel. Source de vérité : https://scheduler-json-api.readme.io. Aucun crédit n'est débité sur une erreur. Schedule : 5 + ressources × jobs planifiés crédits ; geocode : 1 crédit par lot de 10."
+    "title": "Nomadia Scheduler API (v1) — copie du skill FSM-API-Copilote",
+    "version": "1.0-doc-2026-12-04",
+    "description": "Alignée sur l'OpenAPI officiel de https://scheduler-json-api.readme.io (vérifié le 2026-12-04). Source de vérité : https://scheduler-json-api.readme.io. Aucun crédit n'est débité sur une erreur. Schedule : 5 + ressources × jobs planifiés crédits ; geocode : 1 crédit par lot de 10."
   },
   "servers": [
     {
@@ -117,7 +117,7 @@
     "/v1/geocode": {
       "post": {
         "operationId": "geocode",
-        "summary": "Géocoder 1 à 100 adresses (la doc écrit aussi /geocode sans /v1 : incohérence au 03/12, essayer les deux)",
+        "summary": "Géocoder 1 à 100 adresses (chemin /v1/geocode confirmé par l'OpenAPI officiel du 04/12)",
         "requestBody": {
           "required": true,
           "content": {
@@ -179,28 +179,8 @@
               }
             }
           },
-          "422": {
-            "description": "result_too_large",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
           "502": {
             "description": "engine_error, geocoding_unavailable",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "504": {
-            "description": "engine_timeout (réponse jusqu'à ~45 s sur les gros plans)",
             "content": {
               "application/json": {
                 "schema": {
@@ -259,14 +239,8 @@
             }
           },
           "optimization_goal": {
-            "type": "string",
-            "default": "minimize_travel",
-            "enum": [
-              "minimize_travel",
-              "minimize_resources",
-              "maximize_on_time_starts",
-              "balance_workload"
-            ]
+            "$ref": "#/components/schemas/OptimizationGoal",
+            "description": "défaut : minimize_travel"
           }
         },
         "required": [
@@ -344,20 +318,12 @@
             "description": "ISO 8601 avec offset (une date sans offset est ambiguë)"
           },
           "late_start": {
-            "type": "string",
-            "enum": [
-              "forbidden",
-              "allowed"
-            ],
-            "default": "forbidden"
+            "$ref": "#/components/schemas/LateStart",
+            "description": "défaut : forbidden"
           },
           "start_preference": {
-            "type": "string",
-            "enum": [
-              "none",
-              "earliest"
-            ],
-            "default": "none"
+            "$ref": "#/components/schemas/StartPreference",
+            "description": "défaut : none"
           }
         },
         "required": [
@@ -644,40 +610,42 @@
           "end"
         ]
       },
+      "OptimizationGoal": {
+        "type": "string",
+        "enum": [
+          "minimize_travel",
+          "minimize_resources",
+          "maximize_on_time_starts",
+          "balance_workload"
+        ]
+      },
+      "LateStart": {
+        "type": "string",
+        "enum": [
+          "forbidden",
+          "allowed"
+        ]
+      },
+      "StartPreference": {
+        "type": "string",
+        "enum": [
+          "none",
+          "earliest"
+        ]
+      },
+      "RouteStepType": {
+        "type": "string",
+        "enum": [
+          "travel",
+          "visit",
+          "break"
+        ]
+      },
       "OutputDataset": {
         "type": "object",
         "properties": {
           "summary": {
-            "type": "object",
-            "properties": {
-              "jobs_submitted": {
-                "type": "integer"
-              },
-              "jobs_allocated": {
-                "type": "integer"
-              },
-              "jobs_unallocated": {
-                "type": "integer"
-              },
-              "resources_used": {
-                "type": "integer"
-              },
-              "work_time": {
-                "type": "integer"
-              },
-              "travel_time": {
-                "type": "integer"
-              },
-              "distance_in_metres": {
-                "type": "integer"
-              },
-              "on_time_starts": {
-                "type": "integer"
-              },
-              "late_starts": {
-                "type": "integer"
-              }
-            }
+            "$ref": "#/components/schemas/ScheduleSummary"
           },
           "routes": {
             "type": "array",
@@ -688,37 +656,75 @@
           "unallocated_job_reasons": {
             "type": "array",
             "items": {
-              "type": "object",
-              "properties": {
-                "job_id": {
-                  "type": "string"
-                },
-                "unallocated_reason": {
-                  "type": "string",
-                  "description": "Liste ouverte (ex. NoPossibleResources, NoValidTimeWithinSchedulingWindow, AllPossibleResourcesFull…)"
-                }
-              }
+              "$ref": "#/components/schemas/UnallocatedJobReason"
             }
           },
           "usage": {
-            "type": "object",
-            "properties": {
-              "credits_consumed": {
-                "type": "integer"
-              },
-              "credits_out_of_plan": {
-                "type": "integer"
-              },
-              "credit_balance": {
-                "type": "integer"
-              },
-              "plan": {
-                "type": "string"
-              },
-              "credits_expire_on": {
-                "type": "string"
-              }
-            }
+            "$ref": "#/components/schemas/UsageSummary"
+          }
+        }
+      },
+      "ScheduleSummary": {
+        "type": "object",
+        "properties": {
+          "jobs_submitted": {
+            "type": "integer"
+          },
+          "jobs_allocated": {
+            "type": "integer"
+          },
+          "jobs_unallocated": {
+            "type": "integer"
+          },
+          "resources_used": {
+            "type": "integer"
+          },
+          "work_time": {
+            "type": "integer"
+          },
+          "travel_time": {
+            "type": "integer"
+          },
+          "distance_in_metres": {
+            "type": "integer"
+          },
+          "on_time_starts": {
+            "type": "integer"
+          },
+          "late_starts": {
+            "type": "integer"
+          }
+        }
+      },
+      "UnallocatedJobReason": {
+        "type": "object",
+        "properties": {
+          "job_id": {
+            "type": "string"
+          },
+          "unallocated_reason": {
+            "type": "string",
+            "description": "Liste ouverte (ex. NoPossibleResources, NoValidTimeWithinSchedulingWindow, AllPossibleResourcesFull…)"
+          }
+        }
+      },
+      "UsageSummary": {
+        "type": "object",
+        "properties": {
+          "credits_consumed": {
+            "type": "integer"
+          },
+          "credits_out_of_plan": {
+            "type": "integer"
+          },
+          "credit_balance": {
+            "type": "integer"
+          },
+          "plan": {
+            "type": "string"
+          },
+          "credits_expire_on": {
+            "type": "string"
           }
         }
       },
@@ -729,85 +735,86 @@
             "type": "string"
           },
           "summary": {
-            "type": "object",
-            "properties": {
-              "jobs": {
-                "type": "integer"
-              },
-              "start": {
-                "type": "string",
-                "format": "date-time",
-                "example": "2026-12-07T08:00:00+01:00",
-                "description": "ISO 8601 avec offset (une date sans offset est ambiguë)"
-              },
-              "end": {
-                "type": "string",
-                "format": "date-time",
-                "example": "2026-12-07T08:00:00+01:00",
-                "description": "ISO 8601 avec offset (une date sans offset est ambiguë)"
-              },
-              "work_time": {
-                "type": "integer"
-              },
-              "travel_time": {
-                "type": "integer"
-              },
-              "break_time": {
-                "type": "integer"
-              },
-              "distance_in_metres": {
-                "type": "integer"
-              },
-              "late_starts": {
-                "type": "integer"
-              }
-            }
+            "$ref": "#/components/schemas/RouteSummary"
           },
           "steps": {
             "type": "array",
             "items": {
-              "type": "object",
-              "properties": {
-                "type": {
-                  "type": "string",
-                  "enum": [
-                    "travel",
-                    "visit",
-                    "break"
-                  ]
-                },
-                "start": {
-                  "type": "string",
-                  "format": "date-time",
-                  "example": "2026-12-07T08:00:00+01:00",
-                  "description": "ISO 8601 avec offset (une date sans offset est ambiguë)"
-                },
-                "end": {
-                  "type": "string",
-                  "format": "date-time",
-                  "example": "2026-12-07T08:00:00+01:00",
-                  "description": "ISO 8601 avec offset (une date sans offset est ambiguë)"
-                },
-                "job_id": {
-                  "type": "string"
-                },
-                "visit_id": {
-                  "type": "string"
-                },
-                "location_id": {
-                  "type": "string"
-                },
-                "start_location_id": {
-                  "type": "string"
-                },
-                "end_location_id": {
-                  "type": "string"
-                },
-                "distance_in_metres": {
-                  "type": "integer"
-                }
-              }
+              "$ref": "#/components/schemas/RouteStep"
             }
+          }
+        }
+      },
+      "RouteSummary": {
+        "type": "object",
+        "properties": {
+          "jobs": {
+            "type": "integer"
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-07T08:00:00+01:00",
+            "description": "ISO 8601 avec offset (une date sans offset est ambiguë)"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-07T08:00:00+01:00",
+            "description": "ISO 8601 avec offset (une date sans offset est ambiguë)"
+          },
+          "work_time": {
+            "type": "integer"
+          },
+          "travel_time": {
+            "type": "integer"
+          },
+          "break_time": {
+            "type": "integer"
+          },
+          "distance_in_metres": {
+            "type": "integer"
+          },
+          "late_starts": {
+            "type": "integer"
+          }
+        }
+      },
+      "RouteStep": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/RouteStepType"
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-07T08:00:00+01:00",
+            "description": "ISO 8601 avec offset (une date sans offset est ambiguë)"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-07T08:00:00+01:00",
+            "description": "ISO 8601 avec offset (une date sans offset est ambiguë)"
+          },
+          "job_id": {
+            "type": "string"
+          },
+          "visit_id": {
+            "type": "string"
+          },
+          "location_id": {
+            "type": "string"
+          },
+          "start_location_id": {
+            "type": "string"
+          },
+          "end_location_id": {
+            "type": "string"
+          },
+          "distance_in_metres": {
+            "type": "integer"
           }
         }
       },
@@ -905,6 +912,9 @@
             "items": {
               "$ref": "#/components/schemas/GeocodeResult"
             }
+          },
+          "usage": {
+            "$ref": "#/components/schemas/UsageSummary"
           }
         }
       },

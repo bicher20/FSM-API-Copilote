@@ -61,5 +61,5 @@ par `mapping.json`.
 `NOMADIA_MODE`, `NOMADIA_ENV`, `NOMADIA_TEST_API_KEY`, `NOMADIA_PROD_API_KEY`, `NOMADIA_CONFIRM_PROD`,
 `NOMADIA_BASE_URL`, `NOMADIA_TIMEOUT` (50 s), `NOMADIA_LOG`, `NOMADIA_TEST_PLANS`, `NOMADIA_SANDBOX_FAIL`.
 
-> Schéma de l'API v1 d'après la doc publique du 03/12/2026, non confirmé par un appel réel au moment de la
+> Schéma de l'API v1 identique à l'OpenAPI officiel de la doc (vérifié le 04/12/2026), pas encore vérifié par un appel réel au moment de la
 > génération : lancer d'abord la suite de tests, puis un premier appel `shadow` sur le compte test.

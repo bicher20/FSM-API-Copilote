@@ -1,5 +1,16 @@
 # Changelog du skill
 
+## 2.4 — 2026-12-04 — Schéma vérifié contre l'OpenAPI officiel
+- **Découverte** : la version Markdown des pages de référence readme.io (`post_schedule.md`, `post_geocode.md`)
+  contient l'OpenAPI **officiel** de l'API. Comparé au skill : les 9 entités de la requête, la réponse, les
+  énumérations, les chemins et le serveur sont **identiques**.
+- **Géocodage** : chemin `/v1/geocode` confirmé (fin de l'incohérence de la doc) ; la réponse contient aussi `usage`
+  (ajouté à l'OpenAPI du skill et à la sandbox) ; codes de réponse 200/400/401/402/403/502.
+- **`doc_watch.py` réécrit** : compare l'OpenAPI officiel au skill, schéma par schéma (exact, sans bruit) ;
+  `--save` enregistre la copie officielle. Premier passage réel en CI : aucun champ manquant.
+- OpenAPI du skill restructuré avec les noms de schémas officiels ; mentions « non officiel » remplacées.
+- Workflows : `actions/checkout@v5`, `actions/setup-python@v6` (fin de Node 20).
+
 ## 2.3 — 2026-12-04 — Pour chaque profil : développeur, ESN, décideur, DPO
 - **Entrées par rôle** dans le README (+ `README.en.md`), engagements explicites (compte test, rien d'existant
   modifié, aucun gain inventé, adéquation honnête).

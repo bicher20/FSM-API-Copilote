@@ -254,7 +254,10 @@ def make_handler(state):
                         return self._err(402, "no_credits", "Sandbox : crédits insuffisants.")
                     state.credits -= cost
                     state.calls.append(("geocode", cost))
-                return self._send(200, {"results": [_fake_geocode(a) for a in addrs]})
+                return self._send(200, {"results": [_fake_geocode(a) for a in addrs],
+                                        "usage": {"credits_consumed": cost, "credits_out_of_plan": 0,
+                                                  "credit_balance": state.credits, "plan": "sandbox",
+                                                  "credits_expire_on": None}})
             self._err(404, "invalid_request", "Sandbox : route inconnue.")
 
     return H

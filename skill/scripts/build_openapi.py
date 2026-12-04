@@ -2,8 +2,8 @@
 """
 Génère reference/openapi-v1.json (OpenAPI 3.0) et reference/nomadia.postman_collection.json.
 
-NON OFFICIEL : transcrit de la doc publique du Scheduler API (relevé du 2026-12-03, voir vendor-docs/),
-pas fourni par Nomadia, non confirmé par un appel réel. Sert à générer des SDK (Java, .NET, Go...) et à
+Aligné sur l'OpenAPI officiel publié dans la doc readme.io (vérifié le 2026-12-04 ; doc_watch.py le revérifie).
+Pas encore vérifié par un appel réel à l'API. Sert à générer des SDK (Java, .NET, Go...) et à
 tester à la main dans Postman. test_openapi.py vérifie qu'il reste cohérent avec validate_payload.py.
 
 Usage :  python3 build_openapi.py          # réécrit les deux fichiers dans ../reference/
@@ -46,8 +46,7 @@ SCHEMAS = {
     "InputDataset": obj({
         "jobs": {**arr("Job"), "maxItems": 2000}, "resources": {**arr("Resource"), "maxItems": 50},
         "locations": arr("Location"), "resource_types": arr("ResourceType"), "job_types": arr("JobType"),
-        "optimization_goal": {"type": "string", "default": "minimize_travel",
-                              "enum": ["minimize_travel", "minimize_resources", "maximize_on_time_starts", "balance_workload"]},
+        "optimization_goal": {**ref("OptimizationGoal"), "description": "défaut : minimize_travel"},
     }, ("jobs", "resources", "locations"), "Les champs inconnus sont rejetés (400 invalid_request)."),
     "Job": obj({"id": STR, "location_id": STR, "duration": DUR, "time_window": ref("TimeWindow"),
                 "priority": {"type": "string", "default": "normal",
@@ -55,8 +54,8 @@ SCHEMAS = {
                 "fixed_resource_id": STR, "required_skills": SKILLS, "split_allowed": BOOL, "fixed_start": DT},
                ("id", "duration", "location_id", "time_window")),
     "TimeWindow": obj({"earliest_start": DT, "latest_start": DT,
-                       "late_start": {"type": "string", "enum": ["forbidden", "allowed"], "default": "forbidden"},
-                       "start_preference": {"type": "string", "enum": ["none", "earliest"], "default": "none"}},
+                       "late_start": {**ref("LateStart"), "description": "défaut : forbidden"},
+                       "start_preference": {**ref("StartPreference"), "description": "défaut : none"}},
                       ("earliest_start", "latest_start")),
     "JobType": obj({"id": STR, "required_skills": SKILLS, "value_per_hour": NUM, "split_allowed": BOOL}, ("id",),
                    "Prédéfinis : low, normal, high, critical ; un id identique surcharge champ par champ."),
@@ -79,32 +78,36 @@ SCHEMAS = {
                  ("start", "end")),
     "Break": obj({"earliest_start": DT, "latest_start": DT, "duration": DUR, "fixed_start": DT}),
     "ResourceUnavailability": obj({"start": DT, "end": DT, "location_id": STR}, ("start", "end")),
+    "OptimizationGoal": {"type": "string", "enum": ["minimize_travel", "minimize_resources", "maximize_on_time_starts",
+                                                    "balance_workload"]},
+    "LateStart": {"type": "string", "enum": ["forbidden", "allowed"]},
+    "StartPreference": {"type": "string", "enum": ["none", "earliest"]},
+    "RouteStepType": {"type": "string", "enum": ["travel", "visit", "break"]},
     "OutputDataset": {"type": "object", "properties": {
-        "summary": {"type": "object", "properties": {k: INT for k in (
-            "jobs_submitted", "jobs_allocated", "jobs_unallocated", "resources_used", "work_time", "travel_time",
-            "distance_in_metres", "on_time_starts", "late_starts")}},
-        "routes": {"type": "array", "items": ref("Route")},
-        "unallocated_job_reasons": {"type": "array", "items": {"type": "object", "properties": {
-            "job_id": STR, "unallocated_reason": {"type": "string", "description": "Liste ouverte (ex. NoPossibleResources, "
-                                                  "NoValidTimeWithinSchedulingWindow, AllPossibleResourcesFull…)"}}}},
-        "usage": {"type": "object", "properties": {"credits_consumed": INT, "credits_out_of_plan": INT,
-                                                    "credit_balance": INT, "plan": STR, "credits_expire_on": STR}}}},
-    "Route": {"type": "object", "properties": {
-        "resource_id": STR,
-        "summary": {"type": "object", "properties": {"jobs": INT, "start": DT, "end": DT, "work_time": INT,
+        "summary": ref("ScheduleSummary"), "routes": arr("Route"),
+        "unallocated_job_reasons": arr("UnallocatedJobReason"), "usage": ref("UsageSummary")}},
+    "ScheduleSummary": {"type": "object", "properties": {k: INT for k in (
+        "jobs_submitted", "jobs_allocated", "jobs_unallocated", "resources_used", "work_time", "travel_time",
+        "distance_in_metres", "on_time_starts", "late_starts")}},
+    "UnallocatedJobReason": {"type": "object", "properties": {
+        "job_id": STR, "unallocated_reason": {"type": "string", "description": "Liste ouverte (ex. NoPossibleResources, "
+                                              "NoValidTimeWithinSchedulingWindow, AllPossibleResourcesFull…)"}}},
+    "UsageSummary": {"type": "object", "properties": {"credits_consumed": INT, "credits_out_of_plan": INT,
+                                                      "credit_balance": INT, "plan": STR, "credits_expire_on": STR}},
+    "Route": {"type": "object", "properties": {"resource_id": STR, "summary": ref("RouteSummary"), "steps": arr("RouteStep")}},
+    "RouteSummary": {"type": "object", "properties": {"jobs": INT, "start": DT, "end": DT, "work_time": INT,
                                                       "travel_time": INT, "break_time": INT, "distance_in_metres": INT,
                                                       "late_starts": INT}},
-        "steps": {"type": "array", "items": {"type": "object", "properties": {
-            "type": {"type": "string", "enum": ["travel", "visit", "break"]}, "start": DT, "end": DT,
-            "job_id": STR, "visit_id": STR, "location_id": STR, "start_location_id": STR, "end_location_id": STR,
-            "distance_in_metres": INT}}}}},
+    "RouteStep": {"type": "object", "properties": {
+        "type": ref("RouteStepType"), "start": DT, "end": DT, "job_id": STR, "visit_id": STR, "location_id": STR,
+        "start_location_id": STR, "end_location_id": STR, "distance_in_metres": INT}},
     "GeocodeAddress": obj({k: STR for k in ("id", "address_line", "address_line_ext", "city", "district", "post_code",
                                            "region", "country_code")}, desc="Au moins un parmi address_line, city, post_code."),
     "GeocodeRequest": obj({"addresses": {**arr("GeocodeAddress"), "minItems": 1, "maxItems": 100}}, ("addresses",)),
     "GeocodeResult": {"type": "object", "properties": {
         "id": STR, "found": BOOL, "latitude": NUM, "longitude": NUM, "score": INT, "quality": STR,
         "address_line": STR, "post_code": STR, "city": STR, "region": STR, "country_code": STR}},
-    "GeocodeResponse": {"type": "object", "properties": {"results": arr("GeocodeResult")}},
+    "GeocodeResponse": {"type": "object", "properties": {"results": arr("GeocodeResult"), "usage": ref("UsageSummary")}},
     "ErrorResponse": {"type": "object", "properties": {
         "code": {"type": "string", "enum": ["invalid_request", "too_many_jobs", "too_many_resources", "invalid_api_key",
                                             "trial_no_credits", "no_credits", "account_blocked", "trial_expired",
@@ -127,9 +130,9 @@ ERRS = {"400": _resp("invalid_request, too_many_jobs, too_many_resources"), "401
 def openapi():
     return {
         "openapi": "3.0.3",
-        "info": {"title": "Nomadia Scheduler API (v1) — transcription NON OFFICIELLE", "version": "1.0.0-doc-2026-12-03",
-                 "description": "Transcrit de la doc publique du 2026-12-03 ; non fourni par Nomadia, non confirmé par un appel "
-                                "réel. Source de vérité : https://scheduler-json-api.readme.io. Aucun crédit n'est débité sur "
+        "info": {"title": "Nomadia Scheduler API (v1) — copie du skill FSM-API-Copilote", "version": "1.0-doc-2026-12-04",
+                 "description": "Alignée sur l'OpenAPI officiel de https://scheduler-json-api.readme.io (vérifié le 2026-12-04)."
+                                " Source de vérité : https://scheduler-json-api.readme.io. Aucun crédit n'est débité sur "
                                 "une erreur. Schedule : 5 + ressources × jobs planifiés crédits ; geocode : 1 crédit par lot de 10."},
         "servers": [{"url": "https://scheduler-api.nomadia-app.com/api"}],
         "security": [{"ApiKey": []}],
@@ -138,9 +141,10 @@ def openapi():
                 "requestBody": {"required": True, "content": {"application/json": {"schema": ref("InputDataset")}}},
                 "responses": {"200": _resp("Plan calculé", "OutputDataset"), **ERRS}}},
             "/v1/geocode": {"post": {"operationId": "geocode",
-                "summary": "Géocoder 1 à 100 adresses (la doc écrit aussi /geocode sans /v1 : incohérence au 03/12, essayer les deux)",
+                "summary": "Géocoder 1 à 100 adresses (chemin /v1/geocode confirmé par l'OpenAPI officiel du 04/12)",
                 "requestBody": {"required": True, "content": {"application/json": {"schema": ref("GeocodeRequest")}}},
-                "responses": {"200": _resp("Résultats dans le même ordre", "GeocodeResponse"), **ERRS}}},
+                "responses": {"200": _resp("Résultats dans le même ordre", "GeocodeResponse"),
+                              **{k: v for k, v in ERRS.items() if k not in ("422", "504")}}}},
         },
         "components": {"securitySchemes": {"ApiKey": {"type": "apiKey", "in": "header", "name": "x-api-key"}},
                        "schemas": SCHEMAS},
@@ -158,12 +162,12 @@ def postman():
                             "url": {"raw": "{{base_url}}" + path, "host": ["{{base_url}}"], "path": path.strip("/").split("/")}}}
     ok = ["pm.test('200', () => pm.response.to.have.status(200));",
           "pm.test('plan présent', () => pm.expect(pm.response.json()).to.have.property('routes'));"]
-    geo = {"name": "Géocodage (essayer /v1/geocode puis /geocode)", "request": {
+    geo = {"name": "Géocodage", "request": {
         "method": "POST", "header": [{"key": "x-api-key", "value": "{{api_key}}"}, {"key": "Content-Type", "value": "application/json"}],
         "body": {"mode": "raw", "raw": json.dumps({"addresses": [{"address_line": "1 rue de Rivoli", "city": "Paris",
                                                                   "post_code": "75001", "country_code": "FR"}]}, indent=2)},
         "url": {"raw": "{{base_url}}/v1/geocode", "host": ["{{base_url}}"], "path": ["v1", "geocode"]}}}
-    return {"info": {"name": "Nomadia Scheduler API v1 (non officiel)", "schema":
+    return {"info": {"name": "Nomadia Scheduler API v1 (FSM-API-Copilote)", "schema":
                      "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
                      "description": "base_url = https://scheduler-api.nomadia-app.com/api (compte TEST) ou "
                                     "http://127.0.0.1:8787/api (sandbox locale : python scripts/nomadia.py sandbox). "

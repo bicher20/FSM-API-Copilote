@@ -1,6 +1,6 @@
 {
   "info": {
-    "name": "Nomadia Scheduler API v1 (non officiel)",
+    "name": "Nomadia Scheduler API v1 (FSM-API-Copilote)",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     "description": "base_url = https://scheduler-api.nomadia-app.com/api (compte TEST) ou http://127.0.0.1:8787/api (sandbox locale : python scripts/nomadia.py sandbox). api_key : clé du compte test, jamais en clair dans la collection."
   },
@@ -100,7 +100,7 @@
       }
     },
     {
-      "name": "Géocodage (essayer /v1/geocode puis /geocode)",
+      "name": "Géocodage",
       "request": {
         "method": "POST",
         "header": [
