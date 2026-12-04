@@ -1,92 +1,119 @@
-# FSM-API-Copilote
+# FSM-API-Copilote — le Scheduler API de Nomadia, prêt à l'emploi
 
-Deux livrables autour du **Scheduler API de Nomadia** (optimisation de tournées / field
-service) :
+<p align="center"><img src="skill/assets/banner.svg" alt="FSM-API-Copilote" width="100%"></p>
 
-## `/skill/`
-Skill Claude (format `SKILL.md`) qui transforme Claude en copilote d'intégration pour le
-Scheduler API : il cadre le besoin, inspecte le projet existant (clé API déjà en `.env`,
-appels déjà en place, stack utilisé) avant de poser une seule question, puis écrit
-directement le code/payload — et diagnostique une erreur ou un job non planifié plutôt
-que de renvoyer un extrait de doc.
+**Donne tes interventions et tes techniciens, obtiens des tournées optimisées.** Ce repo est le copilote
+d'intégration du **Scheduler API de Nomadia** (planning de tournées, field service, livraison) : un skill
+pour agent IA (Claude Code, Cursor, Copilot…) **et** des outils en ligne de commande, pour passer de
+« j'ai un export Excel » à « j'ai un plan » en quelques minutes.
 
-- `SKILL.md` — procédure à suivre + résumé de navigation du modèle de données
-- `ONBOARDING.md` — démarrage rapide pour un client qui reçoit le skill (installation,
-  clé API, premier test, premier vrai appel, dépannage réseau/DNS)
-- `llms.txt` — index priorisé des fichiers pour un agent IA qui découvre le skill
-- `reference/entities.md` — transcription exhaustive de toutes les entités (champs,
-  types, valeurs par défaut) + l'énumération complète des raisons de non-allocation
-- `reference/kpis-metier.md` — traduction des paramètres techniques en arguments business
-- `reference/replanification-temps-reel.md` — patterns de replanification continue/temps réel
-- `troubleshooting.md` — playbook de dépannage par symptôme (erreurs HTTP, job non
-  planifié, plan incohérent)
-- `scripts/doctor.py` — point d'entrée unique : valide puis recommande en une commande
-- `scripts/validate_payload.py` / `recommend_improvements.py` — les deux étapes de
-  `doctor.py`, utilisables séparément (ex: intégration CI)
-- `scripts/compare_scenarios.py` — comparateur avant/après entre configs
-- `snippets/client.js` et `snippets/client.py` — client HTTP minimal + retry/backoff
-- `examples/` — 5 payloads déjà vérifiés, un par pattern courant
-- `CHANGELOG.md` — historique des versions du skill
+> **Version 2.0 — API v1.** Le skill suit la doc publique du Scheduler API du 03/12/2026. Si tu as des
+> payloads écrits avant (`sla`, `requirements`, `custom_duration`…), ils doivent être convertis :
+> `python skill/scripts/migrate_payload.py ancien.json -o nouveau.json`. [Détails](skill/CHANGELOG.md).
 
-À installer comme skill (ex. dans Claude Code : copier le dossier `skill/` dans
-`~/.claude/skills/nomadia/`). Agent-agnostique : fonctionne avec tout
-agent IA ayant accès à des fichiers + un shell, pas seulement Claude.
+## Démarrer en 3 minutes
 
-**Un client peut recevoir ce repo complet, tel quel** (clone brut, pas seulement un
-package) — un agent à qui on demande "installe ce skill" à partir de l'URL du repo
-clone puis copie le dossier `skill/` de lui-même. Conséquence : tout ce qui n'est pas
-dans `skill/` n'est jamais installé chez le client, par construction — c'est pour ça
-que `internal/` (voir ci-dessous) vit hors de `skill/`, et pas seulement exclu par un
-script de packaging.
-
-> **`internal/`** contient du matériel réservé à toi (ex: `battlecard-timefold.md`,
-> argumentaire commercial Nomadia vs Timefold/OptaPlanner). Ce dossier n'est **jamais**
-> à l'intérieur de `skill/`, donc une copie de `skill/` — manuelle, scriptée, ou faite
-> par un agent qui clone le repo — ne peut pas l'embarquer par erreur.
-
-### Distribuer ce skill à un client
-
-Ce skill est conçu pour être donné tel quel à différents clients qui intègrent le
-Scheduler API de Nomadia chacun de leur côté. Points à respecter à chaque remise :
-
-1. **Une clé API par client, jamais partagée.** Le skill ne contient et ne doit
-   jamais contenir de clé API en dur (voir `CONTRIBUTING.md` §2) — chaque client
-   fournit la sienne au moment de l'intégration, dans son propre `.env`.
-2. **Donner la version précise** (voir `version:` dans `SKILL.md` + l'entrée
-   correspondante dans `CHANGELOG.md`) — utile si le client te signale un comportement
-   et que tu dois savoir ce qu'il a réellement entre les mains.
-3. **Le client utilise son propre agent IA** (Claude Code, Cursor, Copilot agent...) —
-   rien dans ce skill ne suppose que c'est toi qui l'exécutes pour lui.
-
-Le point 2 (nommage/traçabilité de version) est automatisé par :
+<p align="center"><img src="skill/assets/workflow.svg" alt="Du CSV au plan en 5 étapes" width="100%"></p>
 
 ```bash
-python3 scripts/package_for_client.py --client "Nom du client"
+git clone https://github.com/bicher20/FSM-API-Copilote && cd FSM-API-Copilote
+python install.py            # installe le skill (Claude Code : ~/.claude/skills/nomadia) — python 3, rien d'autre
+python install.py --check    # facultatif : vérifie que tout fonctionne
 ```
 
-Ça produit `dist/<client>-v<version>/` et `dist/<client>-v<version>.zip` — une copie de
-`skill/` (qui ne contient déjà aucun matériel interne) sans les caches Python, nommée
-avec la version exacte envoyée. Le dossier `dist/` n'est jamais commité (voir
-`.gitignore`) — c'est un livrable, pas du code du repo. Donner directement le repo
-cloné (sans passer par ce script) reste sûr aussi, puisque `skill/` seul ne contient
-jamais `internal/`.
+Puis, **avec un agent IA**, relance-le et dis-lui simplement :
 
-## `/app/index.html`
-Un copilote de découverte commerciale, en **chat** (une seule page HTML, aucune
-dépendance, aucun backend) : il pose les bonnes questions à poser à un prospect
-field service / tournées, dans l'ordre, organisées par thème (contexte, jobs,
-ressources, contraintes, règles avancées, temps réel) — chaque question est reliée au
-champ exact du modèle Nomadia qu'elle vient qualifier. En fin de parcours : un brief
-généré automatiquement, copiable.
+> « Utilise le skill nomadia : voici mon fichier d'interventions et la liste de mes techniciens, planifie mes tournées. »
 
-C'est un enchaînement de questions scripté (pas un vrai moteur conversationnel IA) : ça
-ne fait aucun appel réseau, aucune clé API requise, gratuit et déployable n'importe où.
-Les réponses sont sauvegardées localement dans le navigateur (`localStorage`).
+Il inspecte ton projet, ne te pose que les questions utiles, écrit le payload, le valide, estime le coût et
+fait l'appel — puis te traduit le résultat en chiffres business.
 
-Pour une vraie compréhension en langage libre (relances dynamiques façon
-prd.timefold.ai), il faudrait brancher un LLM derrière (clé API Anthropic + petit
-backend) — pas fait ici pour rester 100% gratuit et sans dépendance.
+**Sans agent**, tout est faisable à la main :
 
-### Déploiement
-Fichier statique : déployable tel quel sur Vercel, GitHub Pages, Hatchable, ou n'importe
-quel hébergeur statique — aucune build requise.
+```bash
+python skill/scripts/csv_to_payload.py --template ./projet          # deux CSV modèles : jobs.csv, resources.csv
+# … remplis-les avec tes données (coordonnées GPS, durées, fenêtres, compétences) …
+python skill/scripts/csv_to_payload.py projet/jobs.csv projet/resources.csv -o payload.json
+python skill/scripts/doctor.py payload.json                          # valide + recommandations, gratuit
+python skill/scripts/run.py payload.json                             # dry run : coût maximum, rien n'est envoyé
+export NOMADIA_API_KEY="…"                                           # PowerShell : $env:NOMADIA_API_KEY="…"
+python skill/scripts/run.py payload.json --yes                       # appel réel + analyse du plan
+```
+
+Ta clé API : https://scheduler-api.nomadia-app.com/dashboard → **Settings → API keys** (affichée une seule fois).
+
+## Ce que tu obtiens
+
+| | |
+|---|---|
+| **Un copilote, pas un cours** | cadre le besoin, regarde ton code avant de te poser une question, écrit et vérifie le payload |
+| **Zéro mauvaise surprise** | `doctor.py` attrape *avant* l'appel ce que l'API rejetterait (champs inconnus, ids orphelins, casse des compétences, charge > capacité…) — gratuit |
+| **Un coût maîtrisé** | `run.py` montre le coût maximum et n'appelle qu'avec `--yes` ; les erreurs de l'API ne coûtent rien |
+| **Du CSV au plan** | `csv_to_payload.py` convertit un export Excel (interventions + techniciens) en payload |
+| **Une migration sans douleur** | `migrate_payload.py` convertit l'ancien schéma et liste honnêtement ce qui n'a pas d'équivalent |
+| **Un plan expliqué** | taux d'allocation, jobs non planifiés *avec la cause probable*, ratio trajet/travail, retards, solde de crédits |
+| **Des chiffres pour convaincre** | `reference/kpis-metier.md`, `compare_scenarios.py` (avant/après mesuré, jamais promis) |
+| **Un entretien de découverte guidé** | QCM conversationnel avec état persistant et PRD final (`interview_state.py`) |
+| **Des clients prêts** | `skill/snippets/client.py` et `client.js` : retry sur les seules pannes transitoires, codes d'erreur de la v1 |
+
+## Ce que l'API sait faire (v1 self-service)
+
+<p align="center"><img src="skill/assets/data-model.svg" alt="Modèle de données API v1" width="100%"></p>
+
+Fenêtres horaires et priorités · compétences obligatoires · pauses et indisponibilités · ressource déjà engagée ·
+heures supplémentaires et coûts · objectifs d'optimisation (`minimize_travel`, `minimize_resources`,
+`maximize_on_time_starts`, `balance_workload`) · jusqu'à 2 000 jobs et 50 ressources par appel · géocodage.
+Binôme, stock de pièces, ordre entre jobs, horizon borné, disponibilité récurrente : **offre complète Nomadia**
+(`skill/reference/offre-complete-nomadia.md`) — contact ci-dessous.
+
+## Contenu du repo
+
+```
+install.py                 installateur multi-plateforme (+ --check)
+skill/                     ← le skill : tout ce qui est installé chez le client
+  SKILL.md                 procédure du copilote + faits clés de l'API v1
+  ONBOARDING.md            premier contact : installation → clé → premier appel → dépannage réseau
+  llms.txt                 index pour un agent IA qui découvre le skill
+  troubleshooting.md       diagnostic par symptôme (erreurs HTTP, job non planifié, plan étrange)
+  reference/               schéma des champs, KPIs, offre complète, découverte du besoin, entretien
+  scripts/                 doctor · run · csv_to_payload · migrate_payload · validate · recommend ·
+                           compare_scenarios · generate_load_test · match_data_model · interview_state + tests
+  snippets/                clients Python et JavaScript
+  assets/                  schémas SVG (banner, parcours en 5 étapes, modèle de données)
+  examples/                payloads valides (+ offre-complete/ : formes hors API, jamais à envoyer)
+app/index.html             copilote de découverte commerciale en chat (une page, aucune dépendance)
+vendor-docs/               relevé daté de la doc publique (schema-2026-12-03.md) + archive de l'ancien schéma
+internal/                  matériel commercial réservé à Nomadia — jamais dans skill/
+scripts/package_for_client.py   package versionné pour un client (zip)
+```
+
+Agent-agnostique : tout fonctionne avec n'importe quel agent ayant accès à des fichiers et à un shell
+(Python 3 suffit, aucune dépendance à installer).
+
+## Pour l'avant-vente
+
+`app/index.html` est un copilote de découverte en **chat** (une seule page HTML, sans backend ni clé API, gratuit,
+déployable sur n'importe quel hébergeur statique) : il pose les bonnes questions à un prospect field service,
+par thème, et chaque question est reliée au champ exact du modèle. À la fin : un brief copiable. C'est un
+enchaînement scripté, pas un moteur conversationnel IA.
+
+## Distribuer le skill à un client
+
+Un client peut recevoir ce repo tel quel : tout ce qui n'est pas dans `skill/` (dont `internal/`) n'est jamais
+installé chez lui. Règles : **une clé API par client, jamais partagée** (aucune clé en dur dans ce repo) ; **donner
+la version exacte** (`version:` dans `skill/SKILL.md`, entrée du `CHANGELOG.md`) ; le client utilise son propre agent.
+
+```bash
+python scripts/package_for_client.py --client "Nom du client"   # → dist/<client>-v<version>.zip
+```
+
+## Statut et contributions
+
+- Le schéma v1 est transcrit de la doc publique (relevé du 03/12/2026, voir `vendor-docs/`) ; **il n'a pas encore
+  été confirmé par un appel réel depuis ce skill** — premier appel : compare la réponse à
+  `skill/reference/entities.md` et signale tout écart ([FEEDBACK.md](FEEDBACK.md)).
+- Contribuer : [CONTRIBUTING.md](CONTRIBUTING.md). CI : `python install.py --check`.
+
+## Contact
+
+**Marouane Bicher** — ingénieur solutions, expert Nomadia · marouane.bicher@nomadia.com · +33 7 80 90 16 25

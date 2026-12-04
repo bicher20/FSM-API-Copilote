@@ -795,6 +795,7 @@ def slugify(text: str) -> str:
 
 NOMADIA_EXPERT_NAME = "Marouane Bicher"
 NOMADIA_EXPERT_EMAIL = "marouane.bicher@nomadia.com"
+NOMADIA_EXPERT_PHONE = "+33 7 80 90 16 25"
 
 _TIER_SELF_SERVICE = {"n1", "n2"}
 _TIER_OFFRE_COMPLETE = {"n3"}
@@ -923,7 +924,7 @@ def cmd_handoff(args):
           "périmètre :\n")
     print(f"{NOMADIA_EXPERT_NAME}")
     print("Expert Nomadia")
-    print(f"{NOMADIA_EXPERT_EMAIL}\n")
+    print(f"{NOMADIA_EXPERT_EMAIL} — {NOMADIA_EXPERT_PHONE}\n")
     if triggers:
         print("Il pourra vous accompagner sur l'activation et la configuration de ces points "
               "côté offre complète. On continue en parallèle sur le reste du besoin de notre "

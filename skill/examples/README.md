@@ -1,51 +1,40 @@
-# Exemples vérifiés
+# Exemples (API v1)
 
-Les exemples **01, 02, 05, 06, 07, 08, 09** sont des payloads self-service complets
-et valides (passent `scripts/validate_payload.py` sans erreur), un par pattern
-courant — partir d'un de ces fichiers pour construire un payload réel plutôt que
-d'écrire à vide.
+Tous les fichiers `*.json` de ce dossier sont des payloads **valides pour l'API v1** : ils passent
+`python3 scripts/doctor.py <fichier>` sans erreur. Partir de l'un d'eux plutôt que d'une page blanche.
+Ils ne contiennent pas de `_comment` (l'API rejette les champs inconnus) : l'explication est ici.
 
-Les exemples **03, 04, 10** sont marqués **"offre complète uniquement"** : le
-mécanisme qu'ils montrent n'a **aucun équivalent dans l'API self-service**
-(confirmé le 27/10/2026 par le schéma OpenAPI réel, voir `reference/entities.md`).
-Ils sont volontairement incomplets (pas de `locations`/`resources` etc.) puisqu'ils
-ne servent qu'à montrer la forme du payload côté offre complète — **ne jamais les
-envoyer à l'API self-service en espérant un vrai résultat**, le mécanisme serait
-silencieusement ignoré (HTTP 200 trompeur).
+| Fichier | Démontre |
+|---|---|
+| `01_minimal.json` | le strict nécessaire (2 jobs, 1 ressource) — base de tout payload |
+| `02_competence_requise.json` | `required_skills` (job) + `skills` (ressource) : un job qui exige une habilitation |
+| `05_priorite_et_retard.json` | `priority` (`critical`/`low`), `late_start` (`forbidden`/`allowed`), `start_preference: earliest`, surcharge d'un job type prédéfini |
+| `06_ressource_engagee.json` | `fixed_resource_id` : technicien déjà engagé/en route (voir `reference/replanification-temps-reel.md`) |
+| `07_pause_obligatoire.json` | `shifts[].breaks[]` : pause déjeuner obligatoire |
+| `08_indisponibilite_ressource.json` | `resources[].unavailabilities[]` : ressource absente en milieu de shift |
+| `09_rendez_vous_client.json` | rendez-vous à créneau serré : `time_window` étroite + `priority` |
+| `11_scenario_complexe.json` | scénario combiné (8 jobs, 3 ressources) : compétence, priorité, rendez-vous, ressource engagée, indisponibilité, pauses, job découpable |
+| `12_objectif_optimisation.json` | `optimization_goal: maximize_on_time_starts` + `shift_penalty` sur un resource type |
+| `13_charge_100_jobs.json` | charge (100 jobs, 10 ressources) générée par `scripts/generate_load_test.py`. **Coût max ≈ 1005 crédits** — ne jamais appeler sans l'avoir accepté |
 
-| Fichier | Démontre | Self-service ? |
-|---|---|---|
-| `01_minimal.json` | le strict nécessaire (2 jobs, 1 ressource) — base de tout payload | ✅ oui |
-| `02_competence_requise.json` | `requirements` (liste de chaînes) : un job qui exige une compétence précise | ✅ oui |
-| `03_stock_pieces.json` | pièces/stock embarqué (`Part`/`ResourcePart`/`JobResourcePart`) | ❌ offre complète uniquement — voir `reference/offre-complete-nomadia.md` §2 |
-| `04_ordre_entre_jobs.json` | ordre entre jobs (`PreRequisiteDefinition`) | ❌ offre complète uniquement — voir `reference/offre-complete-nomadia.md` §3 |
-| `05_disponibilite_recurrente.json` | fenêtres de disponibilité **fixes et énumérées** (`job.availabilities[]`) — pas de récurrence possible en self-service | ✅ oui (sans récurrence) |
-| `06_ressource_engagee.json` | `fixed_resource_id` directement sur le job : technicien déjà engagé/en route (voir `reference/replanification-temps-reel.md` §1) | ✅ oui |
-| `07_pause_obligatoire.json` | `breaks` imbriqué sous `shifts[].breaks[]` : pause déjeuner obligatoire — confirmé par un vrai appel API (HTTP 200) | ✅ oui |
-| `08_indisponibilite_ressource.json` | `unavailabilities` imbriqué sous `resources[].unavailabilities[]` : ressource indisponible en milieu de shift | ✅ oui |
-| `09_rendez_vous_client.json` | `job.appointment_sla` : deuxième objet SLA imbriqué pour un rendez-vous avec sa propre tolérance | ✅ oui |
-| `10_job_multi_ressources.json` | job nécessitant 2 ressources simultanément (binôme) | ❌ offre complète uniquement, **confirmé par test réel** — voir `troubleshooting.md` §4bis et `reference/offre-complete-nomadia.md` §1 |
-| `11_scenario_complexe.json` | scénario combiné réaliste (8 jobs, 3 ressources) : compétence, SLA+pénalités, rendez-vous, ressource engagée, indisponibilité, pauses, locality, job splittable, disponibilité limitée | ✅ oui |
-| `12_test_controle_sla_value.json` | payload de test minimal ayant permis de confirmer l'absence de défaut de `value_per_hour` (voir `troubleshooting.md` §3bis) — pas un exemple de référence, un test contrôlé | ✅ oui |
-| `13_charge_100_jobs.json` | payload de charge (100 jobs, 10 ressources) généré par `scripts/generate_load_test.py`, pour challenger l'API sur le volume. **Coût maximum ≈ 1005 crédits** si tous les jobs sont alloués — ne jamais lancer l'appel réel sans avoir accepté ce coût | ✅ oui |
+Numéros 03, 04 et 10 : volontairement absents. Ces trois exemples (stock de pièces, ordre entre jobs, job
+multi-ressources) n'ont **pas d'équivalent dans l'API v1**; leur forme « offre complète » est conservée dans
+`offre-complete/` à titre de démonstration commerciale — l'API les **rejette** (400, champ inconnu), ne jamais
+les envoyer. Voir `reference/offre-complete-nomadia.md`.
 
-Les fichiers self-service contiennent une clé `_comment` (ignorée par l'API, à
-retirer avant un vrai appel) qui explique le pattern démontré. Les fichiers "offre
-complète uniquement" portent un avertissement explicite en `_comment` — toujours le
-lire avant de réutiliser ce payload.
+Dates : `+01:00` (Paris, hiver) ; l'API attend ISO 8601 avec offset. Adapter le décalage à ton fuseau.
 
-## Historique — comment cette distinction a été établie
+## Partir de tes propres données
 
-Jusqu'au 26/10/2026, ces 10 exemples étaient tous construits à partir du PDF interne
-"Scheduler Schema Documentation" (33 pages), en supposant qu'il décrivait l'API
-self-service accessible avec la clé de test. Un test réel sur l'ancienne version de
-`10_job_multi_ressources.json` a donné un résultat suspect (voir
-`troubleshooting.md` §4bis) qui a déclenché une vérification croisée : comparaison du
-PDF avec le schéma OpenAPI réel qui alimente
-`https://scheduler-json-api.readme.io` (récupéré directement via le réseau de la
-page, pas la doc rendue — voir `vendor-docs/openapi-schedule.json` et
-`vendor-docs/openapi-geocode.json`). Résultat : le PDF décrit l'**offre complète**
-Nomadia (équipe projet requise), le schéma OpenAPI réel l'**offre self-service** — ce
-que la clé de test donne réellement. Les deux schémas divergent significativement
-sur 7 des 10 exemples (02, 03, 04, 05, 06, 08, 09), d'où leur réécriture le
-27/10/2026 — voir `CHANGELOG.md`.
+```bash
+python3 scripts/csv_to_payload.py --template ./projet          # deux CSV modèles
+python3 scripts/csv_to_payload.py projet/jobs.csv projet/resources.csv -o payload.json
+python3 scripts/doctor.py payload.json
+```
+
+## Historique
+
+Jusqu'au skill 1.37, les exemples utilisaient l'ancien schéma (`sla`, `requirements`, `custom_duration`,
+`start_date_time`…), remplacé par l'API v1 (doc publique du 03/12/2026). L'ancien exemple 05
+(`job.availabilities`) et le test contrôlé 12 (`value_per_hour`, pénalités SLA) n'ont plus d'objet : le
+mécanisme n'existe plus. Pour convertir un ancien payload : `scripts/migrate_payload.py`.

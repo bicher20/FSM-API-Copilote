@@ -109,13 +109,13 @@ const SECTIONS = [
   ]},
   { tag:"2 · Les jobs", questions:[
     { id:"types_job", bot:"Quels types d'interventions existent, et combien de temps chacune prend ?",
-      why:"→ JobType.custom_duration." },
+      why:"→ duration (sur chaque job ; JobType.value_per_hour pour la valeur)." },
     { id:"fenetre", bot:"Y a-t-il une fenêtre horaire à respecter par job (rendez-vous, créneau client) ?",
-      why:"→ SLA.earliest_start_date_time / latest_start_date_time." },
+      why:"→ time_window.earliest_start / latest_start (+ late_start, start_preference)." },
     { id:"criticite", bot:"Tous les jobs ont-ils la même importance, ou certains passent avant les autres ?",
-      why:"→ value_per_hour et appointment_priority." },
+      why:"→ priority (low / normal / high / critical)." },
     { id:"penalite", bot:"Que se passe-t-il si un rendez-vous est raté — pénalité, client perdu ?",
-      why:"→ SLA.base_jeopardy_penalty. Peut carrément interdire de planifier hors fenêtre." },
+      why:"→ time_window.late_start (forbidden = jamais hors fenêtre) et optimization_goal: maximize_on_time_starts." },
     { id:"split", bot:"Une intervention peut-elle être découpée en plusieurs passages ?",
       why:"→ split_allowed." }
   ]},
@@ -127,31 +127,31 @@ const SECTIONS = [
     { id:"horaires", bot:"Quels horaires de travail, et des pauses obligatoires ?",
       why:"→ Shift, Break." },
     { id:"limites", bot:"Un nombre min/max d'interventions par jour, ou un temps de trajet max ?",
-      why:"→ maximum_jobs_per_shift, maximum_travel_time_per_shift." },
+      why:"→ max_jobs_per_shift, max_travel_time_per_shift." },
     { id:"cout", bot:"Quel est le coût réel d'une ressource (heure, km, heures sup) ?",
       why:"→ cost_per_hour, cost_per_kilometre, overtime_cost_multiplier." }
   ]},
   { tag:"4 · Contraintes", questions:[
     { id:"competences", bot:"Certaines interventions demandent une habilitation ou compétence précise ?",
-      why:"→ Requirement + JobRequirement / ResourceRequirement." },
+      why:"→ required_skills (job) + skills (ressource) — casse sensible." },
     { id:"pieces", bot:"Les techniciens embarquent un stock limité de pièces consommées par intervention ?",
-      why:"→ Part + JobPart.consumption / ResourcePart.available_quantity." },
+      why:"→ offre complète uniquement : Part + JobPart.consumption / ResourcePart.available_quantity (pas en self-service)." },
     { id:"zones", bot:"Des zones géographiques réservées à certaines équipes ?",
-      why:"Souvent via des Requirement par secteur, ou maximum_travel_time." }
+      why:"Souvent via required_skills / skills par secteur, ou max_travel_time_*." }
   ]},
   { tag:"5 · Règles avancées", questions:[
     { id:"ordre", bot:"Certains jobs doivent obligatoirement se faire avant/après d'autres ?",
-      why:"→ PreRequisiteDefinition (earlier_job_id / later_job_id)." },
+      why:"→ offre complète uniquement : PreRequisiteDefinition (earlier_job_id / later_job_id)." },
     { id:"meme_tech", bot:"Un même client doit toujours voir le même technicien ?",
-      why:"→ PreRequisiteDefinition.same_resource, ou JobResourcePriority." },
+      why:"→ offre complète pour une règle générale ; en self-service, fixed_resource_id sur chaque job du client." },
     { id:"tech_dedies", bot:"Des techniciens à bannir ou privilégier pour certains clients ?",
-      why:"→ JobResourcePriority : MANDATORY / FAVOURED / UNFAVOURED / FORBIDDEN." }
+      why:"→ offre complète : JobResourcePriority (MANDATORY / FAVOURED / UNFAVOURED / FORBIDDEN) ; en self-service, fixed_resource_id ou skills dédiées." }
   ]},
   { tag:"6 · Temps réel", questions:[
     { id:"suivi", bot:"Le client veut suivre en direct l'avancement — parti, arrivé, terminé ?",
-      why:"→ JobResourceStatus." },
+      why:"→ offre complète uniquement : JobResourceStatus (le self-service ne suit pas l'avancement)." },
     { id:"gps", bot:"Les véhicules/techniciens sont géolocalisés en continu ?",
-      why:"→ ResourceKnownLocation." },
+      why:"→ offre complète uniquement : ResourceKnownLocation ; en self-service, un shift avec start_location_id = dernière position connue." },
     { id:"replanif", bot:"Qui déclenche une replanification en cas d'imprévu ?",
       why:"Synchrone en continu, ou recalcul manuel par un planificateur ?" }
   ]}

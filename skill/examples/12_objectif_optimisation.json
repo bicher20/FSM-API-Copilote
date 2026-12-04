@@ -1,0 +1,29 @@
+{
+  "optimization_goal": "maximize_on_time_starts",
+  "locations": [
+    { "id": "DEPOT", "latitude": 48.8566, "longitude": 2.3522 },
+    { "id": "LOC-1", "latitude": 48.8738, "longitude": 2.2950 },
+    { "id": "LOC-2", "latitude": 48.8462, "longitude": 2.3372 },
+    { "id": "LOC-3", "latitude": 48.9000, "longitude": 2.4000 },
+    { "id": "LOC-4", "latitude": 48.8100, "longitude": 2.3200 }
+  ],
+  "jobs": [
+    { "id": "JOB-1", "location_id": "LOC-1", "duration": "PT1H",
+      "time_window": { "earliest_start": "2026-12-07T09:00:00+01:00", "latest_start": "2026-12-07T10:00:00+01:00" } },
+    { "id": "JOB-2", "location_id": "LOC-2", "duration": "PT1H",
+      "time_window": { "earliest_start": "2026-12-07T09:00:00+01:00", "latest_start": "2026-12-07T10:00:00+01:00" } },
+    { "id": "JOB-3", "location_id": "LOC-3", "duration": "PT1H",
+      "time_window": { "earliest_start": "2026-12-07T08:00:00+01:00", "latest_start": "2026-12-07T16:00:00+01:00" } },
+    { "id": "JOB-4", "location_id": "LOC-4", "duration": "PT1H",
+      "time_window": { "earliest_start": "2026-12-07T08:00:00+01:00", "latest_start": "2026-12-07T16:00:00+01:00" } }
+  ],
+  "resource_types": [
+    { "id": "TECH", "start_location_id": "DEPOT", "end_location_id": "DEPOT", "shift_penalty": 50 }
+  ],
+  "resources": [
+    { "id": "RES-1", "cost_level": "TECH",
+      "shifts": [ { "start": "2026-12-07T08:00:00+01:00", "end": "2026-12-07T18:00:00+01:00" } ] },
+    { "id": "RES-2", "cost_level": "TECH",
+      "shifts": [ { "start": "2026-12-07T08:00:00+01:00", "end": "2026-12-07T18:00:00+01:00" } ] }
+  ]
+}

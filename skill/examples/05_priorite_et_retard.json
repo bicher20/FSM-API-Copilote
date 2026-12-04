@@ -1,0 +1,55 @@
+{
+  "locations": [
+    { "id": "DEPOT", "latitude": 48.8566, "longitude": 2.3522 },
+    { "id": "LOC-URGENT", "latitude": 48.8738, "longitude": 2.2950 },
+    { "id": "LOC-STANDARD", "latitude": 48.8462, "longitude": 2.3372 },
+    { "id": "LOC-SOUPLE", "latitude": 48.8300, "longitude": 2.3700 }
+  ],
+  "job_types": [
+    { "id": "critical", "value_per_hour": 300 }
+  ],
+  "jobs": [
+    {
+      "id": "JOB-URGENT",
+      "location_id": "LOC-URGENT",
+      "duration": "PT1H",
+      "priority": "critical",
+      "time_window": {
+        "earliest_start": "2026-12-07T08:00:00+01:00",
+        "latest_start": "2026-12-07T10:00:00+01:00",
+        "late_start": "forbidden",
+        "start_preference": "earliest"
+      }
+    },
+    {
+      "id": "JOB-STANDARD",
+      "location_id": "LOC-STANDARD",
+      "duration": "PT45M",
+      "time_window": {
+        "earliest_start": "2026-12-07T08:00:00+01:00",
+        "latest_start": "2026-12-07T17:00:00+01:00"
+      }
+    },
+    {
+      "id": "JOB-SOUPLE",
+      "location_id": "LOC-SOUPLE",
+      "duration": "PT30M",
+      "priority": "low",
+      "time_window": {
+        "earliest_start": "2026-12-07T08:00:00+01:00",
+        "latest_start": "2026-12-07T16:00:00+01:00",
+        "late_start": "allowed"
+      }
+    }
+  ],
+  "resources": [
+    {
+      "id": "RES-1",
+      "start_location_id": "DEPOT",
+      "end_location_id": "DEPOT",
+      "shifts": [
+        { "start": "2026-12-07T08:00:00+01:00", "end": "2026-12-07T18:00:00+01:00" }
+      ]
+    }
+  ]
+}

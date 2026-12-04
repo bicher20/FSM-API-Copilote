@@ -4,6 +4,9 @@ Ce skill est distribué à plusieurs clients, chacun potentiellement sur une ver
 différente (voir `skill/CHANGELOG.md`). Pour qu'un retour soit traitable, préciser
 systématiquement :
 
+0. **L'API v1 depuis la migration 2.0** : si un appel réel renvoie un 400 sur un payload que
+   `doctor.py` valide, ou une réponse qui ne ressemble pas à `summary`/`routes`/`usage`, joindre le
+   corps d'erreur complet (`code`, `details`) — c'est l'information qui permet de recaler le skill.
 1. **La version du skill** — ligne `version:` dans `skill/SKILL.md`, ou nom du
    package reçu (ex: `acme-v1.7.zip`, voir `scripts/package_for_client.py`).
 2. **Ce qui a été demandé à l'agent IA** (le message exact, pas un résumé) et quel
@@ -18,9 +21,8 @@ systématiquement :
 
 ## Canal
 
-Pour l'instant : contact direct avec Marouane Bicher (Flowify / MPWB) — pas de file
-d'issues publique tant que le repo reste privé. Si ce skill devient public, cette
-section sera mise à jour avec un lien vers les issues GitHub du repo.
+Issues GitHub de ce repo, ou contact direct : Marouane Bicher, ingénieur solutions Nomadia —
+marouane.bicher@nomadia.com — +33 7 80 90 16 25.
 
 ## Ce qui n'est pas un bug
 

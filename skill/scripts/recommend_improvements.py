@@ -1,283 +1,272 @@
 #!/usr/bin/env python3
 """
-Recommandations d'amélioration — exécutable en CLI, orienté ROI.
+Recommandations d'amélioration — CLI, orienté ROI (API v1).
 
-Analyse un payload Scheduler API (config envoyée) et, si fourni, la réponse de l'API
-(résultat de planification), puis sort une liste de recommandations priorisées, chacune
-reliée à un impact business concret (voir reference/kpis-metier.md). Objectif : que le
-copilote propose des améliorations de lui-même, sans attendre que l'utilisateur
-identifie le problème.
+Analyse un payload Scheduler API et, si fourni, la réponse de l'API, puis sort des
+recommandations priorisées (HIGH/MEDIUM/LOW), chacune avec le constat, l'action concrète et
+l'impact business (voir reference/kpis-metier.md). Objectif : que le copilote propose
+des améliorations de lui-même, sans attendre que l'utilisateur identifie le problème.
 
 Usage :
     python3 scripts/recommend_improvements.py payload.json
     python3 scripts/recommend_improvements.py payload.json --response reponse.json
     cat payload.json | python3 scripts/recommend_improvements.py -
 
-Sortie : une liste de recommandations groupées par priorité (HIGH/MEDIUM/LOW), chacune
-avec le constat, l'action concrète, et l'impact business attendu. Exit code toujours 0
-(ce script ne bloque rien, contrairement à validate_payload.py — il informe).
+Exit code toujours 0 (informe, ne bloque rien — contrairement à validate_payload.py).
+Les recommandations sont des pistes à évaluer, jamais des promesses de gain chiffré.
 """
-import sys
-import json
 import argparse
-from datetime import datetime
+import json
+import os
+import sys
+from datetime import datetime, timedelta
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from validate_payload import iso_duration_to_seconds, parse_dt  # noqa: E402
+
+# Lecture « probable » de chaque code unallocated_reason. La doc publique donne la liste des
+# codes sans les détailler : ces explications sont déduites des noms, à confirmer sur le cas réel.
+REASON_HINTS = {
+    "NoPossibleResources": "aucune ressource ne satisfait les required_skills du job (casse comprise) — vérifier skills des ressources/resource types",
+    "ResourceNotPermitted": "la ressource visée n'est pas autorisée pour ce job (fixed_resource_id vers une autre ressource, ou compétences)",
+    "AllPossibleResourcesFull": "toutes les ressources compatibles sont déjà pleines — ajouter un shift/une ressource ou allonger les shifts",
+    "NoValidTimeWithinSchedulingWindow": "aucun créneau valide dans la time_window — fenêtre trop étroite face aux shifts, indisponibilités et à la durée",
+    "NoAvailableResourcesMaxTravel": "trajet depuis le point de départ au-delà de max_travel_time_from_start_location / max_individual_travel_time",
+    "NoAvailableResourcesMaxTravelInShift": "max_travel_time_per_shift atteint pour les ressources compatibles",
+    "AvailableResourcesLittleTime": "des ressources compatibles existent mais sans assez de temps libre pour la durée du job",
+    "PossibleResourcesDistant": "les ressources compatibles sont trop éloignées pour que ce soit rentable",
+    "PossibleResourcesHaveMaxJobs": "max_jobs_per_shift atteint chez les ressources compatibles",
+    "PossibleResourcesNoShiftAtTime": "aucune ressource compatible n'a de shift pendant la time_window",
+    "LowValue": "valeur du job jugée trop faible — relever value_per_hour du job type ou revoir les coûts",
+    "CostsOutweighJobValue": "le coût de réalisation dépasse la valeur du job — relever value_per_hour (job_types) ou baisser cost_per_hour/cost_per_kilometre",
+    "ZeroValue": "valeur du job nulle — vérifier value_per_hour du job type (0 ?)",
+    "JobInvalid": "job invalide — relancer doctor.py sur le payload",
+    "InvalidFixedJobsInPossibleRoute": "fixed_start/fixed_resource_id incompatibles entre eux ou avec shifts/indisponibilités",
+    "NotCalculated": "job non évalué — relancer ; si persistant, contacter Nomadia",
+    "Unknown": "cause non déterminée par le moteur — vérifier le job isolément (payload minimal)",
+}
 
 
-def iso_duration_to_seconds(s):
-    if not isinstance(s, str) or not (s.startswith("PT") or s.startswith("P")):
-        return None
-    import re
-    m = re.fullmatch(r"P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:\.\d+)?)S)?)?", s)
-    if not m:
-        return None
-    d, h, mi, se = (float(x) if x else 0 for x in m.groups())
-    return d * 86400 + h * 3600 + mi * 60 + se
+def _total_shift_seconds(resources):
+    total = 0.0
+    for r in resources:
+        for sh in r.get("shifts") or []:
+            s, e = parse_dt(sh.get("start")), parse_dt(sh.get("end"))
+            if s and e and (s.tzinfo is None) == (e.tzinfo is None) and e > s:
+                total += (e - s).total_seconds()
+                total -= sum(iso_duration_to_seconds(b.get("duration")) or 0 for b in sh.get("breaks") or [])
+    return total
 
 
-def recommend_from_payload(payload: dict) -> list[dict]:
-    """Recommandations déductibles de la config seule, avant même un appel API."""
+def recommend_from_payload(payload):
+    """Recommandations déductibles de la config seule, avant tout appel API."""
     recs = []
+    jobs = payload.get("jobs") or []
+    resources = payload.get("resources") or []
+    resource_types = payload.get("resource_types") or []
+    job_types = payload.get("job_types") or []
+    goal = payload.get("optimization_goal")
 
-    jobs = payload.get("jobs", [])
-    resources = payload.get("resources", [])
-    resource_types = payload.get("resource_types", [])
-    locations = payload.get("locations", [])
-    # Schéma self-service réel (reference/entities.md) : requirements est une simple
-    # liste de chaînes directement sur jobs[]/job_types[]/resources[]/resource_types[],
-    # il n'existe pas d'entité "Requirement"/"JobRequirement"/"ResourceRequirement"
-    # séparée (ça, c'est l'offre complète — reference/offre-complete-nomadia.md).
-    job_types = payload.get("job_types", [])
-    has_job_requirements = any(j.get("requirements") for j in jobs) or any(jt.get("requirements") for jt in job_types)
-    has_resource_requirements = any(r.get("requirements") for r in resources) or any(rt.get("requirements") for rt in resource_types)
+    # 1. Capacité : travail demandé vs temps de shift disponible (hors trajets)
+    work_s = sum(iso_duration_to_seconds(j.get("duration")) or 0 for j in jobs)
+    shift_s = _total_shift_seconds(resources)
+    if work_s and shift_s:
+        load = work_s / shift_s * 100
+        if load > 100:
+            recs.append({
+                "priority": "HIGH",
+                "finding": f"charge de travail = {load:.0f}% du temps de shift disponible "
+                           f"({work_s / 3600:.1f} h de jobs pour {shift_s / 3600:.1f} h de shifts, hors trajets)",
+                "action": "capacité structurellement insuffisante : des jobs resteront non planifiés "
+                          "(AllPossibleResourcesFull). Ajouter des ressources/shifts, autoriser split_allowed, "
+                          "ou accepter explicitement le reste en non planifié",
+                "impact": "évite une démo/POC où une partie des interventions retombe en rattrapage manuel",
+            })
+        elif load > 80:
+            recs.append({
+                "priority": "MEDIUM",
+                "finding": f"charge de travail = {load:.0f}% du temps de shift disponible, avant même les trajets",
+                "action": "les trajets vont consommer le reste : prévoir de la marge (ressource en plus, shifts plus "
+                          "longs) ou vérifier le taux d'allocation après un vrai appel",
+                "impact": "un taux d'allocation < 90% est la cause la plus visible d'échec d'un POC",
+            })
 
-    # 1. Aucune contrainte de compétence définie du tout
-    if jobs and not has_job_requirements and not has_resource_requirements:
+    # 2. Objectif d'optimisation jamais choisi
+    if goal is None and jobs:
+        recs.append({
+            "priority": "LOW",
+            "finding": "optimization_goal non défini (défaut : minimize_travel)",
+            "action": "choisir selon l'objectif métier : minimize_travel (km/temps de trajet), minimize_resources "
+                      "(moins de techniciens mobilisés), maximize_on_time_starts (respect des fenêtres), "
+                      "balance_workload (équité de charge)",
+            "impact": "c'est le levier global le plus direct — voir reference/kpis-metier.md",
+        })
+
+    # 3. Aucune compétence définie
+    has_job_skills = any(j.get("required_skills") for j in jobs) or any(t.get("required_skills") for t in job_types)
+    has_res_skills = any(r.get("skills") for r in resources) or any(t.get("skills") for t in resource_types)
+    if jobs and not has_job_skills and not has_res_skills:
         recs.append({
             "priority": "MEDIUM",
-            "finding": "aucune compétence/habilitation (champ 'requirements') n'est définie sur les jobs ou ressources",
-            "action": "si certains jobs exigent une qualification précise (habilitation électrique, "
-                      "certification...), ajouter une liste 'requirements' (chaînes simples) sur le job "
-                      "concerné et sur les ressources habilitées — sinon l'API peut affecter n'importe "
-                      "quelle ressource à n'importe quel job",
-            "impact": "évite une non-conformité terrain (technicien envoyé sans la bonne habilitation) — "
-                      "voir reference/kpis-metier.md §1",
+            "finding": "aucune compétence/habilitation (required_skills / skills) définie",
+            "action": "si certains jobs exigent une qualification précise (habilitation, certification...), ajouter "
+                      "required_skills sur le job et skills sur les ressources habilitées — sinon n'importe quelle "
+                      "ressource peut recevoir n'importe quel job. Attention : la casse compte",
+            "impact": "évite une non-conformité terrain — voir reference/kpis-metier.md §1",
         })
 
-    # 2. Pas de shift_penalty -> pas d'incitation à consolider les tournées
-    has_shift_penalty = any(rt.get("shift_penalty", 0) for rt in resource_types) or \
-                         any(r.get("shift_penalty", 0) for r in resources)
-    if resource_types and not has_shift_penalty:
+    # 4. Aucune priorité utilisée
+    if len(jobs) > 1 and not any(j.get("priority") for j in jobs):
+        recs.append({
+            "priority": "LOW",
+            "finding": "aucun job n'a de priority (tous en `normal`)",
+            "action": "marquer `high`/`critical` les interventions qui ne doivent pas sauter (urgence, rendez-vous "
+                      "client, SLA contractuel) et `low` celles qui peuvent glisser",
+            "impact": "quand la capacité est juste, le solveur sait quoi sacrifier en premier",
+        })
+
+    # 5. Fenêtres : aucun job ne pousse à démarrer tôt / tout interdit le retard
+    tws = [j.get("time_window") for j in jobs if isinstance(j.get("time_window"), dict)]
+    if tws and not any(tw.get("start_preference") == "earliest" for tw in tws):
+        recs.append({
+            "priority": "LOW",
+            "finding": "aucun time_window n'utilise start_preference: \"earliest\"",
+            "action": "l'activer sur les jobs sensibles au délai pour que le solveur les place tôt dans leur fenêtre "
+                      "plutôt qu'en fin de fenêtre",
+            "impact": "réduit le risque de rendez-vous systématiquement tardifs — voir reference/kpis-metier.md §3",
+        })
+    if tws and all(tw.get("late_start") == "allowed" for tw in tws):
         recs.append({
             "priority": "MEDIUM",
-            "finding": "shift_penalty n'est défini sur aucun resource_type/resource (donc = 0 par défaut)",
-            "action": "fixer un shift_penalty > 0 sur les resource_types concernés pour inciter l'API à "
-                      "concentrer le travail sur moins de ressources/shifts plutôt que de l'étaler",
-            "impact": "réduit le nombre de véhicules/techniciens mobilisés pour le même volume de jobs — "
-                      "coût fixe journalier en moins, voir reference/kpis-metier.md §4",
+            "finding": "tous les time_window autorisent late_start: \"allowed\" (démarrage après latest_start possible)",
+            "action": "garder `forbidden` (défaut) sur tout job dont la fenêtre est un engagement client",
+            "impact": "évite des rendez-vous planifiés hors fenêtre promise",
         })
 
-    # 3. Aucune locality -> pas de regroupement géographique
-    if locations and not any(l.get("locality") for l in locations):
+    # 6. shift_penalty / consolidation
+    has_shift_penalty = any(t.get("shift_penalty") for t in resource_types)
+    if resources and len(resources) > 1 and not has_shift_penalty and goal != "minimize_resources":
+        recs.append({
+            "priority": "MEDIUM",
+            "finding": "aucun shift_penalty défini et optimization_goal ≠ minimize_resources",
+            "action": "fixer un shift_penalty > 0 sur les resource_types (ou choisir optimization_goal: "
+                      "minimize_resources) pour concentrer le travail sur moins de ressources",
+            "impact": "moins de véhicules/techniciens mobilisés pour le même volume — reference/kpis-metier.md §4",
+        })
+
+    # 7. Plafond de jobs par shift
+    if resource_types and not any(t.get("max_jobs_per_shift") for t in resource_types):
         recs.append({
             "priority": "LOW",
-            "finding": "aucune locality définie sur les locations",
-            "action": "regrouper les adresses d'un même quartier/secteur sous la même locality",
-            "impact": "l'API tente de faire tous les jobs d'une locality d'un coup -> baisse le ratio "
-                      "trajet/temps utile, voir reference/kpis-metier.md §2",
+            "finding": "max_jobs_per_shift n'est défini sur aucun resource_type",
+            "action": "fixer une limite si le métier a un seuil réaliste au-delà duquel la qualité se dégrade",
+            "impact": "protège contre un déséquilibre de charge — reference/kpis-metier.md §4",
         })
 
-    # 4. SLA sans pénalité -> aucune incitation à planifier tôt dans la fenêtre
-    # Schéma self-service réel : sla et appointment_sla sont TOUJOURS des objets
-    # imbriqués directement sur le job — il n'y a pas d'entité "SLA" top-level ni de
-    # job_sla_id/appointment_sla_id référencés (ça, c'est l'offre complète).
-    def sla_has_zero_penalty(sla):
-        return sla.get("penalty_per_hour", 0) == 0 and sla.get("base_jeopardy_penalty", 0) == 0
-
-    inline_slas = [j.get("sla") for j in jobs if isinstance(j.get("sla"), dict)]
-    inline_slas += [j.get("appointment_sla") for j in jobs if isinstance(j.get("appointment_sla"), dict)]
-    if inline_slas and all(sla_has_zero_penalty(s) for s in inline_slas):
+    # 8. Heures supplémentaires : défaut changé
+    if any(t.get("overtime_period") and t.get("overtime_cost_multiplier") is None for t in resource_types):
         recs.append({
             "priority": "LOW",
-            "finding": "toutes les fenêtres sla/appointment_sla ont penalty_per_hour=0 et "
-                       "base_jeopardy_penalty=0 (valeurs par défaut)",
-            "action": "fixer penalty_per_hour > 0 pour pousser l'API à planifier au plus tôt dans la "
-                      "fenêtre, et/ou base_jeopardy_penalty > 0 si rater le SLA doit vraiment coûter cher "
-                      "à l'optimisation",
-            "impact": "réduit le risque de planifier systématiquement en fin de fenêtre client — voir "
-                      "reference/kpis-metier.md §3",
+            "finding": "overtime_period défini sans overtime_cost_multiplier (le défaut est 1.5 dans l'API v1, il valait 5 avant)",
+            "action": "fixer overtime_cost_multiplier explicitement si les heures sup doivent rester dissuasives",
+            "impact": "sans ça, le solveur recourt bien plus facilement aux heures supplémentaires qu'avec l'ancien défaut",
         })
-    elif not inline_slas and jobs:
-        recs.append({
-            "priority": "HIGH",
-            "finding": "aucun job n'a de fenêtre 'sla' définie (objet imbriqué obligatoire côté self-service)",
-            "action": "définir au moins l'objet 'sla' par job avec une fenêtre réaliste "
-                      "(earliest_start_date_time / latest_start_date_time)",
-            "impact": "sans SLA, l'API n'a aucune contrainte de respect de rendez-vous client — risque "
-                      "direct de planning inexploitable commercialement, voir reference/kpis-metier.md §3",
-        })
-
-    # 4bis. SLA avec pénalité mais value_per_hour absent -> la pénalité risque de ne
-    # servir à rien. Confirmé par test réel le 27/10/2026 : value_per_hour n'a aucune
-    # valeur par défaut déclarée côté self-service (voir reference/entities.md) ; sans
-    # elle, un job a été planifié 6h30 après sa fenêtre SLA malgré
-    # base_jeopardy_penalty=500 et une ressource qualifiée libre dans la fenêtre — en
-    # fixant value_per_hour explicitement, la fenêtre a été respectée au test suivant.
-    jobs_with_sla_penalty_no_value = [
-        j.get("id", "<sans id>") for j in jobs
-        if j.get("value_per_hour") is None
-        and any(
-            isinstance(j.get(k), dict) and (j[k].get("penalty_per_hour") or j[k].get("base_jeopardy_penalty"))
-            for k in ("sla", "appointment_sla")
-        )
-    ]
-    if jobs_with_sla_penalty_no_value:
-        recs.append({
-            "priority": "HIGH",
-            "finding": f"{len(jobs_with_sla_penalty_no_value)} job(s) avec une pénalité SLA "
-                       f"(penalty_per_hour/base_jeopardy_penalty) mais sans value_per_hour explicite : "
-                       f"{', '.join(jobs_with_sla_penalty_no_value)}",
-            "action": "fixer value_per_hour explicitement sur ces jobs — sans lui, confirmé par test réel, "
-                      "le solveur peut juger le job trop peu rentable pour justifier le coût de respecter "
-                      "sa fenêtre SLA, et préférer payer la pénalité plutôt que la fenêtre",
-            "impact": "évite un rendez-vous/SLA raté malgré une pénalité fixée qui semblait pourtant "
-                      "dissuasive — voir troubleshooting.md §3bis",
-        })
-
-    # 5. Pas de plafond de jobs par shift -> risque de surcharge d'une ressource
-    has_job_cap = any(rt.get("maximum_jobs_per_shift") for rt in resource_types) or \
-                  any(r.get("maximum_jobs_per_shift") for r in resources)
-    if resource_types and not has_job_cap:
-        recs.append({
-            "priority": "LOW",
-            "finding": "maximum_jobs_per_shift n'est défini sur aucun resource_type/resource",
-            "action": "fixer une limite si le métier a un seuil réaliste au-delà duquel la qualité "
-                      "d'exécution se dégrade (fatigue, erreurs)",
-            "impact": "protège contre un déséquilibre de charge entre ressources — voir "
-                      "reference/kpis-metier.md §4",
-        })
-
-    # 6. Mécanismes de l'offre complète envoyés par erreur (silencieusement ignorés)
-    # Confirmé par le schéma OpenAPI réel (reference/entities.md) : ScheduleDefinition,
-    # PreRequisiteDefinition, Part/JobResourcePart/ResourcePart et JobResource
-    # n'existent PAS en self-service. Si l'un de ces champs apparaît dans le payload,
-    # ce n'est jamais un oubli à corriger — c'est un signal qu'on a essayé d'utiliser
-    # un mécanisme de l'offre complète qui sera silencieusement ignoré par l'API.
-    offre_complete_keys_present = [
-        k for k in ("schedule_definitions", "schedule_definition", "pre_requisite_definitions",
-                    "job_resources", "parts", "job_parts", "resource_parts")
-        if payload.get(k)
-    ]
-    if offre_complete_keys_present:
-        recs.append({
-            "priority": "HIGH",
-            "finding": f"le payload contient {', '.join(offre_complete_keys_present)} — "
-                       f"mécanisme(s) de l'offre complète Nomadia, absent(s) de l'API self-service",
-            "action": "ces clés seront silencieusement ignorées par l'API self-service (HTTP 200 "
-                      "trompeur, pas une erreur). Si le besoin métier est réel, voir "
-                      "reference/offre-complete-nomadia.md pour l'exemple correspondant et orienter le "
-                      "client vers un contact Nomadia plutôt que de garder ce payload tel quel",
-            "impact": "évite de croire qu'une contrainte a été prise en compte par le solveur alors "
-                      "qu'elle a été purement et simplement ignorée",
-        })
-
     return recs
 
 
-def recommend_from_response(response: dict, payload: dict | None) -> list[dict]:
-    """Recommandations tirées du résultat d'un appel réel — nécessite un vrai test API."""
+def recommend_from_response(response, payload):
+    """Recommandations tirées d'un vrai appel (réponse API v1 : summary / routes / usage)."""
     recs = []
+    if "summary" not in response and any(k in response for k in ("allocations", "travels")):
+        return [{
+            "priority": "HIGH",
+            "finding": "la réponse est au format de l'ANCIEN schéma (allocations/travels) — l'API v1 renvoie summary/routes/usage",
+            "action": "ce fichier vient d'un ancien appel ; refaire un appel sur l'API v1 (voir reference/entities.md)",
+            "impact": "toute analyse chiffrée sur l'ancien format n'est plus comparable",
+        }]
 
-    allocations = response.get("allocations", [])
-    unallocated = response.get("unallocated_job_reasons", [])
-    travels = response.get("travels", [])
+    s = response.get("summary") or {}
+    unallocated = response.get("unallocated_job_reasons") or []
+    submitted = s.get("jobs_submitted") or (len(payload.get("jobs", [])) if payload else 0)
+    allocated = s.get("jobs_allocated", max(submitted - len(unallocated), 0))
 
-    total_jobs = len(payload.get("jobs", [])) if payload else (len(allocations) + len(unallocated))
-
-    if total_jobs:
-        allocated_jobs = len({a.get("job_id") for a in allocations})
-        rate = allocated_jobs / total_jobs * 100
-        priority = "HIGH" if rate < 90 else "LOW"
+    if submitted:
+        rate = allocated / submitted * 100
         recs.append({
-            "priority": priority,
-            "finding": f"taux d'allocation = {rate:.0f}% ({allocated_jobs}/{total_jobs} jobs planifiés)",
-            "action": "si < 90%, regarder le détail des unallocated_job_reasons ci-dessous et "
-                      "troubleshooting.md §2 pour chaque raison avant de conclure à un manque de "
-                      "capacité réelle",
-            "impact": "chaque job non planifié = rattrapage manuel par un planificateur humain, voir "
-                      "reference/kpis-metier.md §1",
+            "priority": "HIGH" if rate < 90 else "LOW",
+            "finding": f"taux d'allocation = {rate:.0f}% ({allocated}/{submitted} jobs planifiés, "
+                       f"{s.get('resources_used', '?')} ressource(s) utilisée(s))",
+            "action": "si < 90%, traiter les unallocated_job_reasons ci-dessous avant de conclure à un manque de capacité",
+            "impact": "chaque job non planifié = rattrapage manuel — reference/kpis-metier.md §1",
         })
 
     if unallocated:
         tally = {}
         for u in unallocated:
-            reason = u.get("unallocated_reason", "Unknown")
-            tally[reason] = tally.get(reason, 0) + 1
-        detail = ", ".join(f"{r}×{c}" for r, c in sorted(tally.items(), key=lambda x: -x[1]))
-        recs.append({
-            "priority": "HIGH",
-            "finding": f"{len(unallocated)} job(s) non planifié(s) — répartition : {detail}",
-            "action": "ouvrir troubleshooting.md §2 et traiter la raison la plus fréquente d'abord",
-            "impact": "souvent la cause la plus visible en démo/POC auprès d'un prospect — à anticiper",
-        })
-
-    # Respect des pauses obligatoires (Break) : signalé pour la première fois le
-    # 23/10/2026 par un testeur qui a remarqué que ce script ne vérifiait pas que les
-    # pauses demandées dans le payload apparaissent bien dans break_allocations.
-    # NOTE DE FIABILITÉ : on ne connaît pas précisément le schéma d'un item de
-    # break_allocations (champs internes non confirmés) — ce contrôle compte
-    # seulement le nombre de pauses demandées vs présentes, sans vérifier l'horaire
-    # exact. Confirmé sur 07_pause_obligatoire.json (1 pause demandée -> 1 présente).
-    if payload:
-        requested_breaks = len(payload.get("breaks", []))
-        for r in payload.get("resources", []):
-            for shift in r.get("shifts", []):
-                requested_breaks += len(shift.get("breaks", []))
-        if requested_breaks:
-            allocated_breaks = response.get("break_allocations", [])
-            if len(allocated_breaks) < requested_breaks:
-                recs.append({
-                    "priority": "HIGH",
-                    "finding": f"{requested_breaks} pause(s) obligatoire(s) demandée(s) dans le payload, "
-                               f"mais seulement {len(allocated_breaks)} présente(s) dans break_allocations",
-                    "action": "identifier quelle(s) pause(s) n'ont pas été honorées (resource/shift) — "
-                              "souvent parce que la charge de jobs du shift ne laisse pas de créneau "
-                              "compatible avec la fenêtre de pause demandée. Voir troubleshooting.md",
-                    "impact": "une pause réglementaire (ex: pause déjeuner légale) non respectée dans le "
-                              "plan proposé est un risque de conformité à ne jamais laisser passer en "
-                              "silence — contrôle absent avant le 23/10/2026",
-                })
-
-    if travels:
-        total_travel_s = 0
-        for t in travels:
-            try:
-                s = datetime.fromisoformat(t["start_date_time"])
-                e = datetime.fromisoformat(t["end_date_time"])
-                total_travel_s += (e - s).total_seconds()
-            except (KeyError, ValueError, TypeError):
-                continue
-        job_types = {jt.get("id"): jt for jt in (payload.get("job_types", []) if payload else [])}
-        total_job_s = 0
-        for j in (payload.get("jobs", []) if payload else []):
-            cd = j.get("custom_duration") or job_types.get(j.get("job_type_id", "DEFAULT"), {}).get("custom_duration") or "PT1H"
-            total_job_s += iso_duration_to_seconds(cd) or 3600
-        if total_job_s:
-            ratio = total_travel_s / total_job_s * 100
-            priority = "HIGH" if ratio > 40 else ("MEDIUM" if ratio > 25 else "LOW")
+            tally[u.get("unallocated_reason") or "Unknown"] = tally.get(u.get("unallocated_reason") or "Unknown", 0) + 1
+        for reason, count in sorted(tally.items(), key=lambda x: -x[1]):
             recs.append({
-                "priority": priority,
-                "finding": f"ratio trajet/temps utile ≈ {ratio:.0f}% "
-                           f"({total_travel_s/3600:.1f}h de trajet pour {total_job_s/3600:.1f}h de jobs)",
-                "action": "si > 25-30%, regarder locality sur les Location et resource_type.start/end_location_id "
-                          "— souvent le levier le plus rapide",
-                "impact": "c'est l'argument ROI le plus parlant face à un prospect — voir "
-                          "reference/kpis-metier.md §2",
+                "priority": "HIGH",
+                "finding": f"{count} job(s) non planifié(s) : {reason}",
+                "action": REASON_HINTS.get(reason, "code absent de la doc du 03/12/2026 (la liste peut s'allonger) — vérifier la doc"),
+                "impact": "voir troubleshooting.md §2 (lecture déduite du nom du code, à confirmer sur le cas réel)",
             })
 
+    work_s = iso_duration_to_seconds(s.get("work_time"))
+    travel_s = iso_duration_to_seconds(s.get("travel_time"))
+    if work_s and travel_s is not None:
+        ratio = travel_s / work_s * 100
+        km = (s.get("distance_in_metres") or 0) / 1000
+        recs.append({
+            "priority": "HIGH" if ratio > 40 else ("MEDIUM" if ratio > 25 else "LOW"),
+            "finding": f"ratio trajet/temps utile ≈ {ratio:.0f}% ({travel_s / 3600:.1f} h de trajet pour "
+                       f"{work_s / 3600:.1f} h de travail, {km:.0f} km)",
+            "action": "si > 25-30% : optimization_goal: minimize_travel, revoir les points de départ/arrivée "
+                      "(start/end_location_id) et la répartition géographique des shifts",
+            "impact": "argument ROI le plus parlant face à un prospect — reference/kpis-metier.md §2",
+        })
+
+    if s.get("late_starts"):
+        recs.append({
+            "priority": "MEDIUM",
+            "finding": f"{s['late_starts']} démarrage(s) hors fenêtre (late_starts) pour {s.get('on_time_starts', '?')} à l'heure",
+            "action": "late_start est-il `allowed` sur ces jobs ? Sinon vérifier la capacité autour de ces horaires ; "
+                      "optimization_goal: maximize_on_time_starts peut aider",
+            "impact": "rendez-vous clients tardifs — reference/kpis-metier.md §3",
+        })
+
+    if payload:
+        wanted = sum(len(sh.get("breaks") or []) for r in payload.get("resources", []) for sh in r.get("shifts") or [])
+        got = sum(1 for rt in response.get("routes") or [] for st in rt.get("steps") or [] if st.get("type") == "break")
+        if wanted and got < wanted:
+            recs.append({
+                "priority": "HIGH",
+                "finding": f"{wanted} pause(s) demandée(s) dans le payload, {got} présente(s) dans routes[].steps[] (type break)",
+                "action": "identifier quelle pause n'est pas placée (ressource sans job ce jour-là ? fenêtre de pause incompatible ?)",
+                "impact": "une pause réglementaire non respectée est un risque de conformité à ne jamais laisser passer",
+            })
+
+    usage = response.get("usage") or {}
+    bal = usage.get("credit_balance")
+    if isinstance(bal, (int, float)) and bal < 100:
+        recs.append({
+            "priority": "MEDIUM",
+            "finding": f"solde de crédits bas : {bal} (plan {usage.get('plan', '?')})",
+            "action": "un schedule coûte 5 + ressources × jobs planifiés : estimer avant de relancer des comparatifs",
+            "impact": "évite une erreur 402 en pleine démo",
+        })
+    exp = parse_dt(usage.get("credits_expire_on") + "T00:00:00") if isinstance(usage.get("credits_expire_on"), str) else None
+    if exp and exp - datetime.now() < timedelta(days=7):
+        recs.append({
+            "priority": "MEDIUM",
+            "finding": f"les crédits/l'essai expirent le {usage['credits_expire_on']}",
+            "action": "prévenir le prospect ; un essai expiré renvoie 403 trial_expired",
+            "impact": "évite un POC bloqué par un compte expiré",
+        })
     return recs
 
 
-def print_recs(recs: list[dict]):
+def print_recs(recs):
     if not recs:
         print("Aucune recommandation — configuration déjà cohérente sur les points vérifiés.")
         return
@@ -292,7 +281,7 @@ def print_recs(recs: list[dict]):
 def main():
     parser = argparse.ArgumentParser(add_help=False)
     parser.add_argument("payload", help="chemin du payload JSON, ou '-' pour stdin")
-    parser.add_argument("--response", help="chemin de la réponse API JSON (optionnel, pour analyser un vrai résultat)")
+    parser.add_argument("--response", help="chemin de la réponse API JSON (optionnel)")
     args = parser.parse_args()
 
     src = sys.stdin.read() if args.payload == "-" else open(args.payload, encoding="utf-8").read()
@@ -303,7 +292,6 @@ def main():
         sys.exit(1)
 
     recs = recommend_from_payload(payload)
-
     if args.response:
         with open(args.response, encoding="utf-8") as f:
             try:
@@ -312,7 +300,6 @@ def main():
                 print(f"[ERROR] JSON invalide dans {args.response} : {e}")
                 sys.exit(1)
         recs += recommend_from_response(response, payload)
-
     print_recs(recs)
     sys.exit(0)
 

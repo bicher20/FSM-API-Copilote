@@ -1,47 +1,65 @@
 {
-  "_comment": "Démontre Break : une pause déjeuner obligatoire dans le shift de RES-1, entre 12h et 13h30, durée 45 min. Confirmé par un appel réel HTTP 200 le 26/10/2026 (pause bien présente dans break_allocations[]). Pas d'id sur le shift ni sur le break : le schéma self-service réel ne les déclare pas (reference/entities.md) — la pause est définie uniquement par sa position dans shift.breaks[].",
   "locations": [
-    { "id": "DEPOT", "latitude": 48.8566, "longitude": 2.3522 },
-    { "id": "LOC-1", "latitude": 48.8738, "longitude": 2.2950 },
-    { "id": "LOC-2", "latitude": 48.8462, "longitude": 2.3372 }
-  ],
-  "job_types": [
-    { "id": "DEFAULT", "custom_duration": "PT1H" }
-  ],
-  "jobs": [
     {
-      "id": "JOB-1",
-      "job_type_id": "DEFAULT",
-      "location_id": "LOC-1",
-      "sla": { "earliest_start_date_time": "2026-11-02T08:00:00", "latest_start_date_time": "2026-11-02T18:00:00" }
+      "id": "DEPOT",
+      "latitude": 48.8566,
+      "longitude": 2.3522
     },
     {
-      "id": "JOB-2",
-      "job_type_id": "DEFAULT",
-      "location_id": "LOC-2",
-      "sla": { "earliest_start_date_time": "2026-11-02T08:00:00", "latest_start_date_time": "2026-11-02T18:00:00" }
+      "id": "LOC-1",
+      "latitude": 48.8738,
+      "longitude": 2.295
+    },
+    {
+      "id": "LOC-2",
+      "latitude": 48.8462,
+      "longitude": 2.3372
     }
   ],
   "resource_types": [
-    { "id": "TECH", "start_location_id": "DEPOT", "end_location_id": "DEPOT" }
+    {
+      "id": "TECH",
+      "end_location_id": "DEPOT",
+      "start_location_id": "DEPOT"
+    }
   ],
   "resources": [
     {
       "id": "RES-1",
-      "resource_type_id": "TECH",
+      "cost_level": "TECH",
       "shifts": [
         {
-          "start_date_time": "2026-11-02T08:00:00",
-          "end_date_time": "2026-11-02T18:00:00",
+          "start": "2026-11-02T08:00:00+01:00",
+          "end": "2026-11-02T18:00:00+01:00",
           "breaks": [
             {
-              "earliest_start_date_time": "2026-11-02T12:00:00",
-              "latest_start_date_time": "2026-11-02T13:30:00",
+              "earliest_start": "2026-11-02T12:00:00+01:00",
+              "latest_start": "2026-11-02T13:30:00+01:00",
               "duration": "PT45M"
             }
           ]
         }
       ]
+    }
+  ],
+  "jobs": [
+    {
+      "id": "JOB-1",
+      "location_id": "LOC-1",
+      "duration": "PT1H",
+      "time_window": {
+        "earliest_start": "2026-11-02T08:00:00+01:00",
+        "latest_start": "2026-11-02T18:00:00+01:00"
+      }
+    },
+    {
+      "id": "JOB-2",
+      "location_id": "LOC-2",
+      "duration": "PT1H",
+      "time_window": {
+        "earliest_start": "2026-11-02T08:00:00+01:00",
+        "latest_start": "2026-11-02T18:00:00+01:00"
+      }
     }
   ]
 }

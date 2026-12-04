@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 250" role="img" aria-labelledby="t d">
+  <title id="t">Du CSV au plan en 5 étapes</title>
+  <desc id="d">csv_to_payload, doctor, run en dry run, run avec --yes, puis analyse du plan.</desc>
+  <rect width="900" height="250" fill="#ffffff"/>
+  <defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#64748b"/></marker></defs>
+  <g font-family="Segoe UI, Helvetica, Arial, sans-serif" text-anchor="middle">
+    <text x="450" y="30" font-size="18" font-weight="700" fill="#0f172a">De l'export Excel au plan optimisé</text>
+    <g stroke="#64748b" stroke-width="2" fill="none" marker-end="url(#a)">
+      <path d="M170 120H188"/><path d="M340 120H358"/><path d="M510 120H528"/><path d="M680 120H698"/>
+    </g>
+    <g>
+      <rect x="20" y="70" width="148" height="100" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+      <text x="94" y="112" font-size="14" font-weight="700" fill="#1e3a8a">1 · Tes données</text>
+      <text x="94" y="134" font-size="12" fill="#334155">jobs.csv + resources.csv</text>
+      <text x="94" y="152" font-size="11" fill="#64748b">csv_to_payload.py</text>
+
+      <rect x="190" y="70" width="148" height="100" rx="12" fill="#f0fdf4" stroke="#16a34a" stroke-width="2"/>
+      <text x="264" y="112" font-size="14" font-weight="700" fill="#14532d">2 · Doctor</text>
+      <text x="264" y="134" font-size="12" fill="#334155">valide + recommande</text>
+      <text x="264" y="152" font-size="11" fill="#64748b">gratuit, 0 crédit</text>
+
+      <rect x="360" y="70" width="148" height="100" rx="12" fill="#fefce8" stroke="#ca8a04" stroke-width="2"/>
+      <text x="434" y="112" font-size="14" font-weight="700" fill="#713f12">3 · Dry run</text>
+      <text x="434" y="134" font-size="12" fill="#334155">coût maximum affiché</text>
+      <text x="434" y="152" font-size="11" fill="#64748b">rien n'est envoyé</text>
+
+      <rect x="530" y="70" width="148" height="100" rx="12" fill="#fff7ed" stroke="#ea580c" stroke-width="2"/>
+      <text x="604" y="112" font-size="14" font-weight="700" fill="#7c2d12">4 · Appel réel</text>
+      <text x="604" y="134" font-size="12" fill="#334155">run.py --yes</text>
+      <text x="604" y="152" font-size="11" fill="#64748b">POST /v1/schedule</text>
+
+      <rect x="700" y="70" width="180" height="100" rx="12" fill="#faf5ff" stroke="#9333ea" stroke-width="2"/>
+      <text x="790" y="112" font-size="14" font-weight="700" fill="#581c87">5 · Plan expliqué</text>
+      <text x="790" y="134" font-size="12" fill="#334155">allocation · trajet · retards</text>
+      <text x="790" y="152" font-size="11" fill="#64748b">causes des jobs non planifiés</text>
+    </g>
+    <text x="450" y="215" font-size="13" fill="#475569">Avec un agent IA : une seule phrase lance tout le parcours — « utilise le skill nomadia ».</text>
+    <text x="450" y="235" font-size="11" fill="#94a3b8">Les erreurs de l'API ne coûtent aucun crédit · clé via NOMADIA_API_KEY, jamais écrite dans un fichier</text>
+  </g>
+</svg>

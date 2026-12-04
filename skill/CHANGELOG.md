@@ -1,5 +1,36 @@
 # Changelog du skill
 
+## 2.0 — 2026-12-04 — Migration vers l'API v1 + outils d'adoption
+**Rupture de schéma.** La doc publique du Scheduler API (pages `quick-start`, `api-keys`, `post_schedule`,
+`post_geocode`, mises à jour le 03/12/2026) décrit un schéma entièrement refondu par rapport à celui relevé le
+27/10/2026. Le skill 1.37 produisait des payloads que la nouvelle API rejette.
+- **Schéma.** `sla` → `time_window` (+ `late_start`, `start_preference`), `requirements` → `required_skills`
+  (job) / `skills` (ressource), `custom_duration` → `duration` (obligatoire), `job_type_id` → `priority`,
+  `resource_type_id` → `cost_level`, `start_date_time`/`end_date_time` → `start`/`end`, `fixed_date_time` →
+  `fixed_start`, `maximum_*` → `max_*`. Nouveau : `optimization_goal`. Supprimés : pénalités de SLA,
+  `appointment_sla`, `locality`, fenêtres de disponibilité sur le job. `overtime_cost_multiplier` : défaut 5 → 1.5.
+- **Comportement.** L'API **rejette les champs inconnus** (400 `invalid_request`) au lieu de les ignorer en
+  silence. Les mécanismes de l'offre complète sont donc rejetés, plus ignorés.
+- **Endpoints.** `POST /api/v1/schedule` sur `scheduler-api.nomadia-app.com` ; plus d'environnement de test
+  séparé dans la doc. Géocodage : la doc écrit `/api/geocode` (page) et `/api/v1/` (quick-start) — les clients
+  essaient `/v1/geocode` puis `/geocode`.
+- **Réponse.** `summary` / `routes[].steps[]` / `unallocated_job_reasons` / `usage` (au lieu de `allocations` /
+  `travels` / `break_allocations`). Codes d'erreur textuels (`code`), tous gratuits.
+- **Nouveaux outils.** `migrate_payload.py` (ancien schéma → v1, avec rapport des pertes), `csv_to_payload.py`
+  (deux CSV → payload, `--template`), `run.py` (dry run + appel réel + analyse en une commande),
+  `install.py` (installation multi-plateforme, `--check`), CI GitHub (`tests.yml`).
+- **Réécrits.** `validate_payload.py` (schéma strict, casse des compétences, capacité, limites 2000/50/1 Mo,
+  indications de migration), `recommend_improvements.py` (capacité, `optimization_goal`, analyse de `summary`),
+  `generate_load_test.py`, `compare_scenarios.py`, `doctor.py` (suggère la migration), clients Python/JS,
+  `reference/entities.md`, `troubleshooting.md`, `ONBOARDING.md`, `replanification-temps-reel.md`,
+  `SKILL.md` (566 → ~230 lignes, procédure et faits clés d'abord), exemples (05 et 12 refaits, 03/04/10 déplacés
+  dans `examples/offre-complete/`, 13 régénéré).
+- **Archivé.** Ancien schéma : `reference/legacy-entities-2026-10-27.md`, `vendor-docs/legacy-2026-10-27/`.
+- **Contact.** Ajout du téléphone de l'expert Nomadia dans les messages de mise en relation.
+- **⚠️ Non confirmé par appel réel.** Le schéma v1 est transcrit depuis la doc publique ; aucun appel réel n'a
+  pu être fait lors de cette migration (pas de clé, réseau du sandbox restreint). Premier appel : comparer la
+  réponse à `reference/entities.md` et signaler tout écart (`FEEDBACK.md`).
+
 ## 1.37 — 2026-10-29 — `match_data_model.py` gère le camelCase
 - **Les champs client en camelCase (`disponibiliteRessource`, `planningHebdomadaire`,
   `contactTelephoneSite`...) finissaient en "aucune correspondance fiable".** La

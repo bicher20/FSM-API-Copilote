@@ -41,12 +41,13 @@ confirme ").
 Distinguer explicitement les deux, ce que les clients ne font pas toujours
 spontanément :
 - **Dures** (doivent être respectées, sinon le plan est inacceptable) : compétence
-  obligatoire (`requirements`), ressource déjà engagée (`fixed_resource_id`),
+  obligatoire (`required_skills` / `skills`), ressource déjà engagée (`fixed_resource_id`),
   indisponibilité connue (`resources[].unavailabilities[]`). En self-service, c'est
   à peu près tout ce qu'on a — voir §3.
 - **Souples** (influencent le plan mais peuvent être arbitrées) : préférer finir tôt
-  dans une fenêtre (`sla.penalty_per_hour`), limiter le nombre de ressources mobilisées
-  (`shift_penalty`), regrouper par secteur (`locality`).
+  dans une fenêtre (`time_window.start_preference`), prioriser certains jobs (`priority`),
+  limiter le nombre de ressources mobilisées (`shift_penalty`,
+  `optimization_goal: minimize_resources`), réduire le trajet (`optimization_goal`).
 
 Si le client mentionne une contrainte qui ressemble à "job multi-ressources", "stock de
 pièces", "ordre entre deux interventions", "disponibilité qui se répète chaque
@@ -61,7 +62,7 @@ lequel compte le plus pour CE client, car les leviers peuvent se concurrencer
 d'allocation si la capacité devient insuffisante) :
 - Taux d'allocation (aucun job perdu) ?
 - Trajet/coût minimal ?
-- Respect strict des rendez-vous/SLA (voir l'avertissement `value_per_hour` — §2bis de
+- Respect strict des rendez-vous (`time_window`, `late_start`, `priority` — §2bis de
   `SKILL.md`) ?
 - Nombre de ressources mobilisées minimal ?
 
@@ -104,7 +105,7 @@ Ne jamais :
 - supposer que le client est forcément en self-service seulement parce que c'est ce
   que ce skill peut appeler directement ;
 - essayer d'encoder un mécanisme de l'offre complète dans un payload self-service pour
-  "voir si ça marche" (il sera silencieusement ignoré — voir `reference/entities.md`) ;
+  "voir si ça marche" (l'API v1 le rejette en 400 — voir `reference/entities.md`) ;
 - répondre "ce n'est pas possible" ou présenter le self-service comme une version
   dégradée/de repli — toujours une capacité qu'on gère, jamais une limite qui bloque ;
 - s'arrêter ou suspendre l'entretien en attendant que le client tranche self-service vs

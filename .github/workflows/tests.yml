@@ -1,0 +1,24 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Tests du skill, exemples et installateur
+        run: python install.py --check
+      - name: Tous les exemples passent le validateur
+        run: |
+          for f in skill/examples/*.json; do python skill/scripts/validate_payload.py "$f" || exit 1; done
+      - name: Syntaxe du client JS
+        run: node --check skill/snippets/client.js

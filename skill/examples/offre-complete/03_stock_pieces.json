@@ -1,0 +1,34 @@
+{
+  "_comment": "⚠️ OFFRE COMPLÈTE NOMADIA UNIQUEMENT — PAS D'ÉQUIVALENT EN SELF-SERVICE. La gestion de pièces/stock embarqué (Part/ResourcePart/JobResourcePart) n'existe pas dans l'API self-service accessible avec une simple clé de test — voir reference/entities.md et reference/offre-complete-nomadia.md §2. Ce payload est reproduit depuis la documentation interne de l'offre complète (33 pages), à titre d'exemple de ce que Nomadia sait faire avec une équipe projet — NE PAS l'envoyer à l'API self-service : les clés 'parts', 'job_resource_parts' et 'resource_parts' seraient rejeté par l'API v1 (HTTP 400, champ inconnu). Si un client a ce besoin, montrer cet exemple puis l'orienter vers un contact Nomadia — ne jamais essayer de le simuler en self-service.",
+  "parts": [
+    { "id": "PART-FILTRE-A", "name": "Filtre A" }
+  ],
+  "resources": [
+    {
+      "id": "RES-1",
+      "resource_parts": [
+        { "part_id": "PART-FILTRE-A", "quantity": 2 }
+      ]
+    }
+  ],
+  "jobs": [
+    {
+      "id": "JOB-1",
+      "job_resource_parts": [
+        { "part_id": "PART-FILTRE-A", "quantity": 1 }
+      ]
+    },
+    {
+      "id": "JOB-2",
+      "job_resource_parts": [
+        { "part_id": "PART-FILTRE-A", "quantity": 1 }
+      ]
+    },
+    {
+      "id": "JOB-3",
+      "job_resource_parts": [
+        { "part_id": "PART-FILTRE-A", "quantity": 1 }
+      ]
+    }
+  ]
+}

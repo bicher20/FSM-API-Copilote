@@ -71,6 +71,10 @@ def main():
         print(f"\n{len(errors)} erreur(s) bloquante(s). Corrige le payload avant de "
               f"continuer — pas la peine de chercher des optimisations sur une base "
               f"structurellement cassée.")
+        if any("ancien schéma" in e for e in errors):
+            print("\n💡 Ce payload utilise l'ANCIEN schéma de l'API : "
+                  "python3 scripts/migrate_payload.py ancien.json --tz +01:00 -o nouveau.json "
+                  "convertit automatiquement ce qui a un équivalent et liste le reste.")
         print("\n❌ VERDICT : à corriger avant tout appel réel.")
         sys.exit(1)
 

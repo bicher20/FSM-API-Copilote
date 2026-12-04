@@ -7,7 +7,9 @@ parcourir le repo au hasard.
 
 ## Toujours lire en premier
 - SKILL.md — procédure complète (cadrage besoin -> construction -> auto-correction),
-  résumé du schéma, FAQ. Point d'entrée unique.
+  faits clés de l'API v1, résumé du schéma. Point d'entrée unique. **Version 2.0 :
+  schéma de l'API v1 (doc du 03/12/2026), incompatible avec l'ancien schéma (sla,
+  requirements, custom_duration...) — l'API rejette désormais les champs inconnus.**
 - ONBOARDING.md — si l'utilisateur découvre ce skill pour la première fois : suivre
   ce fichier directement (installation -> clé API -> premier test -> premier vrai
   appel) plutôt que de réexpliquer chaque étape depuis zéro.
@@ -23,10 +25,12 @@ parcourir le repo au hasard.
   reformulation avant de passer à la section suivante, possibilité pour le client de
   corriger toute réponse suggérée (via interview_state.py edit), relance ciblée sur les
   critères manquants, réouverture d'une section déjà couverte, seuil avant PRD.
-- reference/entities.md — nom exact, type, valeur par défaut de CHAQUE champ du
-  schéma **self-service réel** (dérivé du schéma OpenAPI authentique de
-  scheduler-json-api.readme.io, pas de la doc PDF de l'offre complète). Source de
-  vérité primaire — ne jamais répondre de mémoire si ce fichier existe.
+- reference/entities.md — nom exact, type, valeur par défaut de CHAQUE champ de l'API v1
+  self-service (transcrit des pages publiques de scheduler-json-api.readme.io, relevées le
+  03/12/2026, pas de la doc PDF de l'offre complète), + table de correspondance ancien
+  schéma -> v1. Source de vérité primaire — ne jamais répondre de mémoire.
+- reference/legacy-entities-2026-10-27.md — ANCIEN schéma (skill <= 1.37), archivé ; ne sert
+  qu'à comprendre un vieux payload.
 - reference/offre-complete-nomadia.md — pour un besoin sans équivalent self-service
   (multi-ressources, stock, ordre entre jobs, horizon borné, récurrence, priorité de
   rdv dédiée) : exemple tiré de l'offre complète + comment orienter vers un contact
@@ -34,14 +38,14 @@ parcourir le repo au hasard.
   jamais un "équipe Nomadia" anonyme — sans jamais bloquer le client ni essayer de
   simuler en self-service.
 - reference/kpis-metier.md — traduction des paramètres/résultats techniques en
-  arguments business (taux d'allocation, trajet, SLA, ROI).
+  arguments business (taux d'allocation, trajet, respect des fenêtres, ROI).
 - reference/cerveau-matching.md — comment exploiter les outils de lecture de code de
   l'agent (grep/lecture de fichiers) pour rapprocher systématiquement le modèle de
   données du client du modèle Nomadia (`scripts/match_data_model.py`), et règle
   stricte anti-promesse : jamais de gain chiffré/ROI affiché sans payload réel exécuté
   pour ce client (via `scripts/compare_scenarios.py` avec clé API).
-- reference/replanification-temps-reel.md — patterns pour replanification continue,
-  suivi temps réel, figer une affectation déjà engagée.
+- reference/replanification-temps-reel.md — ce qui se fait en self-service (figer une
+  affectation, replanifier depuis « maintenant ») et ce qui relève de l'offre complète.
 
 ## Diagnostic
 - troubleshooting.md — diagnostic par symptôme (erreur HTTP, job non planifié,
@@ -50,6 +54,12 @@ parcourir le repo au hasard.
 ## Exécutable (lancer via le shell, ne jamais deviner leur sortie)
 - scripts/doctor.py payload.json [--response reponse.json] — **point d'entrée par
   défaut**. Valide (bloquant) puis recommande (jamais bloquant) en une seule commande.
+- scripts/csv_to_payload.py jobs.csv resources.csv -o payload.json — convertit deux CSV
+  (interventions, techniciens ; `--template DIR` écrit des modèles) en payload API v1.
+- scripts/run.py payload.json [--yes] — premier appel réel en une commande : valide, estime
+  le coût max, puis (avec --yes uniquement) appelle l'API, sauve la réponse et l'analyse.
+- scripts/migrate_payload.py ancien.json [--tz +01:00] -o nouveau.json — convertit un
+  payload de l'ancien schéma vers l'API v1 et liste ce qui n'a pas d'équivalent.
 - scripts/validate_payload.py payload.json — validation locale seule. À utiliser à la
   place de doctor.py seulement si besoin d'automatiser juste la validation (ex: CI).
 - scripts/recommend_improvements.py payload.json [--response reponse.json] —
@@ -67,8 +77,9 @@ parcourir le repo au hasard.
   noms de champs/tables extraits du code client (fournie par l'agent, pas lue par le
   script) du vocabulaire métier Nomadia (synonymes FR/EN), avec un niveau de confiance
   par champ — voir reference/cerveau-matching.md §1.
-- scripts/test_validate_payload.py — tests de régression du validateur. Lancer avant
-  tout commit qui touche validate_payload.py.
+- scripts/test_validate_payload.py — tests de régression du validateur, des
+  recommandations et de la migration ; test_tools.py couvre csv_to_payload, run (dry run), install. Lancer avant tout commit qui touche
+  validate_payload.py, recommend_improvements.py ou migrate_payload.py.
 - scripts/test_interview_state.py — tests de régression du moteur d'entretien (en
   process, sur un sections.json de test). Lancer avant tout commit qui touche
   interview_state.py ou reference/sections.json — couvre notamment la migration de
@@ -95,7 +106,7 @@ parcourir le repo au hasard.
   pour arrêter l'entretien : on mène toujours la découverte comme si on visait l'offre
   complète, et le self-service se présente au client positivement ("on gère ça, il faut
   nous contacter"), pas comme une limite. Le contact donné est toujours nommé —
-  Marouane Bicher, expert Nomadia, marouane.bicher@nomadia.com — jamais une "équipe
+  Marouane Bicher, expert Nomadia, marouane.bicher@nomadia.com, +33 7 80 90 16 25 — jamais une "équipe
   Nomadia" anonyme ; `handoff` génère un message prêt à adapter pour cette mise en
   relation (jamais envoyé automatiquement). Voir SKILL.md §0ter et
   reference/regles-entretien.md.
@@ -113,12 +124,11 @@ reference/regles-entretien.md §0ter.
 ## Point de départ pour écrire du code
 - snippets/client.js / client.py — client HTTP minimal + retry/backoff, à adapter
   plutôt qu'à réécrire from scratch.
-- examples/*.json — 7 payloads self-service déjà vérifiés par le validateur (minimal,
-  compétence requise, disponibilité limitée à des créneaux, ressource déjà engagée,
-  pause obligatoire, indisponibilité ressource, rendez-vous client) + 3 exemples
-  marqués "offre complète uniquement" (03, 04, 10 — stock de pièces, ordre entre jobs,
-  job multi-ressources) qui n'ont pas d'équivalent self-service et ne doivent jamais
-  être envoyés tels quels à l'API self-service. Partir d'un de ces fichiers plutôt que
+- examples/*.json — payloads API v1 déjà vérifiés par le validateur (minimal, compétence
+  requise, priorité et retard, ressource déjà engagée, pause obligatoire, indisponibilité,
+  rendez-vous client, scénario complexe, objectif d'optimisation, charge 100 jobs) ;
+  examples/offre-complete/ : 3 formes de l'offre complète (stock de pièces, ordre entre
+  jobs, job multi-ressources) qui n'ont pas d'équivalent self-service et que l'API rejette. Partir d'un de ces fichiers plutôt que
   d'une page blanche — voir examples/README.md pour la liste complète.
 
 ## Métadonnées
@@ -128,3 +138,4 @@ reference/regles-entretien.md §0ter.
 Ce skill couvre UNIQUEMENT le Scheduler API de Nomadia (scheduler-api.nomadia-app.com)
 — décision volontaire, pas de couche multi-fournisseur. Il est agent-agnostique : rien
 ci-dessus ne suppose un agent IA précis, seulement un accès fichiers + shell.
+- assets/*.svg — schémas (banner, workflow en 5 étapes, modèle de données v1) utilisés par README.md et SKILL.md.

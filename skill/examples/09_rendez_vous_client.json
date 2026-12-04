@@ -1,49 +1,61 @@
 {
-  "_comment": "Démontre appointment_sla : dans le schéma self-service réel, il n'existe PAS de champ appointment_sla_id/appointment_priority séparé — le mécanisme est un DEUXIÈME objet SLA complet, imbriqué directement sur le job sous la clé 'appointment_sla' (en plus de 'sla'), avec ses propres pénalités (voir reference/entities.md et reference/offre-complete-nomadia.md §6 pour le vrai champ appointment_priority, réservé à l'offre complète). JOB-RDV-CLIENT a une fenêtre serrée et une pénalité forte en cas de dépassement ; JOB-NORMAL n'a qu'une fenêtre large classique.",
   "locations": [
-    { "id": "DEPOT", "latitude": 48.8566, "longitude": 2.3522 },
-    { "id": "LOC-1", "latitude": 48.8738, "longitude": 2.2950 },
-    { "id": "LOC-2", "latitude": 48.8462, "longitude": 2.3372 }
-  ],
-  "job_types": [
-    { "id": "DEFAULT", "custom_duration": "PT30M" }
-  ],
-  "jobs": [
     {
-      "id": "JOB-RDV-CLIENT",
-      "job_type_id": "DEFAULT",
-      "location_id": "LOC-1",
-      "sla": {
-        "earliest_start_date_time": "2026-11-02T08:00:00",
-        "latest_start_date_time": "2026-11-02T18:00:00"
-      },
-      "appointment_sla": {
-        "earliest_start_date_time": "2026-11-02T10:00:00",
-        "latest_start_date_time": "2026-11-02T10:30:00",
-        "penalty_per_hour": 50,
-        "base_jeopardy_penalty": 1000
-      }
+      "id": "DEPOT",
+      "latitude": 48.8566,
+      "longitude": 2.3522
     },
     {
-      "id": "JOB-NORMAL",
-      "job_type_id": "DEFAULT",
-      "location_id": "LOC-2",
-      "sla": {
-        "earliest_start_date_time": "2026-11-02T08:00:00",
-        "latest_start_date_time": "2026-11-02T18:00:00"
-      }
+      "id": "LOC-1",
+      "latitude": 48.8738,
+      "longitude": 2.295
+    },
+    {
+      "id": "LOC-2",
+      "latitude": 48.8462,
+      "longitude": 2.3372
     }
   ],
   "resource_types": [
-    { "id": "TECH", "start_location_id": "DEPOT", "end_location_id": "DEPOT" }
+    {
+      "id": "TECH",
+      "start_location_id": "DEPOT",
+      "end_location_id": "DEPOT"
+    }
   ],
   "resources": [
     {
       "id": "RES-1",
-      "resource_type_id": "TECH",
+      "cost_level": "TECH",
       "shifts": [
-        { "start_date_time": "2026-11-02T08:00:00", "end_date_time": "2026-11-02T18:00:00" }
+        {
+          "start": "2026-11-02T08:00:00+01:00",
+          "end": "2026-11-02T18:00:00+01:00"
+        }
       ]
+    }
+  ],
+  "jobs": [
+    {
+      "id": "JOB-RDV-CLIENT",
+      "location_id": "LOC-1",
+      "duration": "PT30M",
+      "time_window": {
+        "earliest_start": "2026-11-02T10:00:00+01:00",
+        "latest_start": "2026-11-02T10:30:00+01:00",
+        "start_preference": "earliest",
+        "late_start": "forbidden"
+      },
+      "priority": "high"
+    },
+    {
+      "id": "JOB-NORMAL",
+      "location_id": "LOC-2",
+      "duration": "PT30M",
+      "time_window": {
+        "earliest_start": "2026-11-02T08:00:00+01:00",
+        "latest_start": "2026-11-02T18:00:00+01:00"
+      }
     }
   ]
 }

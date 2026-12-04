@@ -40,7 +40,7 @@ l'autre (comment tu le dis).
 
 ## 1. Une question à la fois, dans les mots du client, sur un ton naturel
 
-Jamais de jargon technique à ce stade ("job", "resource", "payload", `requirements`) —
+Jamais de jargon technique à ce stade ("job", "resource", "payload", `required_skills`) —
 ces mots arrivent plus tard, quand on construit. Pendant l'entretien, on parle
 "intervention", "technicien", "rendez-vous", "secteur". Une seule question posée à la
 fois (`sections.json[].opening_question` pour ouvrir une section), jamais une liste de
@@ -265,8 +265,8 @@ explicitement d'en obtenir un) l'est. Une fois généré :
   données, stack, clé API déjà présente) ;
 - construis le payload/code d'intégration à partir du PRD plutôt que de redemander au
   client ce qu'il vient de dire — chaque section du PRD correspond à une partie du
-  payload (entités → `jobs`/`resources`/`locations`, contraintes → `requirements`/
-  `sla`/`fixed_resource_id`, objectifs → `recommend_improvements.py` à lancer ensuite,
+  payload (entités → `jobs`/`resources`/`locations`, contraintes → `required_skills`/
+  `time_window`/`fixed_resource_id`, objectifs → `recommend_improvements.py` à lancer ensuite,
   niveau d'offre → ouvrir `reference/offre-complete-nomadia.md` si tranché "offre
   complète") ;
 - si le code généré doit s'intégrer dans le projet du client (pas juste un payload

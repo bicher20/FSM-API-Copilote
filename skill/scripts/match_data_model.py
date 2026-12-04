@@ -43,7 +43,7 @@ import sys
 import unicodedata
 from difflib import SequenceMatcher
 
-# Vocabulaire métier connu par entité Nomadia (self-service réel, voir entities.md).
+# Vocabulaire métier connu par entité Nomadia (API v1 self-service, voir reference/entities.md).
 # Clé = "<Entité>.<champ Nomadia>" (ou juste "<Entité>" pour le nom de la table elle-même).
 # Valeur = synonymes/mots-clés FR+EN couramment vus dans un schéma de données client.
 VOCABULARY = {
@@ -54,21 +54,21 @@ VOCABULARY = {
         "dossiers", "chantier", "chantiers", "appel", "appels", "demande",
         "demandes", "ordre_travail", "bon_travail", "work_order",
     ],
-    "Job.sla (fenêtre de rendez-vous)": [
+    "Job.time_window (fenêtre de rendez-vous)": [
         "fenetre", "creneau", "plage_horaire", "date_debut", "date_fin",
         "heure_debut", "heure_fin", "start_date", "end_date", "window",
         "time_slot", "date_rdv_debut", "date_rdv_fin",
     ],
-    "Job.requirements (compétences requises)": [
+    "Job.required_skills (compétences requises)": [
         "competence", "competences", "habilitation", "habilitations",
         "certification", "qualification", "skill", "skills", "specialite",
         "competence_requise", "requirement",
     ],
-    "Job.value_per_hour (criticité/valeur)": [
+    "Job.priority (criticité/priorité)": [
         "priorite", "priority", "criticite", "valeur", "montant", "importance",
         "urgence", "poids",
     ],
-    "Job.custom_duration (durée)": [
+    "Job.duration (durée)": [
         "duree", "duree_estimee", "duree_prevue", "temps_estime", "duration",
         "temps_intervention",
     ],
@@ -83,7 +83,7 @@ VOCABULARY = {
         "camion", "camions", "equipe", "equipes", "ressource", "ressources",
         "resource", "staff", "worker", "driver", "person", "personnel",
     ],
-    "Resource.requirements (compétences de la ressource)": [
+    "Resource.skills (compétences de la ressource)": [
         "competence_technicien", "habilitation_technicien", "qualification",
         "certification_technicien", "skill_technicien",
     ],
@@ -101,10 +101,9 @@ VOCABULARY = {
         "localisation", "geoloc", "coordonnees", "latitude", "longitude",
         "location", "address",
     ],
-    "Location.locality (secteur/zone)": [
-        "secteur", "zone", "region", "quartier", "arrondissement", "district",
-        "territoire", "locality",
-    ],
+    # Pas de champ « secteur/zone » dans l'API v1 (Location.locality a été supprimé) : un champ client
+    # de ce type (secteur, zone...) n'a pas d'équivalent direct — il peut servir à répartir les jobs
+    # entre appels/ressources côté intégration, pas à alimenter un champ Nomadia.
 }
 
 

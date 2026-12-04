@@ -1,22 +1,12 @@
 """
-Tests automatisés pour validate_payload.py.
-Exécuter : python3 skill/scripts/test_validate_payload.py
-Doit afficher "TOUS LES TESTS PASSENT" et sortir avec le code 0 ; sinon affiche le
-détail du test qui échoue et sort avec le code 1.
+Tests automatisés pour validate_payload.py, recommend_improvements.py et migrate_payload.py
+(API v1). Exécuter : python3 skill/scripts/test_validate_payload.py
+Doit afficher "TOUS LES TESTS PASSENT" (exit 0) ; sinon détaille les échecs (exit 1).
 
-Pourquoi ce fichier : un skill qui modifie son propre validateur sans test risque de
-réintroduire silencieusement un faux positif/négatif (c'est déjà arrivé une fois avec
-l'heuristique lat/lng — voir CHANGELOG.md 1.2). Ce fichier fige le comportement attendu.
-
-Depuis la réécriture du 27/10/2026 sur le vrai schéma self-service (voir
-reference/entities.md), 3 des 10 exemples (03, 04, 10) ne sont PAS des payloads
-self-service valides : ils documentent des mécanismes de l'offre complète Nomadia qui
-n'existent pas en self-service (reference/offre-complete-nomadia.md), et sont
-volontairement incomplets (pas de locations/resources, etc.) puisqu'ils ne sont là que
-pour montrer la forme du payload côté offre complète. Le validateur les laisse passer
-en exit 0 avec des [WARN] (il ne les rejette jamais en [ERROR], puisque l'API
-elle-même ne les rejette pas — elle les ignore silencieusement), mais ils sont exclus
-de la boucle "tous les exemples doivent être des payloads self-service complets".
+Fige le comportement attendu : un validateur modifié sans test risque de réintroduire un
+faux positif/négatif (déjà arrivé une fois sur l'heuristique lat/lng — CHANGELOG 1.2).
+Les exemples de examples/offre-complete/ montrent des mécanismes hors API : ils DOIVENT être
+refusés par le validateur (l'API v1 rejette les champs inconnus).
 """
 import copy
 import json
@@ -25,149 +15,188 @@ import sys
 from pathlib import Path
 
 SKILL_DIR = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(SKILL_DIR / "scripts"))
+from migrate_payload import migrate  # noqa: E402
+from recommend_improvements import recommend_from_payload, recommend_from_response  # noqa: E402
+from validate_payload import validate  # noqa: E402
+
 VALIDATOR = SKILL_DIR / "scripts" / "validate_payload.py"
 EXAMPLES_DIR = SKILL_DIR / "examples"
-
-# Exemples qui documentent l'offre complète (pas d'équivalent self-service) —
-# volontairement incomplets, exclus de la boucle de validation complète ci-dessous.
-OFFRE_COMPLETE_ONLY_EXAMPLES = {
-    "03_stock_pieces.json",
-    "04_ordre_entre_jobs.json",
-    "10_job_multi_ressources.json",
-}
-
-
-def run_validator(payload: dict) -> tuple[int, str]:
-    proc = subprocess.run(
-        [sys.executable, str(VALIDATOR), "-"],
-        input=json.dumps(payload),
-        capture_output=True,
-        text=True,
-    )
-    return proc.returncode, proc.stdout + proc.stderr
-
-
-def load_minimal() -> dict:
-    with open(EXAMPLES_DIR / "01_minimal.json") as f:
-        return json.load(f)
-
 
 failures = []
 
 
-def check(name: str, condition: bool, detail: str = ""):
-    status = "OK" if condition else "FAIL"
-    print(f"[{status}] {name}")
+def check(name, condition, detail=""):
+    print(f"[{'OK' if condition else 'FAIL'}] {name}")
     if not condition:
         failures.append(f"{name}: {detail}")
 
 
-# --- Les exemples self-service doivent tous passer sans erreur bloquante ---
-for example_file in sorted(EXAMPLES_DIR.glob("*.json")):
-    if example_file.name in OFFRE_COMPLETE_ONLY_EXAMPLES:
-        continue
-    with open(example_file) as f:
-        payload = json.load(f)
-    code, output = run_validator(payload)
-    check(f"exemple {example_file.name} valide (exit 0)", code == 0, output)
+def load_minimal():
+    with open(EXAMPLES_DIR / "01_minimal.json", encoding="utf-8") as f:
+        return json.load(f)
 
-# --- Les exemples offre-complète-only doivent au moins rester du JSON valide et ne
-#     jamais planter le validateur (exit 0 ou 1 tous deux acceptables selon ce qu'ils
-#     contiennent, mais pas de crash) ---
-for name in OFFRE_COMPLETE_ONLY_EXAMPLES:
-    with open(EXAMPLES_DIR / name) as f:
-        payload = json.load(f)
-    code, output = run_validator(payload)
-    check(f"exemple {name} ne fait pas planter le validateur", code in (0, 1), output)
 
-# --- location_id orpheline doit être détectée ---
-payload = load_minimal()
-payload["jobs"][0]["location_id"] = "LOC-INEXISTANTE"
-code, output = run_validator(payload)
-check("location_id orpheline détectée (exit 1)", code == 1, output)
-check("message mentionne location_id", "location_id" in output, output)
+def errs(payload):
+    return validate(payload)[0]
 
-# --- job_type_id orpheline doit être détectée ---
-payload = load_minimal()
-payload["jobs"][0]["job_type_id"] = "TYPE-INEXISTANT"
-code, output = run_validator(payload)
-check("job_type_id orpheline détectée (exit 1)", code == 1, output)
 
-# --- durée ISO 8601 invalide doit être détectée ---
-payload = load_minimal()
-payload["jobs"][0]["custom_duration"] = "30min"
-code, output = run_validator(payload)
-check("durée ISO 8601 invalide détectée (exit 1)", code == 1, output)
+def warns(payload):
+    return validate(payload)[1]
 
-# --- shift start >= end doit être détecté ---
-payload = load_minimal()
-shift = payload["resources"][0]["shifts"][0]
-shift["start_date_time"], shift["end_date_time"] = shift["end_date_time"], shift["start_date_time"]
-code, output = run_validator(payload)
-check("shift start>=end détecté (exit 1)", code == 1, output)
 
-# --- coordonnées lat/lng légitimes (Paris) ne doivent PAS déclencher d'erreur ---
-# Régression du bug corrigé en 1.2 : l'ancienne heuristique "ordre lat/lng" donnait
-# un faux positif sur des coordonnées parisiennes correctes.
-payload = load_minimal()
-for loc in payload.get("locations", []):
-    loc["latitude"] = 48.8566
-    loc["longitude"] = 2.3522
-code, output = run_validator(payload)
-check(
-    "coordonnées Paris légitimes n'émettent pas d'erreur (exit 0)",
-    code == 0,
-    output,
-)
+def has(msgs, needle):
+    return any(needle in m for m in msgs)
 
-# --- lat hors plage doit être détectée ---
-payload = load_minimal()
-payload["locations"][0]["latitude"] = 95.0
-code, output = run_validator(payload)
-check("latitude hors plage détectée (exit 1)", code == 1, output)
 
-# --- lng hors plage doit être détectée ---
-payload = load_minimal()
-payload["locations"][0]["longitude"] = 200.0
-code, output = run_validator(payload)
-check("longitude hors plage détectée (exit 1)", code == 1, output)
+# --- tous les exemples du dossier examples/ sont valides ; ceux d'offre-complete/ sont refusés ---
+for p in sorted(EXAMPLES_DIR.glob("*.json")):
+    with open(p, encoding="utf-8") as f:
+        e, _ = validate(json.load(f))
+    check(f"exemple {p.name} valide", not e, "; ".join(e[:3]))
+for p in sorted((EXAMPLES_DIR / "offre-complete").glob("*.json")):
+    with open(p, encoding="utf-8") as f:
+        e, _ = validate(json.load(f))
+    check(f"exemple offre-complete/{p.name} refusé (hors API v1)", bool(e))
 
-# --- requirements en objets (ancien format offre complète) doit être détecté comme
-#     erreur plutôt que silencieusement accepté : le schéma self-service réel exige
-#     une liste de chaînes simples ---
-payload = load_minimal()
-payload["jobs"][0]["requirements"] = [{"id": "HABILITATION_ELEC"}]
-code, output = run_validator(payload)
-check("requirements sous forme d'objets détecté (exit 1)", code == 1, output)
+# --- CLI : exit codes ---
+proc = subprocess.run([sys.executable, str(VALIDATOR), "-"], input=json.dumps(load_minimal()), capture_output=True, text=True)
+check("CLI : payload valide -> exit 0", proc.returncode == 0, proc.stdout)
+bad = load_minimal()
+bad["jobs"][0]["location_id"] = "NOPE"
+proc = subprocess.run([sys.executable, str(VALIDATOR), "-"], input=json.dumps(bad), capture_output=True, text=True)
+check("CLI : payload invalide -> exit 1", proc.returncode == 1, proc.stdout)
 
-# --- requirements sous forme de chaînes simples ne doit PAS déclencher d'erreur ---
-payload = load_minimal()
-payload["jobs"][0]["requirements"] = ["HABILITATION_ELEC"]
-code, output = run_validator(payload)
-check("requirements sous forme de chaînes accepté (exit 0)", code == 0, output)
+# --- références orphelines ---
+p = load_minimal(); p["jobs"][0]["location_id"] = "LOC-INEXISTANTE"
+check("location_id orpheline détectée", has(errs(p), "location_id"))
+p = load_minimal(); p["jobs"][0]["priority"] = "TYPE-INEXISTANT"
+check("priority inconnue détectée", has(errs(p), "priority"))
+p = load_minimal(); p["jobs"][0]["priority"] = "critical"
+check("priority prédéfinie acceptée", not errs(p))
+p = load_minimal(); p["resources"][0]["cost_level"] = "INCONNU"
+check("cost_level inconnu détecté", has(errs(p), "cost_level"))
+p = load_minimal(); p["jobs"][0]["fixed_resource_id"] = "RES-FANTOME"
+check("fixed_resource_id orphelin détecté", has(errs(p), "fixed_resource_id"))
 
-# --- fixed_resource_id orphelin doit être détecté ---
-payload = load_minimal()
-payload["jobs"][0]["fixed_resource_id"] = "RES-FANTOME"
-code, output = run_validator(payload)
-check("fixed_resource_id orphelin détecté (exit 1)", code == 1, output)
+# --- champs inconnus = rejetés par l'API v1 ---
+p = load_minimal(); p["jobs"][0]["foo"] = 1
+check("champ inconnu sur un job détecté", has(errs(p), "foo"))
+p = load_minimal(); p["_comment"] = "x"
+check("_comment à la racine détecté", has(errs(p), "_comment"))
+p = load_minimal(); p["jobs"][0]["sla"] = {"earliest_start_date_time": "x", "latest_start_date_time": "y"}
+check("ancien champ sla détecté avec indication de migration", has(errs(p), "time_window"))
+p = load_minimal(); p["jobs"][0]["custom_duration"] = "PT1H"
+check("ancien champ custom_duration détecté", has(errs(p), "duration"))
+p = load_minimal(); p["job_resources"] = [{"job_id": "JOB-1"}]
+check("champ offre complète rejeté (erreur, plus un WARN)", has(errs(p), "job_resources"))
 
-# --- unavailability imbriquée (resource.unavailabilities[]) avec start>=end détectée ---
-payload = load_minimal()
-payload["resources"][0]["unavailabilities"] = [
-    {"id": "INDISPO-1", "start_date_time": "2026-11-02T15:00:00", "end_date_time": "2026-11-02T14:00:00"}
-]
-code, output = run_validator(payload)
-check("unavailability imbriquée start>=end détectée (exit 1)", code == 1, output)
+# --- obligatoires ---
+p = load_minimal(); del p["jobs"][0]["duration"]
+check("duration obligatoire", has(errs(p), "duration"))
+p = load_minimal(); del p["jobs"][0]["time_window"]
+check("time_window obligatoire", has(errs(p), "time_window"))
+p = load_minimal(); del p["locations"]
+check("locations obligatoire", has(errs(p), "locations"))
 
-# --- un payload avec un champ de l'offre complète au niveau racine (job_resources)
-#     doit déclencher un WARN fort, mais rester exit 0 puisque l'API elle-même ne le
-#     rejette pas (elle l'ignore silencieusement) ---
-payload = load_minimal()
-payload["job_resources"] = [{"job_id": "JOB-1", "resource_index": 1}]
-code, output = run_validator(payload)
-check("job_resources (offre complète) déclenche un WARN, pas une erreur (exit 0)", code == 0, output)
-check("le WARN mentionne job_resources", "job_resources" in output and "WARN" in output, output)
+# --- formats ---
+p = load_minimal(); p["jobs"][0]["duration"] = "30min"
+check("durée invalide détectée", has(errs(p), "ISO 8601"))
+p = load_minimal(); p["jobs"][0]["time_window"]["earliest_start"] = "demain"
+check("date invalide détectée", has(errs(p), "earliest_start"))
+p = load_minimal(); tw = p["jobs"][0]["time_window"]; tw["earliest_start"], tw["latest_start"] = tw["latest_start"], tw["earliest_start"]
+check("earliest_start > latest_start détecté", has(errs(p), "earliest_start > latest_start"))
+p = load_minimal(); sh = p["resources"][0]["shifts"][0]; sh["start"], sh["end"] = sh["end"], sh["start"]
+check("shift start>=end détecté", has(errs(p), "start >= end"))
+p = load_minimal(); p["jobs"][0]["time_window"]["earliest_start"] = "2026-11-02T08:00:00"
+check("date sans offset -> WARN", has(warns(p), "décalage horaire"))
+p = load_minimal(); p["optimization_goal"] = "go_fast"
+check("optimization_goal invalide détecté", has(errs(p), "optimization_goal"))
+p = load_minimal(); p["jobs"][0]["time_window"]["late_start"] = "maybe"
+check("late_start invalide détecté", has(errs(p), "late_start"))
+
+# --- coordonnées ---
+p = load_minimal()
+for loc in p["locations"]:
+    loc["latitude"], loc["longitude"] = 48.8566, 2.3522
+check("coordonnées Paris légitimes sans erreur (régression 1.2)", not errs(p))
+p = load_minimal(); p["locations"][0]["latitude"] = 95.0
+check("latitude hors plage détectée", has(errs(p), "latitude"))
+p = load_minimal(); p["locations"][0]["longitude"] = 200.0
+check("longitude hors plage détectée", has(errs(p), "longitude"))
+
+# --- compétences : casse ---
+p = load_minimal(); p["jobs"][0]["required_skills"] = ["Electrical"]; p["resources"][0]["skills"] = ["electrical"]
+check("casse des compétences détectée (Electrical vs electrical)", has(errs(p), "casse"))
+p = load_minimal(); p["jobs"][0]["required_skills"] = ["electrical"]; p["resources"][0]["skills"] = ["electrical"]
+check("compétence identique acceptée", not errs(p))
+p = load_minimal(); p["jobs"][0]["required_skills"] = ["plomberie"]
+check("compétence que personne n'a -> WARN", has(warns(p), "aucune ressource"))
+p = load_minimal(); p["jobs"][0]["required_skills"] = "electrical"
+check("required_skills en chaîne -> erreur", has(errs(p), "liste de chaînes"))
+
+# --- limites ---
+p = load_minimal(); p["resources"] = p["resources"] * 51
+check("plus de 50 ressources détecté", has(errs(p), "too_many_resources"))
+
+# --- unavailability ---
+p = load_minimal()
+p["resources"][0]["unavailabilities"] = [{"start": "2026-11-02T15:00:00+01:00", "end": "2026-11-02T14:00:00+01:00"}]
+check("unavailability start>=end détectée", has(errs(p), "start >= end"))
+p = load_minimal()
+p["resources"][0]["unavailabilities"] = [{"id": "X", "start": "2026-11-02T14:00:00+01:00", "end": "2026-11-02T15:00:00+01:00"}]
+check("id sur unavailability = champ inconnu", has(errs(p), "\"id\""))
+
+# --- durée plus longue que tout shift ---
+p = load_minimal(); p["jobs"][0]["duration"] = "PT20H"
+check("durée > shift -> WARN", has(warns(p), "plus longue que tout shift"))
+p["jobs"][0]["split_allowed"] = True
+check("durée > shift mais split_allowed -> pas de WARN", not has(warns(p), "plus longue que tout shift"))
+
+# --- recommandations ---
+p = load_minimal(); p["jobs"][0]["duration"] = "PT20H"
+check("reco capacité HIGH si charge > 100%", any(r["priority"] == "HIGH" for r in recommend_from_payload(p)))
+recs = recommend_from_response(
+    {"summary": {"jobs_submitted": 10, "jobs_allocated": 6, "jobs_unallocated": 4, "resources_used": 2,
+                 "work_time": "PT6H", "travel_time": "PT3H", "distance_in_metres": 90000, "late_starts": 1},
+     "unallocated_job_reasons": [{"job_id": "J1", "unallocated_reason": "NoPossibleResources"}],
+     "usage": {"credit_balance": 50}}, None)
+check("reco réponse : taux d'allocation HIGH", any("60%" in r["finding"] and r["priority"] == "HIGH" for r in recs))
+check("reco réponse : raison d'échec expliquée", any("NoPossibleResources" in r["finding"] for r in recs))
+check("reco réponse : ratio trajet", any("ratio trajet" in r["finding"] for r in recs))
+check("reco réponse : solde bas", any("solde" in r["finding"] for r in recs))
+check("reco réponse : ancien format détecté", "ANCIEN" in recommend_from_response({"allocations": []}, None)[0]["finding"])
+
+# --- migration ---
+old = {
+    "_comment": "x",
+    "locations": [{"id": "D", "latitude": 48.85, "longitude": 2.35, "locality": "N"}, {"id": "L", "latitude": 48.86, "longitude": 2.30}],
+    "job_types": [{"id": "DEFAULT", "custom_duration": "PT30M"}, {"id": "URG", "custom_duration": "PT1H", "requirements": ["ELEC"]}],
+    "jobs": [
+        {"id": "A", "job_type_id": "DEFAULT", "location_id": "L",
+         "sla": {"earliest_start_date_time": "2026-11-02T08:00:00", "latest_start_date_time": "2026-11-02T18:00:00",
+                 "penalty_per_hour": 5, "base_jeopardy_penalty": 100}},
+        {"id": "B", "job_type_id": "URG", "location_id": "L", "value_per_hour": 90,
+         "sla": {"earliest_start_date_time": "2026-11-02T08:00:00", "latest_start_date_time": "2026-11-02T18:00:00"},
+         "fixed_date_time": "2026-11-02T10:00:00"},
+    ],
+    "resource_types": [{"id": "TECH", "start_location_id": "D", "end_location_id": "D", "requirements": ["ELEC"], "maximum_jobs_per_shift": 8}],
+    "resources": [{"id": "R", "resource_type_id": "TECH",
+                   "shifts": [{"start_date_time": "2026-11-02T08:00:00", "end_date_time": "2026-11-02T18:00:00"}]}],
+}
+new, report = migrate(copy.deepcopy(old))
+e, _ = validate(new)
+check("migration : le résultat passe le validateur", not e, "; ".join(e[:3]))
+check("migration : sla -> time_window + start_preference/late_start",
+      new["jobs"][0]["time_window"].get("start_preference") == "earliest" and new["jobs"][0]["time_window"].get("late_start") == "forbidden")
+check("migration : durée héritée du job type", new["jobs"][0]["duration"] == "PT30M" and new["jobs"][1]["duration"] == "PT1H")
+check("migration : job type custom devient priority", new["jobs"][1].get("priority") == "URG")
+check("migration : requirements -> required_skills / skills",
+      new["resource_types"][0].get("skills") == ["ELEC"] and any(t.get("required_skills") == ["ELEC"] for t in new["job_types"]))
+check("migration : renommage max_jobs_per_shift", new["resource_types"][0].get("max_jobs_per_shift") == 8)
+check("migration : fixed_date_time -> fixed_start", new["jobs"][1].get("fixed_start") == "2026-11-02T10:00:00")
+check("migration : pertes signalées (locality, value_per_hour, _comment)",
+      has(report, "locality") and has(report, "value_per_hour") and has(report, "_comment"))
 
 print()
 if failures:
@@ -175,6 +204,4 @@ if failures:
     for f in failures:
         print(f"  - {f}")
     sys.exit(1)
-else:
-    print("TOUS LES TESTS PASSENT")
-    sys.exit(0)
+print("TOUS LES TESTS PASSENT")

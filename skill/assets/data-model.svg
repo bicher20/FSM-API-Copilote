@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 430" role="img" aria-labelledby="t d">
+  <title id="t">Modèle de données de l'API v1</title>
+  <desc id="d">Un payload contient jobs, resources, locations, et optionnellement job_types, resource_types et optimization_goal. La réponse contient summary, routes, unallocated_job_reasons et usage.</desc>
+  <rect width="900" height="430" fill="#ffffff"/>
+  <defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#64748b"/></marker></defs>
+  <g font-family="Segoe UI, Helvetica, Arial, sans-serif">
+    <text x="450" y="28" font-size="18" font-weight="700" fill="#0f172a" text-anchor="middle">Ce que tu envoies · ce que tu reçois (API v1)</text>
+
+    <rect x="20" y="50" width="560" height="360" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+    <text x="40" y="76" font-size="14" font-weight="700" fill="#334155">POST /v1/schedule — requête</text>
+
+    <rect x="40" y="90" width="250" height="150" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+    <text x="55" y="114" font-size="15" font-weight="700" fill="#1e3a8a">jobs  (≤ 2 000)</text>
+    <text x="55" y="137" font-size="12" fill="#1e293b">id · location_id</text>
+    <text x="55" y="155" font-size="12" fill="#1e293b">duration · time_window ★</text>
+    <text x="55" y="173" font-size="12" fill="#1e293b">priority  (low … critical)</text>
+    <text x="55" y="191" font-size="12" fill="#1e293b">required_skills · split_allowed</text>
+    <text x="55" y="209" font-size="12" fill="#1e293b">fixed_resource_id · fixed_start</text>
+    <text x="55" y="229" font-size="11" fill="#64748b">time_window : earliest/latest_start, late_start</text>
+
+    <rect x="310" y="90" width="250" height="150" rx="10" fill="#f0fdf4" stroke="#16a34a" stroke-width="2"/>
+    <text x="325" y="114" font-size="15" font-weight="700" fill="#14532d">resources  (≤ 50)</text>
+    <text x="325" y="137" font-size="12" fill="#1e293b">id · skills · cost_level</text>
+    <text x="325" y="155" font-size="12" fill="#1e293b">shifts[ start · end · breaks[] ]</text>
+    <text x="325" y="173" font-size="12" fill="#1e293b">unavailabilities[ start · end ]</text>
+    <text x="325" y="191" font-size="12" fill="#1e293b">start / end_location_id</text>
+    <text x="325" y="209" font-size="12" fill="#1e293b">max_overtime</text>
+
+    <rect x="40" y="258" width="170" height="64" rx="10" fill="#fefce8" stroke="#ca8a04" stroke-width="2"/>
+    <text x="55" y="282" font-size="15" font-weight="700" fill="#713f12">locations ★</text>
+    <text x="55" y="302" font-size="12" fill="#1e293b">id · latitude · longitude</text>
+
+    <rect x="225" y="258" width="160" height="64" rx="10" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 4"/>
+    <text x="238" y="282" font-size="14" font-weight="700" fill="#475569">job_types</text>
+    <text x="238" y="302" font-size="11" fill="#64748b">value_per_hour · skills</text>
+
+    <rect x="400" y="258" width="160" height="64" rx="10" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 4"/>
+    <text x="413" y="282" font-size="14" font-weight="700" fill="#475569">resource_types</text>
+    <text x="413" y="302" font-size="11" fill="#64748b">coûts · limites · shift_penalty</text>
+
+    <rect x="40" y="336" width="520" height="56" rx="10" fill="#fff7ed" stroke="#ea580c" stroke-width="2"/>
+    <text x="55" y="359" font-size="14" font-weight="700" fill="#7c2d12">optimization_goal</text>
+    <text x="55" y="378" font-size="12" fill="#1e293b">minimize_travel (défaut) · minimize_resources · maximize_on_time_starts · balance_workload</text>
+
+    <path d="M580 230H640" stroke="#64748b" stroke-width="2.5" fill="none" marker-end="url(#a)"/>
+
+    <rect x="650" y="50" width="230" height="360" rx="14" fill="#faf5ff" stroke="#9333ea" stroke-width="2"/>
+    <text x="668" y="76" font-size="14" font-weight="700" fill="#581c87">réponse</text>
+    <text x="668" y="108" font-size="14" font-weight="700" fill="#1e293b">summary</text>
+    <text x="668" y="126" font-size="11.5" fill="#334155">jobs_allocated / submitted</text>
+    <text x="668" y="142" font-size="11.5" fill="#334155">work_time · travel_time</text>
+    <text x="668" y="158" font-size="11.5" fill="#334155">on_time_starts · late_starts</text>
+    <text x="668" y="190" font-size="14" font-weight="700" fill="#1e293b">routes[ ].steps[ ]</text>
+    <text x="668" y="208" font-size="11.5" fill="#334155">travel · visit · break</text>
+    <text x="668" y="240" font-size="14" font-weight="700" fill="#1e293b">unallocated_job_reasons</text>
+    <text x="668" y="258" font-size="11.5" fill="#334155">job_id + code de la cause</text>
+    <text x="668" y="290" font-size="14" font-weight="700" fill="#1e293b">usage</text>
+    <text x="668" y="308" font-size="11.5" fill="#334155">credits_consumed · balance</text>
+    <text x="668" y="338" font-size="11" fill="#64748b">★ obligatoire · pointillés : optionnel</text>
+    <text x="668" y="358" font-size="11" fill="#64748b">champ inconnu = erreur 400</text>
+    <text x="668" y="378" font-size="11" fill="#64748b">dates ISO 8601 avec offset</text>
+  </g>
+</svg>

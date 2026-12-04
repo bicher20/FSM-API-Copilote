@@ -1,249 +1,161 @@
 #!/usr/bin/env python3
 """
-Générateur de payload de charge — exécutable en CLI, sans dépendance.
+Générateur de payload de charge (API v1) — CLI, sans dépendance.
 
-Génère un payload Scheduler API self-service réaliste à grande échelle (N jobs, M
-ressources), pour challenger l'API sur le volume plutôt que sur un seul mécanisme à la
-fois. Combine, à l'échelle, les mécanismes self-service confirmés dans
-reference/entities.md : requirements (compétence sur une partie des jobs/ressources),
-locality (jobs répartis en secteurs géographiques), SLA avec value_per_hour explicite
-(voir troubleshooting.md §3bis — sans ça, le SLA n'est pas fiable), appointment_sla sur
-une partie des jobs, fixed_resource_id sur quelques jobs, pauses, shift_penalty,
-maximum_jobs_per_shift.
+Génère un payload Scheduler API réaliste à grande échelle (N jobs, M ressources) pour
+challenger l'API sur le volume. Combine, à l'échelle : required_skills/skills (compétence sur
+une partie des jobs/ressources), priority (urgences), fenêtres serrées (time_window),
+fixed_resource_id sur quelques jobs, pauses, shift_penalty, max_jobs_per_shift.
 
-⚠️ COÛT : d'après SKILL.md, un appel schedule coûte 5 + (nb_ressources du payload ×
-nb_jobs planifiés) crédits. Ce script affiche une estimation AVANT de rien envoyer —
-ce script ne fait aucun appel réel, il écrit juste un fichier JSON local. Toujours
-lancer scripts/doctor.py sur le résultat (gratuit) avant d'envisager un appel réel, et
-ne jamais lancer l'appel sans avoir accepté explicitement le coût estimé.
+⚠️ COÛT : un appel schedule coûte 5 + (ressources × jobs planifiés) crédits. Ce script ne
+fait AUCUN appel réel : il écrit un fichier JSON local et affiche le coût maximum estimé.
+Toujours lancer scripts/doctor.py sur le résultat (gratuit) avant d'envisager un appel réel,
+et ne jamais lancer l'appel sans avoir accepté explicitement le coût.
+
+Limites de l'API v1 : 2 000 jobs et 50 ressources par requête, corps ≤ 1 Mo.
 
 Usage :
     python3 scripts/generate_load_test.py --jobs 100 --resources 10 -o payload.json
-    python3 scripts/generate_load_test.py --jobs 50 --resources 5 \
-        --elec-resource-ratio 0.6 --elec-job-ratio 0.5 --appointment-ratio 0.2 \
-        --fixed-ratio 0 --date 2026-12-01 -o payload.json
+    python3 scripts/generate_load_test.py --jobs 50 --resources 5 --skill-resource-ratio 0.6 \
+        --skill-job-ratio 0.5 --urgent-ratio 0.2 --fixed-ratio 0 --date 2026-12-07 \
+        --goal maximize_on_time_starts -o payload.json
 
 Options :
-    --jobs N                  nombre d'interventions à générer (défaut 100)
-    --resources M              nombre de ressources à générer (défaut 10)
-    --seed S                   graine aléatoire, pour un résultat reproductible (défaut 42)
-    --elec-resource-ratio R    proportion de ressources habilitées électricité, 0-1 (défaut 0.3)
-    --elec-job-ratio R         proportion de jobs exigeant l'habilitation électrique, 0-1 (défaut 0.2)
-    --appointment-ratio R      proportion de jobs avec un rendez-vous serré (appointment_sla), 0-1 (défaut 0.1)
-    --fixed-ratio R            proportion de jobs engagés d'office (fixed_resource_id), 0-1 (défaut 0.04)
-    --date AAAA-MM-JJ          date du planning (défaut 2026-11-02)
-    -o FICHIER                 fichier de sortie (défaut stdout)
+    --jobs N                 interventions à générer (défaut 100, max 2000)
+    --resources M            ressources à générer (défaut 10, max 50)
+    --seed S                 graine aléatoire (défaut 42)
+    --skill-resource-ratio R proportion de ressources habilitées « electrical », 0-1 (défaut 0.3)
+    --skill-job-ratio R      proportion de jobs exigeant « electrical », 0-1 (défaut 0.2)
+    --urgent-ratio R         proportion de jobs `high` avec fenêtre serrée de 30 min (défaut 0.1)
+    --fixed-ratio R          proportion de jobs engagés d'office (fixed_resource_id) (défaut 0.04)
+    --goal G                 optimization_goal (défaut : non défini = minimize_travel)
+    --date AAAA-MM-JJ        date du planning (défaut 2026-12-07)
+    --tz +01:00              décalage horaire des dates (défaut +01:00)
+    -o FICHIER               fichier de sortie (défaut stdout)
 
-Les ratios n'ont rien de figé : adapte-les au vrai besoin du client plutôt que de
-garder les défauts si tu connais ses effectifs réels (ex. "certains" techniciens
-habilités électricité n'est pas forcément 30%).
+Aucune clé `_comment` n'est écrite : l'API v1 rejette les champs inconnus.
 """
 import argparse
 import json
 import random
 import sys
 
-
-LOCALITIES = ["NORD", "SUD", "EST", "OUEST", "CENTRE"]
-# Centres approximatifs (lat, lng) pour répartir les locations par secteur autour de
-# Paris, avec un peu de bruit pour que ça ressemble à un vrai secteur géographique.
-LOCALITY_CENTERS = {
-    "NORD": (48.90, 2.35),
-    "SUD": (48.81, 2.35),
-    "EST": (48.856, 2.42),
-    "OUEST": (48.856, 2.28),
-    "CENTRE": (48.8566, 2.3522),
+SECTORS = {
+    "NORD": (48.90, 2.35), "SUD": (48.81, 2.35), "EST": (48.856, 2.42),
+    "OUEST": (48.856, 2.28), "CENTRE": (48.8566, 2.3522),
 }
 DEPOT = {"id": "DEPOT", "latitude": 48.8566, "longitude": 2.3522}
+GOALS = ("minimize_travel", "minimize_resources", "maximize_on_time_starts", "balance_workload")
 
 
-def build_payload(
-    n_jobs: int,
-    n_resources: int,
-    seed: int,
-    elec_resource_ratio: float = 0.3,
-    elec_job_ratio: float = 0.2,
-    appointment_ratio: float = 0.1,
-    fixed_ratio: float = 0.04,
-    date: str = "2026-11-02",
-) -> dict:
+def build_payload(n_jobs, n_resources, seed, skill_resource_ratio=0.3, skill_job_ratio=0.2,
+                  urgent_ratio=0.1, fixed_ratio=0.04, date="2026-12-07", tz="+01:00", goal=None):
     rng = random.Random(seed)
+    names = list(SECTORS)
 
     locations = [DEPOT]
     for i in range(1, n_jobs + 1):
-        locality = LOCALITIES[i % len(LOCALITIES)]
-        base_lat, base_lng = LOCALITY_CENTERS[locality]
+        lat, lng = SECTORS[names[i % len(names)]]
         locations.append({
             "id": f"LOC-{i}",
-            "latitude": round(base_lat + rng.uniform(-0.02, 0.02), 4),
-            "longitude": round(base_lng + rng.uniform(-0.02, 0.02), 4),
-            "locality": locality,
+            "latitude": round(lat + rng.uniform(-0.02, 0.02), 4),
+            "longitude": round(lng + rng.uniform(-0.02, 0.02), 4),
         })
 
-    job_types = [
-        {"id": "DEFAULT", "custom_duration": "PT30M"},
-        {"id": "INSTALLATION", "custom_duration": "PT1H"},
-    ]
-
     resource_types = [
-        {
-            "id": "TECH_STD",
-            "start_location_id": "DEPOT",
-            "end_location_id": "DEPOT",
-            "cost_per_kilometre": 0.4,
-            "cost_per_hour": 15,
-            "shift_penalty": 50,
-            "maximum_jobs_per_shift": 15,
-        },
-        {
-            "id": "TECH_ELEC",
-            "start_location_id": "DEPOT",
-            "end_location_id": "DEPOT",
-            "cost_per_kilometre": 0.5,
-            "cost_per_hour": 20,
-            "shift_penalty": 50,
-            "maximum_jobs_per_shift": 15,
-        },
+        {"id": "TECH_STD", "start_location_id": "DEPOT", "end_location_id": "DEPOT",
+         "cost_per_kilometre": 0.4, "cost_per_hour": 15, "shift_penalty": 50, "max_jobs_per_shift": 15},
+        {"id": "TECH_ELEC", "start_location_id": "DEPOT", "end_location_id": "DEPOT",
+         "cost_per_kilometre": 0.5, "cost_per_hour": 20, "shift_penalty": 50, "max_jobs_per_shift": 15},
     ]
 
-    # Ratios paramétrables (voir --elec-resource-ratio etc.) plutôt que des
-    # pourcentages codés en dur — un vrai client n'a pas forcément 30%/20%.
-    n_elec_resources = max(1, round(n_resources * elec_resource_ratio))
-    elec_resource_indices = set(rng.sample(range(1, n_resources + 1), min(n_elec_resources, n_resources)))
-
+    n_skilled = min(max(1, round(n_resources * skill_resource_ratio)), n_resources)
+    skilled = set(rng.sample(range(1, n_resources + 1), n_skilled))
     resources = []
     for i in range(1, n_resources + 1):
-        is_elec = i in elec_resource_indices
-        shift = {
-            "start_date_time": f"{date}T08:00:00",
-            "end_date_time": f"{date}T18:00:00",
-            "breaks": [
-                {
-                    "earliest_start_date_time": f"{date}T12:00:00",
-                    "latest_start_date_time": f"{date}T13:30:00",
-                    "duration": "PT45M",
-                }
-            ],
-        }
-        resource = {
+        is_skilled = i in skilled
+        res = {
             "id": f"RES-{i}",
-            "resource_type_id": "TECH_ELEC" if is_elec else "TECH_STD",
-            "shifts": [shift],
+            "cost_level": "TECH_ELEC" if is_skilled else "TECH_STD",
+            "shifts": [{
+                "start": f"{date}T08:00:00{tz}",
+                "end": f"{date}T18:00:00{tz}",
+                "breaks": [{
+                    "earliest_start": f"{date}T12:00:00{tz}",
+                    "latest_start": f"{date}T13:30:00{tz}",
+                    "duration": "PT45M",
+                }],
+            }],
         }
-        if is_elec:
-            resource["requirements"] = ["HABILITATION_ELEC"]
-        resources.append(resource)
+        if is_skilled:
+            res["skills"] = ["electrical"]
+        resources.append(res)
 
-    # Jobs exigeant l'habilitation électrique, avec rendez-vous serré
-    # (appointment_sla), ou engagés d'office sur une ressource précise
-    # (fixed_resource_id) : tirés aléatoirement selon les ratios fournis, pour
-    # exercer plusieurs mécanismes self-service en même temps à l'échelle, sans
-    # imposer un motif figé (modulo) qui ne correspondrait pas au cas réel du client.
-    n_elec_jobs = max(0, round(n_jobs * elec_job_ratio))
-    n_appointment_jobs = max(0, round(n_jobs * appointment_ratio))
-    n_fixed_jobs = max(0, round(n_jobs * fixed_ratio)) if n_resources > 0 else 0
-    all_job_indices = list(range(1, n_jobs + 1))
-    elec_job_indices = set(rng.sample(all_job_indices, min(n_elec_jobs, n_jobs)))
-    appointment_job_indices = set(rng.sample(all_job_indices, min(n_appointment_jobs, n_jobs)))
-    fixed_job_indices = set(rng.sample(all_job_indices, min(n_fixed_jobs, n_jobs)))
+    idx = list(range(1, n_jobs + 1))
+    skill_jobs = set(rng.sample(idx, min(round(n_jobs * skill_job_ratio), n_jobs)))
+    urgent_jobs = set(rng.sample(idx, min(round(n_jobs * urgent_ratio), n_jobs)))
+    fixed_jobs = set(rng.sample(idx, min(round(n_jobs * fixed_ratio), n_jobs))) if n_resources else set()
 
     jobs = []
-    for i in range(1, n_jobs + 1):
-        requires_elec = i in elec_job_indices
-        has_appointment = i in appointment_job_indices
-        is_fixed = i in fixed_job_indices
-        job_type_id = "INSTALLATION" if requires_elec else "DEFAULT"
-
+    for i in idx:
         job = {
             "id": f"JOB-{i}",
-            "job_type_id": job_type_id,
             "location_id": f"LOC-{i}",
-            # Leçon apprise le 27/10/2026 (troubleshooting.md §3bis) : value_per_hour
-            # n'a pas de défaut fiable côté self-service — toujours le fixer
-            # explicitement, surtout sur un job avec une pénalité SLA/rendez-vous.
-            "value_per_hour": 200 if has_appointment else 50,
-            "sla": {
-                "earliest_start_date_time": f"{date}T08:00:00",
-                "latest_start_date_time": f"{date}T18:00:00",
-                "penalty_per_hour": 5,
-            },
+            "duration": "PT1H" if i in skill_jobs else "PT30M",
+            "time_window": {"earliest_start": f"{date}T08:00:00{tz}", "latest_start": f"{date}T17:00:00{tz}"},
         }
-        if requires_elec:
-            job["requirements"] = ["HABILITATION_ELEC"]
-        if has_appointment:
-            # Fenêtre de rendez-vous de 30 min, répartie entre 9h et 17h.
+        if i in skill_jobs:
+            job["required_skills"] = ["electrical"]
+        if i in urgent_jobs:
             hour = rng.randint(9, 16)
-            job["appointment_sla"] = {
-                "earliest_start_date_time": f"{date}T{hour:02d}:00:00",
-                "latest_start_date_time": f"{date}T{hour:02d}:30:00",
-                "penalty_per_hour": 50,
-                "base_jeopardy_penalty": 1000,
+            job["priority"] = "high"
+            job["time_window"] = {
+                "earliest_start": f"{date}T{hour:02d}:00:00{tz}",
+                "latest_start": f"{date}T{hour:02d}:30:00{tz}",
+                "late_start": "forbidden",
+                "start_preference": "earliest",
             }
-        if is_fixed:
+        if i in fixed_jobs:
             job["fixed_resource_id"] = f"RES-{rng.randint(1, n_resources)}"
         jobs.append(job)
 
-    return {
-        "_comment": (
-            f"Payload de charge généré par scripts/generate_load_test.py "
-            f"(jobs={n_jobs}, resources={n_resources}, seed={seed}, "
-            f"elec_resource_ratio={elec_resource_ratio}, elec_job_ratio={elec_job_ratio}, "
-            f"appointment_ratio={appointment_ratio}, fixed_ratio={fixed_ratio}, date={date}) "
-            f"pour challenger l'API self-service sur le volume. Combine locality, "
-            f"requirements, SLA+value_per_hour, appointment_sla, fixed_resource_id, "
-            f"breaks, shift_penalty et maximum_jobs_per_shift à l'échelle. ⚠️ Toujours "
-            f"lancer scripts/doctor.py sur ce fichier (gratuit) avant d'envisager un "
-            f"appel réel, et estimer le coût avec --jobs/--resources avant d'accepter."
-        ),
-        "locations": locations,
-        "job_types": job_types,
-        "resource_types": resource_types,
-        "jobs": jobs,
-        "resources": resources,
-    }
+    payload = {}
+    if goal:
+        payload["optimization_goal"] = goal
+    payload.update({"locations": locations, "resource_types": resource_types, "jobs": jobs, "resources": resources})
+    return payload
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--jobs", type=int, default=100, help="nombre de jobs à générer (défaut 100)")
-    parser.add_argument("--resources", type=int, default=10, help="nombre de ressources à générer (défaut 10)")
-    parser.add_argument("--seed", type=int, default=42, help="graine aléatoire (défaut 42)")
-    parser.add_argument("--elec-resource-ratio", type=float, default=0.3,
-                         help="proportion de ressources habilitées électricité, 0-1 (défaut 0.3)")
-    parser.add_argument("--elec-job-ratio", type=float, default=0.2,
-                         help="proportion de jobs exigeant l'habilitation électrique, 0-1 (défaut 0.2)")
-    parser.add_argument("--appointment-ratio", type=float, default=0.1,
-                         help="proportion de jobs avec un rendez-vous serré (appointment_sla), 0-1 (défaut 0.1)")
-    parser.add_argument("--fixed-ratio", type=float, default=0.04,
-                         help="proportion de jobs engagés d'office sur une ressource (fixed_resource_id), 0-1 (défaut 0.04)")
-    parser.add_argument("--date", default="2026-11-02", help="date du planning, format AAAA-MM-JJ (défaut 2026-11-02)")
-    parser.add_argument("-o", "--output", help="fichier de sortie (défaut stdout)")
-    args = parser.parse_args()
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--jobs", type=int, default=100)
+    p.add_argument("--resources", type=int, default=10)
+    p.add_argument("--seed", type=int, default=42)
+    p.add_argument("--skill-resource-ratio", type=float, default=0.3)
+    p.add_argument("--skill-job-ratio", type=float, default=0.2)
+    p.add_argument("--urgent-ratio", type=float, default=0.1)
+    p.add_argument("--fixed-ratio", type=float, default=0.04)
+    p.add_argument("--goal", choices=GOALS)
+    p.add_argument("--date", default="2026-12-07")
+    p.add_argument("--tz", default="+01:00")
+    p.add_argument("-o", "--output")
+    a = p.parse_args()
 
-    payload = build_payload(
-        args.jobs, args.resources, args.seed,
-        elec_resource_ratio=args.elec_resource_ratio,
-        elec_job_ratio=args.elec_job_ratio,
-        appointment_ratio=args.appointment_ratio,
-        fixed_ratio=args.fixed_ratio,
-        date=args.date,
-    )
+    if not (1 <= a.jobs <= 2000) or not (1 <= a.resources <= 50):
+        print("[ERROR] limites de l'API v1 : 1-2000 jobs, 1-50 ressources par requête", file=sys.stderr)
+        sys.exit(1)
+
+    payload = build_payload(a.jobs, a.resources, a.seed, a.skill_resource_ratio, a.skill_job_ratio,
+                            a.urgent_ratio, a.fixed_ratio, a.date, a.tz, a.goal)
     out = json.dumps(payload, indent=2, ensure_ascii=False)
-
-    if args.output:
-        with open(args.output, "w", encoding="utf-8") as f:
-            f.write(out)
-        max_cost = 5 + args.resources * args.jobs
-        print(f"Écrit : {args.output}", file=sys.stderr)
-        print(
-            f"Coût MAXIMUM si les {args.jobs} jobs sont tous alloués avec "
-            f"{args.resources} ressources dans le payload : 5 + ({args.resources} x "
-            f"{args.jobs}) = {max_cost} crédits. En pratique souvent moins (certains "
-            f"jobs peuvent rester non alloués, et la formule exacte de facturation "
-            f"n'est confirmée que par test réel) — ne jamais lancer l'appel réel sans "
-            f"avoir accepté ce pire cas.",
-            file=sys.stderr,
-        )
+    if a.output:
+        with open(a.output, "w", encoding="utf-8") as f:
+            f.write(out + "\n")
+        size_kb = len(out.encode("utf-8")) / 1024
+        print(f"Écrit : {a.output} ({size_kb:.0f} Ko, limite de l'API : 1 Mo)", file=sys.stderr)
+        print(f"Coût MAXIMUM si les {a.jobs} jobs sont alloués : 5 + ({a.resources} x {a.jobs}) = "
+              f"{5 + a.resources * a.jobs} crédits (pire cas : jobs planifiés x ressources de la requête). "
+              f"Ne jamais lancer l'appel réel sans avoir accepté ce pire cas.", file=sys.stderr)
     else:
         print(out)
 

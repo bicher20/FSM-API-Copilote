@@ -5,12 +5,12 @@
 Règle de conduite (donnée explicitement par le porteur du skill) :
 
 > Ne jamais bloquer le client sur une demande précise. Ne jamais essayer de
-> l'encoder quand même dans un payload self-service (ça passerait en HTTP 200 mais
-> serait silencieusement ignoré — voir `reference/entities.md`). Montrer, à partir de
+> l'encoder quand même dans un payload self-service (l'API v1 le rejette en HTTP 400,
+> champ inconnu — voir `reference/entities.md`). Montrer, à partir de
 > la documentation complète Nomadia, que la plateforme sait le faire, avec un exemple
 > de payload tiré de cette documentation. Puis dire clairement au client qu'il doit
 > être mis en contact avec Marouane Bicher, expert Nomadia sur ce périmètre
-> (marouane.bicher@nomadia.com) pour faire activer/configurer cette fonctionnalité,
+> (marouane.bicher@nomadia.com, +33 7 80 90 16 25) pour faire activer/configurer cette fonctionnalité,
 > plutôt que de chercher à la simuler soi-même avec la clé API self-service — jamais
 > un "équipe Nomadia" anonyme.
 
@@ -25,11 +25,11 @@ ci-dessous : *"Ce besoin correspond à une fonctionnalité de l'offre complète 
 (pas incluse dans l'accès self-service actuel). Voici comment ça se modélise dans leur
 plateforme complète : [exemple]. Pour l'activer, il te suffit de me mettre en contact
 avec l'équipe Nomadia — je suis Marouane Bicher, expert Nomadia sur ce périmètre
-(marouane.bicher@nomadia.com), ce n'est pas quelque chose qu'on peut simuler avec la
+(marouane.bicher@nomadia.com, +33 7 80 90 16 25), ce n'est pas quelque chose qu'on peut simuler avec la
 clé API self-service."*
 
 **Si le client veut passer par le compte pro / l'offre complète** : toujours donner ce
-contact nommément (`Marouane Bicher — marouane.bicher@nomadia.com`), jamais un
+contact nommément (`Marouane Bicher — marouane.bicher@nomadia.com`, +33 7 80 90 16 25), jamais un
 "contacter l'équipe Nomadia" générique et anonyme — c'est lui qui porte ce rôle
 d'expert sur ces sujets, pas un service générique sans visage.
 
@@ -112,7 +112,7 @@ prérequis et le job dépendant, avec un délai optionnel entre les deux.
 loin."
 
 **Self-service** : aucun équivalent — l'horizon se déduit implicitement des
-`availabilities`/`shifts` envoyés, rien ne le borne explicitement au niveau global.
+`shifts` envoyés, rien ne le borne explicitement au niveau global.
 
 **Offre complète** : entité `ScheduleDefinition` au niveau racine, qui fixe une
 fenêtre globale de calcul.
@@ -133,9 +133,10 @@ fenêtre globale de calcul.
 **Besoin typique** : "cette ressource n'est disponible que les lundis et mercredis,
 toutes les semaines" / "ce job ne peut être traité que le matin, en semaine."
 
-**Self-service** : aucun équivalent — `availabilities`/`unavailabilities` sont des
-fenêtres fixes, une par occurrence ; une récurrence doit être énumérée manuellement
-(une fenêtre par jour concerné, potentiellement beaucoup de lignes).
+**Self-service** : aucun équivalent — les `shifts` et `unavailabilities` des ressources sont des
+fenêtres fixes, une par occurrence ; une récurrence doit être énumérée (une fenêtre par jour
+concerné, potentiellement beaucoup de lignes). Les jobs n'ont plus de fenêtres de disponibilité
+multiples : un seul `time_window`.
 
 **Offre complète** : `JobAvailabilityPattern` (et son équivalent ressource) combiné
 à un `DayPattern` qui exprime la récurrence sans énumérer chaque date.
@@ -157,9 +158,10 @@ fenêtres fixes, une par occurrence ; une récurrence doit être énumérée man
 **Besoin typique** : "ce rendez-vous client est prioritaire sur tous les autres si
 le planning doit arbitrer."
 
-**Self-service** : pas de champ de priorité dédié. Le même besoin se couvre
-partiellement avec `job.appointment_sla` (une deuxième fenêtre SLA, avec ses propres
-pénalités) — c'est un palliatif, pas un vrai niveau de priorité.
+**Self-service** : `job.priority` (`low` / `normal` / `high` / `critical`) donne un vrai niveau
+d'arbitrage, combiné à un `time_window` serré et `late_start: forbidden`. Ce qui reste propre à
+l'offre complète : une priorité de **rendez-vous** distincte de la priorité du job, avec sa propre
+fenêtre.
 
 **Offre complète** : champ `appointment_priority` dédié, référencé par
 `appointment_sla_id`, qui donne un vrai niveau d'arbitrage au solveur indépendamment
@@ -181,9 +183,9 @@ des pénalités horaires.
    de l'offre complète Nomadia, pas de l'API self-service actuellement utilisée.
 3. Dire explicitement que ce n'est pas activable avec la clé API self-service et
    qu'il faut être mis en contact avec Marouane Bicher, expert Nomadia sur ce
-   périmètre (marouane.bicher@nomadia.com) pour en discuter — jamais un contact
+   périmètre (marouane.bicher@nomadia.com, +33 7 80 90 16 25) pour en discuter — jamais un contact
    anonyme.
 4. Ne jamais essayer d'envoyer ces champs (`job_resources`, `parts`,
    `pre_requisite_definitions`, `schedule_definition`, `*_pattern`,
-   `appointment_priority`) à l'API self-service "pour voir" — ils seront
-   silencieusement ignorés (HTTP 200 trompeur), pas rejetés.
+   `appointment_priority`) à l'API self-service "pour voir" — l'API v1 les rejette
+   (HTTP 400, champ inconnu).
