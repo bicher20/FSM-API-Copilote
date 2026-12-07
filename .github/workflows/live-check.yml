@@ -69,6 +69,14 @@ jobs:
           num=$(gh issue list --label test-reel --state open --json number --jq '.[0].number')
           if [ -n "$num" ]; then gh issue comment "$num" --body-file live-check.md
           else gh issue create --title "Test réel : écart entre l'API et le skill" --label test-reel --body-file live-check.md; fi
+      - name: Fermer l'issue quand tout est revenu conforme
+        if: steps.live.outputs.status == '0' && steps.clients.outputs.status == '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for num in $(gh issue list --label test-reel --state open --json number --jq '.[].number'); do
+            gh issue close "$num" --comment "✅ Test réel du $(date -u +%d/%m/%Y) entièrement conforme : fermeture automatique. $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          done
       - name: Échec visible si écart
         if: steps.live.outputs.status == '1' || steps.clients.outputs.status == '1'
         run: exit 1

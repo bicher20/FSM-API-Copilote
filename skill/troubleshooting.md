@@ -112,3 +112,17 @@ champ n'a changé (y compris un `id` généré différemment à chaque appel cô
 - [ ] `required_skills` ⊂ compétences des ressources, **même casse**
 - [ ] ≤ 2 000 jobs, ≤ 50 ressources, corps ≤ 1 Mo
 - [ ] Budget crédits : `5 + ressources × jobs planifiés`
+
+## HTTP 403 sans `code` dans la réponse
+
+Constaté le 07/12/2026 sur l'environnement de test : **une requête sans en-tête `User-Agent` est refusée (403)**,
+avant même d'atteindre l'API (le corps ne contient pas de `code`). PHP (`file_get_contents`) et .NET (`HttpClient`)
+n'en envoient pas par défaut. Ajouter par exemple `User-Agent: mon-application/1.0` — les clients de
+`snippets/` le font déjà. Une clé invalide, elle, donne 401 avec `code=invalid_api_key`.
+
+## Les durées de la réponse sont des chaînes, pas des nombres
+
+`summary.work_time`, `summary.travel_time`, `routes[].summary.break_time`… sont au format ISO 8601 (`"PT1H30M"`),
+comme les durées du payload. `distance_in_metres` et les crédits (`usage.*`) sont des nombres décimaux, `visit_id`
+un entier. Un client typé (Go, C#, Java, TypeScript) doit les déclarer ainsi.
+

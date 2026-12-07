@@ -44,6 +44,12 @@ class DocWatch(unittest.TestCase):
                        "obligatoires", "minimize_cost", "/v2/schedule"):
             self.assertIn(needle, d)
 
+    def test_type_change_detecte(self):
+        spec = official_like()
+        spec["components"]["schemas"]["JSONScheduleSummary"]["properties"]["travel_time"] = {"type": "integer"}
+        d = " | ".join(doc_watch.compare([spec]))
+        self.assertIn("JSONScheduleSummary.travel_time", d)
+
     def test_rendu(self):
         self.assertIn("Aucun écart", doc_watch.render([], []))
         txt = doc_watch.render(["x"], [("u", "HTTPError")], md=True)

@@ -26,6 +26,14 @@ jobs:
           python skill/scripts/doc_watch.py --md doc-watch.md
           echo "status=$?" >> "$GITHUB_OUTPUT"
           cat doc-watch.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Fermer l'issue quand la doc est revenue conforme
+        if: steps.watch.outputs.status == '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for num in $(gh issue list --label veille-doc --state open --json number --jq '.[].number'); do
+            gh issue close "$num" --comment "✅ Veille du $(date -u +%d/%m/%Y) : aucun écart, fermeture automatique."
+          done
       - name: Ouvrir ou compléter l'issue
         if: steps.watch.outputs.status != '0'
         env:

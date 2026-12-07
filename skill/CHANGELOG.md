@@ -1,5 +1,21 @@
 # Changelog du skill
 
+## 2.7 — 2026-12-07 — Installation en une ligne, démo en ligne, test réel dans les 10 langages
+- **Test réel des 10 clients** contre l'API (environnement de test), chaque semaine. Il a trouvé deux écarts
+  invisibles sur le simulateur, corrigés :
+  - les **durées de la réponse** (`work_time`, `travel_time`, `break_time`) sont des chaînes ISO 8601 (`"PT1H30M"`),
+    `distance_in_metres` et les crédits des décimaux, `visit_id` un entier : OpenAPI, simulateur, carte, démo, client
+    Go et types TypeScript alignés sur l'OpenAPI officiel ;
+  - **sans en-tête `User-Agent`, l'API répond 403** : clients PHP et C# corrigés, cas ajouté au dépannage.
+- Veille de la doc et test réel : comparent désormais aussi les **types** des champs ; ferment automatiquement leur
+  issue quand tout redevient conforme.
+- **Paquet pip** : `pip install git+https://github.com/bicher20/FSM-API-Copilote` → commandes `nomadia` et
+  `nomadia-mcp` ; `uvx` pour le serveur MCP sans rien installer ; job CI « install » (Linux, Windows).
+- **Démo en ligne** (GitHub Pages) : les 4 exemples par secteur planifiés par l'API réelle, une carte chacun,
+  reconstruite chaque semaine (`build_demo_site.py`, `pages.yml`).
+- Release : une release créée depuis l'interface GitHub n'est plus recréée par erreur.
+- `NOMADIA_TEST_API_KEY` partout (`NOMADIA_API_KEY` reste accepté en repli).
+
 ## 2.6 — 2026-12-04 — Le skill parle le langage du développeur
 - **10 clients** dans `snippets/` : Python, JavaScript, TypeScript (types complets), Java/Kotlin, C#/.NET, PHP, Go,
   Ruby, shell, PowerShell. Même contrat (schedule, geocode, erreurs par `code`, retry 502/504 seulement,

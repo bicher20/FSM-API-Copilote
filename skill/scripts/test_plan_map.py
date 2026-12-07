@@ -38,6 +38,19 @@ class PlanMap(unittest.TestCase):
         self.assertIn("6 crédits", html)
 
 
+class DemoSite(unittest.TestCase):
+    def test_site_sandbox(self):
+        import tempfile
+        import build_demo_site
+        with tempfile.TemporaryDirectory() as d:
+            build_demo_site.build(d, sandbox=True)
+            idx = open(os.path.join(d, "index.html"), encoding="utf-8").read()
+            self.assertIn("SIMULATEUR", idx)  # jamais présenté comme un plan réel
+            for name, _t, _s in build_demo_site.SECTORS:
+                self.assertIn(f'href="{name}.html"', idx)
+                self.assertTrue(os.path.getsize(os.path.join(d, name + ".html")) > 1000)
+
+
 if __name__ == "__main__":
     for _s in (sys.stdin, sys.stdout, sys.stderr):  # Windows : console en UTF-8 (accents, emojis)
         getattr(_s, "reconfigure", lambda **k: None)(encoding="utf-8", errors="replace")

@@ -12,9 +12,10 @@ export interface Shift { start: string; end: string; breaks?: { earliest_start?:
 export interface Resource { id: string; cost_level?: string; skills?: string[]; shifts?: Shift[]; unavailabilities?: { start: string; end: string; location_id?: string }[]; start_location_id?: string; end_location_id?: string; max_overtime?: string }
 export interface Location { id: string; latitude: number; longitude: number; additional_travel_time?: string }
 export interface Payload { jobs: Job[]; resources: Resource[]; locations: Location[]; resource_types?: Record<string, unknown>[]; job_types?: Record<string, unknown>[]; optimization_goal?: "minimize_travel" | "minimize_resources" | "maximize_on_time_starts" | "balance_workload" }
-export interface Step { type: "travel" | "visit" | "break"; start: string; end: string; job_id?: string; visit_id?: string; location_id?: string; start_location_id?: string; end_location_id?: string; distance_in_metres?: number }
+export interface Step { type: "travel" | "visit" | "break"; start: string; end: string; job_id?: string; visit_id?: number; location_id?: string; start_location_id?: string; end_location_id?: string; distance_in_metres?: number }
+/** Réponse de POST /v1/schedule. Les durées (work_time, travel_time, break_time) sont au format ISO 8601, ex. "PT1H30M". */
 export interface Plan {
-  summary: { jobs_submitted: number; jobs_allocated: number; jobs_unallocated: number; resources_used: number; work_time: number; travel_time: number; distance_in_metres: number; on_time_starts: number; late_starts: number };
+  summary: { jobs_submitted: number; jobs_allocated: number; jobs_unallocated: number; resources_used: number; work_time: string; travel_time: string; distance_in_metres: number; on_time_starts: number; late_starts: number };
   routes: { resource_id: string; summary: Record<string, unknown>; steps: Step[] }[];
   unallocated_job_reasons: { job_id: string; unallocated_reason: string }[];
   usage: { credits_consumed: number; credits_out_of_plan: number; credit_balance: number; plan: string; credits_expire_on: string | null };

@@ -87,21 +87,22 @@ SCHEMAS = {
     "OutputDataset": {"type": "object", "properties": {
         "summary": ref("ScheduleSummary"), "routes": arr("Route"),
         "unallocated_job_reasons": arr("UnallocatedJobReason"), "usage": ref("UsageSummary")}},
-    "ScheduleSummary": {"type": "object", "properties": {k: INT for k in (
-        "jobs_submitted", "jobs_allocated", "jobs_unallocated", "resources_used", "work_time", "travel_time",
-        "distance_in_metres", "on_time_starts", "late_starts")}},
+    "ScheduleSummary": {"type": "object", "properties": {
+        **{k: INT for k in ("jobs_submitted", "jobs_allocated", "jobs_unallocated", "resources_used", "on_time_starts",
+                            "late_starts")},
+        "work_time": DUR, "travel_time": DUR, "distance_in_metres": NUM}},
     "UnallocatedJobReason": {"type": "object", "properties": {
         "job_id": STR, "unallocated_reason": {"type": "string", "description": "Liste ouverte (ex. NoPossibleResources, "
                                               "NoValidTimeWithinSchedulingWindow, AllPossibleResourcesFull…)"}}},
-    "UsageSummary": {"type": "object", "properties": {"credits_consumed": INT, "credits_out_of_plan": INT,
+    "UsageSummary": {"type": "object", "properties": {"credits_consumed": NUM, "credits_out_of_plan": NUM,
                                                       "credit_balance": NUM, "plan": STR, "credits_expire_on": STR}},
     "Route": {"type": "object", "properties": {"resource_id": STR, "summary": ref("RouteSummary"), "steps": arr("RouteStep")}},
-    "RouteSummary": {"type": "object", "properties": {"jobs": INT, "start": DT, "end": DT, "work_time": INT,
-                                                      "travel_time": INT, "break_time": INT, "distance_in_metres": INT,
+    "RouteSummary": {"type": "object", "properties": {"jobs": INT, "start": DT, "end": DT, "work_time": DUR,
+                                                      "travel_time": DUR, "break_time": DUR, "distance_in_metres": NUM,
                                                       "late_starts": INT}},
     "RouteStep": {"type": "object", "properties": {
-        "type": ref("RouteStepType"), "start": DT, "end": DT, "job_id": STR, "visit_id": STR, "location_id": STR,
-        "start_location_id": STR, "end_location_id": STR, "distance_in_metres": INT}},
+        "type": ref("RouteStepType"), "start": DT, "end": DT, "job_id": STR, "visit_id": INT, "location_id": STR,
+        "start_location_id": STR, "end_location_id": STR, "distance_in_metres": NUM}},
     "GeocodeAddress": obj({k: STR for k in ("id", "address_line", "address_line_ext", "city", "district", "post_code",
                                            "region", "country_code")}, desc="Au moins un parmi address_line, city, post_code."),
     "GeocodeRequest": obj({"addresses": {**arr("GeocodeAddress"), "minItems": 1, "maxItems": 100}}, ("addresses",)),

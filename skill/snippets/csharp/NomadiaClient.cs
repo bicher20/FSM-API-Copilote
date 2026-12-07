@@ -43,6 +43,7 @@ namespace Nomadia
                     using var req = new HttpRequestMessage(HttpMethod.Post, _baseUrl + path)
                     { Content = new StringContent(json, Encoding.UTF8, "application/json") };
                     req.Headers.Add("x-api-key", _apiKey);
+                    req.Headers.Add("User-Agent", "FSM-API-Copilote/csharp");  // sans User-Agent, l'API répond 403
                     using var res = await Http.SendAsync(req);
                     var body = await res.Content.ReadAsStringAsync();
                     if ((int)res.StatusCode == 200) return JsonDocument.Parse(body);

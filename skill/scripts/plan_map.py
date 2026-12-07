@@ -38,8 +38,12 @@ def hm(iso):
     return iso[11:16] if isinstance(iso, str) and len(iso) >= 16 else "?"
 
 
-def dur(seconds):
-    s = int(seconds or 0)
+def dur(value):
+    """Durée de la réponse : ISO 8601 (« PT1H30M », format de l'API) ou secondes."""
+    if isinstance(value, str):
+        import validate_payload as vp
+        value = vp.iso_duration_to_seconds(value) or 0
+    s = int(value or 0)
     return f"{s // 3600} h {s % 3600 // 60:02d}" if s >= 3600 else f"{s // 60} min"
 
 

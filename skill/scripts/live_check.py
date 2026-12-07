@@ -72,6 +72,12 @@ def post(base, path, key, body, timeout=60):
         return 0, {"code": "network", "details": f"serveur injoignable : {getattr(e, 'reason', e)}"}
 
 
+TYPES = {"string": lambda v: isinstance(v, str), "boolean": lambda v: isinstance(v, bool),
+         "integer": lambda v: isinstance(v, int) and not isinstance(v, bool) or (isinstance(v, float) and v.is_integer()),
+         "number": lambda v: isinstance(v, (int, float)) and not isinstance(v, bool),
+         "array": lambda v: isinstance(v, list), "object": lambda v: isinstance(v, dict)}
+
+
 def shape_errors(obj, schema_name, schemas, path="réponse"):
     """Champs renvoyés par l'API que le schéma du skill ne connaît pas (récursif, objets et listes)."""
     errs = []
@@ -84,6 +90,11 @@ def shape_errors(obj, schema_name, schemas, path="réponse"):
             errs.append(f"{path}.{k} : champ renvoyé par l'API, inconnu du skill")
             continue
         p = props[k]
+        want = p.get("type")
+        if v is not None and want in TYPES and not TYPES[want](v):
+            errs.append(f"{path}.{k} : type {type(v).__name__} renvoyé, le skill attend {want}"
+                        + (f" ({p['format']})" if p.get("format") else ""))
+            continue
         ref = p.get("$ref") or p.get("items", {}).get("$ref")
         if ref:
             sub = ref.rsplit("/", 1)[1]

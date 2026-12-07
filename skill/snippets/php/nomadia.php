@@ -34,7 +34,8 @@ final class NomadiaClient
         for ($attempt = 0; $attempt < 2; $attempt++) {   // une seule nouvelle tentative, sur 502/504/réseau
             $ctx = stream_context_create(['http' => [
                 'method' => 'POST', 'timeout' => 90, 'ignore_errors' => true,
-                'header' => "Content-Type: application/json\r\nx-api-key: {$this->apiKey}\r\n",
+                // User-Agent obligatoire : sans lui, l'API répond 403 (PHP n'en envoie pas par défaut)
+                'header' => "Content-Type: application/json\r\nx-api-key: {$this->apiKey}\r\nUser-Agent: FSM-API-Copilote/php\r\n",
                 'content' => json_encode($body, JSON_UNESCAPED_UNICODE),
             ]]);
             $raw = @file_get_contents($this->baseUrl . $path, false, $ctx);

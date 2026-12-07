@@ -83,6 +83,15 @@ def compare(official_specs, ours=None):
                 diffs.append(f"`{name}` : NOUVEAUX champs dans la doc : {', '.join(sorted(pa - pb))}")
             if pb - pa:
                 diffs.append(f"`{name}` : champs du skill ABSENTS de la doc : {', '.join(sorted(pb - pa))}")
+            for f in sorted(pa & pb):
+                a, b = sch["properties"][f], m["properties"][f]
+                if "$ref" in a or "$ref" in b or "type" not in a:
+                    continue
+                ta, tb = a.get("type"), b.get("type")
+                fa, fb = a.get("format"), b.get("format")
+                fmt_diff = fa in ("duration", "date-time") and fa != fb
+                if ta != tb or fmt_diff:
+                    diffs.append(f"`{name}.{f}` : type doc {ta}{'/' + fa if fa else ''} / skill {tb}{'/' + fb if fb else ''}")
             ra, rb = set(sch.get("required", [])), set(m.get("required", []))
             if ra != rb:
                 diffs.append(f"`{name}` : obligatoires doc {sorted(ra)} / skill {sorted(rb)}")

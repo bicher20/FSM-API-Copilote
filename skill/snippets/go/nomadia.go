@@ -29,10 +29,12 @@ func (e *NomadiaError) Error() string { return fmt.Sprintf("Nomadia HTTP %d %s",
 // Plan : sous-ensemble typé de la réponse (summary, usage, unallocated_job_reasons ; routes en brut).
 type Plan struct {
 	Summary struct {
-		JobsSubmitted int `json:"jobs_submitted"`
-		JobsAllocated int `json:"jobs_allocated"`
-		TravelTime    int `json:"travel_time"`
-		LateStarts    int `json:"late_starts"`
+		JobsSubmitted int     `json:"jobs_submitted"`
+		JobsAllocated int     `json:"jobs_allocated"`
+		WorkTime      string  `json:"work_time"`   // durée ISO 8601, ex. "PT6H30M"
+		TravelTime    string  `json:"travel_time"` // durée ISO 8601
+		Distance      float64 `json:"distance_in_metres"`
+		LateStarts    int     `json:"late_starts"`
 	} `json:"summary"`
 	Routes  []json.RawMessage `json:"routes"`
 	Unalloc []struct {

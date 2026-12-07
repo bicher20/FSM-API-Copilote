@@ -1,0 +1,51 @@
+name: Démo en ligne
+
+# Site de démo (GitHub Pages) : les exemples par secteur planifiés par l'API RÉELLE (environnement de test),
+# une carte par secteur. Reconstruit chaque lundi, à la demande, et quand les exemples ou la carte changent.
+# Prérequis (une fois) : Settings → Pages → Source : « GitHub Actions ». ~580 crédits par construction.
+on:
+  schedule:
+    - cron: "47 6 * * 1"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "skill/examples/secteurs/**"
+      - "skill/scripts/plan_map.py"
+      - "skill/scripts/build_demo_site.py"
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Plans réels des 4 secteurs + cartes
+        env:
+          NOMADIA_TEST_API_KEY: ${{ secrets.NOMADIA_TEST_API_KEY }}
+          NOMADIA_BASE_URL: ${{ vars.NOMADIA_BASE_URL }}
+        run: python skill/scripts/build_demo_site.py -o site
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

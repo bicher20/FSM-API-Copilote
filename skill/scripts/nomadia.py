@@ -81,7 +81,10 @@ def demo():
     s = d["summary"]
     print("DÉMO — sandbox locale (SIMULATEUR : ce n'est pas le moteur Nomadia, plan non représentatif)\n")
     print(f"  jobs planifiés : {s['jobs_allocated']}/{s['jobs_submitted']}   ressources utilisées : {s['resources_used']}")
-    print(f"  travail : {s['work_time'] // 60} min   trajet : {s['travel_time'] // 60} min   distance : {s['distance_in_metres'] / 1000:.1f} km")
+    import validate_payload as vp
+    secs = lambda v: v if isinstance(v, (int, float)) else (vp.iso_duration_to_seconds(v) or 0)  # noqa: E731
+    print(f"  travail : {secs(s['work_time']) // 60:.0f} min   trajet : {secs(s['travel_time']) // 60:.0f} min   "
+          f"distance : {s['distance_in_metres'] / 1000:.1f} km")
     for r in d["routes"]:
         if r["summary"]["jobs"]:
             visits = [x["job_id"] for x in r["steps"] if x["type"] == "visit"]

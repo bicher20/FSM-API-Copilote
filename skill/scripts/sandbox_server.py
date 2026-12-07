@@ -71,6 +71,13 @@ def _iso(dt):
     return dt.isoformat()
 
 
+def _dur(seconds):
+    """Durées de la réponse au format de l'API réelle : ISO 8601 (« PT1H23M »), jamais un nombre de secondes."""
+    s = int(round(seconds or 0))
+    h, m, sec = s // 3600, (s % 3600) // 60, s % 60
+    return "PT" + (f"{h}H" if h else "") + (f"{m}M" if m else "") + (f"{sec}S" if sec or not (h or m) else "")
+
+
 def schedule(payload):
     """Planificateur glouton : rend un OutputDataset conforme à la doc v1 (hors usage)."""
     loc = {l["id"]: (l["latitude"], l["longitude"]) for l in payload["locations"]}
@@ -137,7 +144,7 @@ def schedule(payload):
                                 "start_location_id": sh["pos"], "end_location_id": job["location_id"],
                                 "distance_in_metres": round(dist)})
         sh["steps"].append({"type": "visit", "start": _iso(begin), "end": _iso(begin + dur), "job_id": job["id"],
-                            "visit_id": f"{job['id']}-1", "location_id": job["location_id"]})
+                            "visit_id": 1, "location_id": job["location_id"]})
         sh["cursor"], sh["pos"] = begin + dur, job["location_id"]
         if begin <= l_start:
             on_time += 1
@@ -163,12 +170,12 @@ def schedule(payload):
         tot_work, tot_travel, tot_dist = tot_work + work, tot_travel + trav, tot_dist + dist_m
         out_routes.append({"resource_id": rt["res"]["id"], "summary": {
             "jobs": jobs, "start": steps[0]["start"] if steps else None, "end": steps[-1]["end"] if steps else None,
-            "work_time": round(work), "travel_time": round(trav), "break_time": 0,
+            "work_time": _dur(work), "travel_time": _dur(trav), "break_time": _dur(0),
             "distance_in_metres": dist_m, "late_starts": rt.get("late", 0)}, "steps": steps})
     allocated = len(payload["jobs"]) - len(unallocated)
     return {"summary": {"jobs_submitted": len(payload["jobs"]), "jobs_allocated": allocated,
-                        "jobs_unallocated": len(unallocated), "resources_used": used, "work_time": round(tot_work),
-                        "travel_time": round(tot_travel), "distance_in_metres": tot_dist,
+                        "jobs_unallocated": len(unallocated), "resources_used": used, "work_time": _dur(tot_work),
+                        "travel_time": _dur(tot_travel), "distance_in_metres": float(tot_dist),
                         "on_time_starts": on_time, "late_starts": late},
             "routes": out_routes, "unallocated_job_reasons": unallocated}, allocated
 

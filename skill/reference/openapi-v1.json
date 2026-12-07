@@ -684,20 +684,26 @@
           "resources_used": {
             "type": "integer"
           },
-          "work_time": {
-            "type": "integer"
-          },
-          "travel_time": {
-            "type": "integer"
-          },
-          "distance_in_metres": {
-            "type": "integer"
-          },
           "on_time_starts": {
             "type": "integer"
           },
           "late_starts": {
             "type": "integer"
+          },
+          "work_time": {
+            "type": "string",
+            "format": "duration",
+            "example": "PT30M",
+            "description": "Durée ISO 8601"
+          },
+          "travel_time": {
+            "type": "string",
+            "format": "duration",
+            "example": "PT30M",
+            "description": "Durée ISO 8601"
+          },
+          "distance_in_metres": {
+            "type": "number"
           }
         }
       },
@@ -717,10 +723,10 @@
         "type": "object",
         "properties": {
           "credits_consumed": {
-            "type": "integer"
+            "type": "number"
           },
           "credits_out_of_plan": {
-            "type": "integer"
+            "type": "number"
           },
           "credit_balance": {
             "type": "number"
@@ -769,16 +775,25 @@
             "description": "ISO 8601 avec offset (une date sans offset est ambiguë)"
           },
           "work_time": {
-            "type": "integer"
+            "type": "string",
+            "format": "duration",
+            "example": "PT30M",
+            "description": "Durée ISO 8601"
           },
           "travel_time": {
-            "type": "integer"
+            "type": "string",
+            "format": "duration",
+            "example": "PT30M",
+            "description": "Durée ISO 8601"
           },
           "break_time": {
-            "type": "integer"
+            "type": "string",
+            "format": "duration",
+            "example": "PT30M",
+            "description": "Durée ISO 8601"
           },
           "distance_in_metres": {
-            "type": "integer"
+            "type": "number"
           },
           "late_starts": {
             "type": "integer"
@@ -807,7 +822,7 @@
             "type": "string"
           },
           "visit_id": {
-            "type": "string"
+            "type": "integer"
           },
           "location_id": {
             "type": "string"
@@ -819,7 +834,7 @@
             "type": "string"
           },
           "distance_in_metres": {
-            "type": "integer"
+            "type": "number"
           }
         }
       },
