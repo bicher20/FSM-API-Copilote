@@ -19,6 +19,7 @@ on:
     paths:
       - "skill/examples/secteurs/**"
       - "skill/examples/volumetrie/**"
+      - "skill/examples/metiers/**"
       - "skill/viewer/**"
       - "skill/scripts/plan_map.py"
       - "skill/scripts/build_demo_site.py"
