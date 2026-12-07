@@ -13,3 +13,7 @@ skill/output/*
 
 # Matériel commercial interne : ne jamais versionner ici (dépôt public)
 internal/
+
+# Construction du paquet Python
+build/
+*.egg-info/

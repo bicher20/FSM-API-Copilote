@@ -174,7 +174,7 @@ def main():
     if a.output:
         Path(a.output).write_text(out, encoding="utf-8")
         print(f"Écrit {a.output} : {len(payload['jobs'])} jobs, {len(payload['resources'])} ressources, "
-              f"{len(payload['locations'])} lieux. Prochaine étape : python3 scripts/doctor.py {a.output}", file=sys.stderr)
+              f"{len(payload['locations'])} lieux. Prochaine étape : nomadia doctor (ou python scripts/doctor.py) {a.output}", file=sys.stderr)
     else:
         sys.stdout.write(out)
 

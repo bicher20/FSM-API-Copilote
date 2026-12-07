@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nomadia-copilote"
+version = "2.7.0"
+description = "Copilote d'intégration du Scheduler API de Nomadia : outils en ligne de commande, serveur MCP, clients dans 10 langages"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+requires-python = ">=3.10"
+authors = [{ name = "Marouane Bicher", email = "marouane.bicher@nomadia.com" }]
+keywords = ["nomadia", "scheduler", "fsm", "field service", "routing", "mcp", "tournées"]
+dependencies = []   # bibliothèque standard uniquement
+
+[project.urls]
+Homepage = "https://github.com/bicher20/FSM-API-Copilote"
+Documentation = "https://scheduler-json-api.readme.io"
+
+[project.scripts]
+nomadia = "nomadia_copilote:cli"
+nomadia-mcp = "nomadia_copilote:mcp"
+
+[tool.setuptools]
+packages = ["nomadia_copilote"]
+package-dir = { "nomadia_copilote" = "skill" }
+include-package-data = false
+
+[tool.setuptools.package-data]
+nomadia_copilote = ["*.md", "*.txt", "scripts/*.py", "scripts/fixtures/*", "examples/*.json", "examples/*.md",
+                    "examples/*/*", "snippets/*", "snippets/*/*", "templates/*/*", "reference/*", "assets/*"]

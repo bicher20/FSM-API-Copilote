@@ -19,10 +19,10 @@ Deux modes :
 
 Usage :
     python3 scripts/compare_scenarios.py --scenario "Baseline" payload_a.json --scenario "Avec shift_penalty" payload_b.json
-    python3 scripts/compare_scenarios.py --scenario "Baseline" payload_a.json --scenario "V2" payload_b.json --api-key "$NOMADIA_API_KEY"
+    python3 scripts/compare_scenarios.py --scenario "Baseline" payload_a.json --scenario "V2" payload_b.json --api-key "$NOMADIA_TEST_API_KEY"
 
 Sécurité : ne jamais écrire une clé API en dur dans un fichier. Passer --api-key en
-argument de commande ou définir la variable d'environnement NOMADIA_API_KEY — ce script
+argument de commande ou définir la variable d'environnement NOMADIA_TEST_API_KEY — ce script
 ne l'imprime ni ne la journalise jamais.
 """
 import argparse
@@ -152,8 +152,8 @@ def main():
     parser = argparse.ArgumentParser(add_help=False)
     parser.add_argument("--scenario", nargs=2, action="append", metavar=("LABEL", "PAYLOAD_PATH"),
                          required=True, help="répétable : un label + un fichier payload par scénario")
-    parser.add_argument("--api-key", default=os.environ.get("NOMADIA_API_KEY"),
-                         help="clé API Nomadia (ou variable d'env NOMADIA_API_KEY) — jamais en dur dans un fichier")
+    parser.add_argument("--api-key", default=os.environ.get("NOMADIA_TEST_API_KEY") or os.environ.get("NOMADIA_API_KEY"),
+                         help="clé API Nomadia (ou variable d'env NOMADIA_TEST_API_KEY) — jamais en dur dans un fichier")
     args = parser.parse_args()
 
     if len(args.scenario) < 2:

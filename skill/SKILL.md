@@ -81,7 +81,7 @@ nouveau client qui reçoit le skill : suivre `ONBOARDING.md`.
 
 **Garde-fou clé API, à tout moment :** avant tout appel réel (la validation locale `doctor.py`
 ne consomme rien), confirme que la clé utilisée est bien celle de l'utilisateur. Ne réutilise jamais
-silencieusement une `NOMADIA_API_KEY` déjà présente dans l'environnement : elle peut appartenir à un
+silencieusement une `NOMADIA_TEST_API_KEY` déjà présente dans l'environnement : elle peut appartenir à un
 autre client ou à l'intégrateur. Jamais de clé en dur dans un fichier.
 
 ## 1bis. Réponds dans le langage de programmation de l'utilisateur

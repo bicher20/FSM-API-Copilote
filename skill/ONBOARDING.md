@@ -42,7 +42,7 @@ requête), demande :
 - **Si non** : dirige-le vers le portail de test https://scheduler-api-test.nomadia-app.com/dashboard/cles-api pour créer son compte
   (essai) et générer sa clé. Ne jamais lui proposer une clé déjà présente
   ailleurs (y compris la tienne si tu es l'intégrateur et pas le client final).
-- **Si `NOMADIA_API_KEY` est déjà définie dans l'environnement** (shell, `.env`…) : ne jamais supposer
+- **Si `NOMADIA_TEST_API_KEY` est déjà définie dans l'environnement** (shell, `.env`…) : ne jamais supposer
   qu'elle appartient au client courant — confirmer à qui elle appartient avant tout appel réel. Une
   clé qui traîne d'une session précédente (test, démo, autre client) n'est pas la bonne par défaut.
 - **Si la clé a été créée sur l'ancien portail de test** : elle peut ne pas être valide sur le portail
@@ -53,7 +53,7 @@ Une fois la bonne clé confirmée :
 1. **Ne jamais l'écrire en dur dans un fichier** qui pourrait être commité ou partagé. La charger en
    variable d'environnement avant chaque session :
    ```bash
-   export NOMADIA_API_KEY="ta_clé_ici"
+   export NOMADIA_TEST_API_KEY="ta_clé_ici"
    ```
 2. Si la clé a été partagée une fois en clair (chat, email…), la considérer comme compromise : la
    supprimer (ou la bloquer) sur le portail et en créer une autre. Une clé bloquée compte dans la
@@ -75,7 +75,7 @@ import os, json, urllib.request, urllib.error
 BASE_URL = os.environ.get('NOMADIA_BASE_URL', 'https://scheduler-api-test.nomadia-app.com/api').rstrip('/')
 print(f'[INFO] Appel réel vers {BASE_URL} — consomme des crédits (5 + ressources x jobs planifiés).')
 
-key = os.environ['NOMADIA_API_KEY']
+key = os.environ['NOMADIA_TEST_API_KEY']
 with open('skill/examples/01_minimal.json') as f:
     payload = json.load(f)
 

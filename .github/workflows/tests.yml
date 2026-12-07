@@ -56,3 +56,38 @@ jobs:
         run: python skill/scripts/test_snippets.py
       - name: Typage TypeScript strict
         run: npx -y -p typescript@5 tsc --noEmit --strict --target es2022 --module es2022 --lib es2022,dom skill/snippets/typescript/nomadia.ts
+
+  install:
+    # Le paquet pip (commandes `nomadia` et `nomadia-mcp`) s'installe et fonctionne, sans cloner le dépôt.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Installation du paquet dans un environnement neuf
+        shell: bash
+        run: |
+          python -m venv /tmp/venv-nomadia || python -m venv venv-nomadia
+          if [ -d /tmp/venv-nomadia/bin ]; then V=/tmp/venv-nomadia/bin; elif [ -d venv-nomadia/Scripts ]; then V=venv-nomadia/Scripts; else V=/tmp/venv-nomadia/Scripts; fi
+          echo "V=$V" >> "$GITHUB_ENV"
+          "$V/python" -m pip install --quiet .
+      - name: Les commandes installées fonctionnent hors du dépôt
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP"
+          "$V/nomadia" demo | grep -q "jobs planifiés"
+          "$V/nomadia-mcp" --self-test | grep -q "nomadia_code_snippet"
+          echo '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | "$V/nomadia-mcp" | grep -q nomadia_schedule
+          "$V/nomadia" init projet > /dev/null
+          "$V/nomadia" convert projet/jobs.csv projet/resources.csv -o projet/payload.json
+          "$V/nomadia" doctor projet/payload.json > /dev/null
+          "$V/nomadia" run projet/payload.json | grep -q "Dry run"
+          "$V/nomadia" snippet --lang java --out client-java > /dev/null && test -f client-java/NomadiaClient.java
+          "$V/nomadia" map projet/payload.json --demo -o plan.html && test -s plan.html
+          echo "paquet OK"
+

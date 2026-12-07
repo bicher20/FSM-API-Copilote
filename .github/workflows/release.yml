@@ -30,6 +30,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # Un tag créé depuis l'interface (« Draft a new release ») déclenche aussi cet événement : la release existe
+          # déjà, l'étape « release » ci-dessous y ajoute les archives. Ne rien recréer.
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            echo "Release $GITHUB_REF_NAME déjà créée depuis l'interface : rien à faire ici."
+            exit 0
+          fi
           notes=$(awk '/^## /{n++} n==1' skill/CHANGELOG.md)
           gh release create "$GITHUB_REF_NAME" "nomadia-skill-${GITHUB_REF_NAME}.zip" "FSM-API-Copilote-${GITHUB_REF_NAME}.zip" \
             --title "FSM-API-Copilote $GITHUB_REF_NAME" --notes "$notes"

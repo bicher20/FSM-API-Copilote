@@ -21,6 +21,11 @@ Copilot…) **and** command-line tools. Python 3 standard library only — nothi
 
 ## Quick start
 
+Install without cloning (Python 3.10+, no dependencies): `pip install "git+https://github.com/bicher20/FSM-API-Copilote"`,
+then `nomadia demo`. MCP server for Claude / Cursor / VS Code: `uvx --from git+https://github.com/bicher20/FSM-API-Copilote nomadia-mcp`.
+
+From a clone:
+
 ```bash
 git clone https://github.com/bicher20/FSM-API-Copilote && cd FSM-API-Copilote
 python skill/scripts/nomadia.py demo

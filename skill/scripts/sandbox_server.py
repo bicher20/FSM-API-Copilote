@@ -20,7 +20,7 @@ Usage :
     python3 scripts/sandbox_server.py                    # écoute sur 127.0.0.1:8787
     python3 scripts/sandbox_server.py --port 9000 --credits 500 --latency 0.5
     export NOMADIA_BASE_URL=http://127.0.0.1:8787/api    # côté client
-    export NOMADIA_API_KEY=sandbox                        # n'importe quelle clé non vide
+    export NOMADIA_TEST_API_KEY=sandbox                        # n'importe quelle clé non vide
 
 Clé spéciale : `revoked` -> 401 invalid_api_key.
 
@@ -280,7 +280,7 @@ def main():
     a = ap.parse_args()
     srv = make_server(a.port, a.credits, a.latency, a.host)
     print(f"Sandbox Nomadia (SIMULATEUR — pas le moteur réel) sur http://{a.host}:{a.port}/api\n"
-          f"  côté client : NOMADIA_BASE_URL=http://{a.host}:{a.port}/api  NOMADIA_API_KEY=sandbox\n"
+          f"  côté client : NOMADIA_BASE_URL=http://{a.host}:{a.port}/api  NOMADIA_TEST_API_KEY=sandbox\n"
           f"  crédits simulés : {a.credits} · Ctrl+C pour arrêter")
     try:
         srv.serve_forever()

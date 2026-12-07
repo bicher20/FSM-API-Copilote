@@ -35,6 +35,6 @@
       <text x="790" y="152" font-size="11" fill="#64748b">causes des jobs non planifiés</text>
     </g>
     <text x="450" y="215" font-size="13" fill="#475569">Avec un agent IA : une seule phrase lance tout le parcours — « utilise le skill nomadia ».</text>
-    <text x="450" y="235" font-size="11" fill="#94a3b8">Les erreurs de l'API ne coûtent aucun crédit · clé via NOMADIA_API_KEY, jamais écrite dans un fichier</text>
+    <text x="450" y="235" font-size="11" fill="#94a3b8">Les erreurs de l'API ne coûtent aucun crédit · clé via NOMADIA_TEST_API_KEY, jamais écrite dans un fichier</text>
   </g>
 </svg>

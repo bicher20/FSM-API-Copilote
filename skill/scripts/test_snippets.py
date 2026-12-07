@@ -4,6 +4,10 @@
 Pour chaque langage dont l'outil est installé : un payload valide doit donner « OK — jobs planifiés : 2/2 »,
 un payload avec un champ inconnu « ERREUR — HTTP 400 code=invalid_request », et sans clé « code=no_key ».
 Langage absent de la machine : ignoré (SKIP), sauf si NOMADIA_REQUIRE_ALL_CLIENTS=1 (CI dédiée).
+
+    python3 test_snippets.py                    # contre la sandbox locale (gratuit)
+    python3 test_snippets.py --live             # contre l'API RÉELLE (environnement de test, NOMADIA_TEST_API_KEY) :
+                                                # ~7 crédits par langage ; les erreurs ne coûtent rien
 """
 import json
 import os
@@ -85,10 +89,23 @@ def run(cmd, payload_file, env):
     return p.returncode, (p.stdout + p.stderr).strip()
 
 
+TEST_URL = "https://scheduler-api-test.nomadia-app.com/api"
+
+
 def main():
-    srv = sandbox_server.make_server(0, credits=10 ** 6)
-    threading.Thread(target=srv.serve_forever, daemon=True).start()
-    base = f"http://127.0.0.1:{srv.server_address[1]}/api"
+    live = "--live" in sys.argv
+    srv = None
+    if live:
+        key = os.environ.get("NOMADIA_TEST_API_KEY")
+        if not key:
+            print("NOMADIA_TEST_API_KEY absente : test réel des clients non lancé.")
+            sys.exit(2)
+        base = os.environ.get("NOMADIA_BASE_URL") or TEST_URL
+    else:
+        key = "sandbox"
+        srv = sandbox_server.make_server(0, credits=10 ** 6)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        base = f"http://127.0.0.1:{srv.server_address[1]}/api"
     tmp = tempfile.mkdtemp()
     good = os.path.join(tmp, "ok.json")
     bad = os.path.join(tmp, "bad.json")
@@ -99,7 +116,7 @@ def main():
     with open(bad, "w", encoding="utf-8") as f:
         json.dump(dict(payload, champ_inconnu=1), f)
     env = {**{k: v for k, v in os.environ.items() if not k.startswith("NOMADIA_")},
-           "NOMADIA_BASE_URL": base, "NOMADIA_TEST_API_KEY": "sandbox", "PYTHONIOENCODING": "utf-8",
+           "NOMADIA_BASE_URL": base, "NOMADIA_TEST_API_KEY": key, "PYTHONIOENCODING": "utf-8",
            "DOTNET_CLI_TELEMETRY_OPTOUT": "1", "DOTNET_NOLOGO": "1"}
     env_nokey = {k: v for k, v in env.items() if k != "NOMADIA_TEST_API_KEY"}
     require_all = os.environ.get("NOMADIA_REQUIRE_ALL_CLIENTS") == "1"
@@ -123,11 +140,13 @@ def main():
             failures.append(f"{name} sans clé : rc={rc} {out[-400:]}")
             continue
         tested.append(name)
-    srv.shutdown()
+    if srv:
+        srv.shutdown()
     shutil.rmtree(tmp, ignore_errors=True)
     for f in failures:
         print("[FAIL]", f)
-    summary = f"clients vérifiés : {', '.join(tested) or 'aucun'}" + (f" ; ignorés (outil absent) : {', '.join(skipped)}" if skipped else "")
+    where = f"API réelle ({base})" if live else "sandbox locale"
+    summary = f"clients vérifiés sur {where} : {', '.join(tested) or 'aucun'}" + (f" ; ignorés (outil absent) : {', '.join(skipped)}" if skipped else "")
     print(summary)
     sys.exit(1 if failures else 0)
 

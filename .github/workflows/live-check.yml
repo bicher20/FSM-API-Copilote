@@ -1,7 +1,8 @@
 name: Test réel (compte test)
 
 # Chaque lundi + à la demande : appelle l'API réelle avec la clé du COMPTE TEST (secret NOMADIA_TEST_API_KEY),
-# ~8 crédits par passage, et vérifie que les réponses ont exactement la forme attendue par le skill.
+# ~80 crédits par passage (API + les 10 clients par langage), et vérifie que les réponses ont exactement la forme
+# attendue par le skill.
 on:
   schedule:
     - cron: "37 6 * * 1"
@@ -34,6 +35,24 @@ jobs:
           python skill/scripts/live_check.py --md live-check.md --save-dir live-responses ${{ inputs.examples && '--examples' || '' }}
           echo "status=$?" >> "$GITHUB_OUTPUT"
           cat live-check.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || echo "Rapport absent : voir le log." >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+      - name: Les 10 clients (Python, JS, TS, Java, C#, PHP, Go, Ruby, shell, PowerShell) contre l'API réelle
+        id: clients
+        env:
+          NOMADIA_TEST_API_KEY: ${{ secrets.NOMADIA_TEST_API_KEY }}
+          NOMADIA_BASE_URL: ${{ vars.NOMADIA_BASE_URL }}
+          NOMADIA_REQUIRE_ALL_CLIENTS: "1"
+        run: |
+          set +e
+          pip install --quiet requests
+          python skill/scripts/test_snippets.py --live > clients.txt 2>&1
+          status=$?
+          cat clients.txt
+          { echo; echo "## Clients par langage (API réelle)"; echo; echo '```'; cat clients.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          { echo; echo "## Clients par langage (API réelle)"; echo; echo '```'; cat clients.txt; echo '```'; } >> live-check.md
+          if [ "$status" = "1" ]; then echo "status=1" >> "$GITHUB_OUTPUT"; else echo "status=0" >> "$GITHUB_OUTPUT"; fi
       - name: Réponses réelles (données de test uniquement)
         if: always()
         uses: actions/upload-artifact@v5
@@ -42,7 +61,7 @@ jobs:
           path: live-responses/
           if-no-files-found: ignore
       - name: Ouvrir une issue en cas d'écart
-        if: steps.live.outputs.status == '1'
+        if: steps.live.outputs.status == '1' || steps.clients.outputs.status == '1'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -51,5 +70,5 @@ jobs:
           if [ -n "$num" ]; then gh issue comment "$num" --body-file live-check.md
           else gh issue create --title "Test réel : écart entre l'API et le skill" --label test-reel --body-file live-check.md; fi
       - name: Échec visible si écart
-        if: steps.live.outputs.status == '1'
+        if: steps.live.outputs.status == '1' || steps.clients.outputs.status == '1'
         run: exit 1

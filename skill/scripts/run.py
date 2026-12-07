@@ -7,7 +7,7 @@ Usage :
     python3 scripts/run.py payload.json              # valide + estime le coût, N'APPELLE PAS
     python3 scripts/run.py payload.json --yes        # appelle réellement, sauve la réponse, analyse
 
-La clé API vient de la variable d'environnement NOMADIA_API_KEY (jamais en argument, jamais
+La clé API vient de la variable d'environnement NOMADIA_TEST_API_KEY (jamais en argument, jamais
 écrite sur disque, jamais affichée). Confirme avec l'utilisateur que c'est bien SA clé avant --yes.
 
 Options :
@@ -78,7 +78,7 @@ def main():
 
     if not a.yes:
         print("\nDry run : rien n'a été envoyé. Pour appeler réellement : relance avec --yes "
-              "(après avoir confirmé que NOMADIA_API_KEY est bien la clé de l'utilisateur).")
+              "(après avoir confirmé que NOMADIA_TEST_API_KEY est bien la clé de l'utilisateur).")
         return
 
     key = os.environ.get("NOMADIA_TEST_API_KEY") or os.environ.get("NOMADIA_API_KEY")  # clé du compte TEST d'abord

@@ -15,7 +15,7 @@ pour agent IA (Claude Code, Cursor, Copilot…) **et** des outils en ligne de co
 
 > 🇬🇧 English: [README.en.md](README.en.md)
 
-> **Version 2.6 — API v1.** Le skill suit la doc publique du Scheduler API du 03/12/2026. Si tu as des
+> **Version 2.7 — API v1.** Le skill suit la doc publique du Scheduler API du 03/12/2026. Si tu as des
 > payloads écrits avant (`sla`, `requirements`, `custom_duration`…), ils doivent être convertis :
 > `python skill/scripts/migrate_payload.py ancien.json -o nouveau.json`. [Détails](skill/CHANGELOG.md).
 
@@ -51,7 +51,15 @@ Puis, **avec un agent IA**, relance-le et dis-lui simplement :
 Il inspecte ton projet, ne te pose que les questions utiles, écrit le payload, le valide, estime le coût et
 fait l'appel — puis te traduit le résultat en chiffres business.
 
-**Sans agent**, une seule commande, `nomadia.py` :
+**Installer sans cloner** (Python 3.10+, aucune dépendance) :
+
+```bash
+pip install "git+https://github.com/bicher20/FSM-API-Copilote"     # commandes `nomadia` et `nomadia-mcp`
+nomadia demo                                                        # premier plan en 10 s, sans clé
+```
+(ou sans rien installer : `uvx --from git+https://github.com/bicher20/FSM-API-Copilote nomadia demo`)
+
+**Depuis le dépôt cloné**, la même commande s'appelle `python skill/scripts/nomadia.py` :
 
 ```bash
 python skill/scripts/nomadia.py demo                  # un premier plan en 10 s, sans clé ni réseau (simulateur)
@@ -118,12 +126,13 @@ Les agents compatibles MCP (Claude Desktop, Claude Code, Cursor, VS Code…) app
 `nomadia_csv_to_payload` · `nomadia_fit_check` · `nomadia_code_snippet` (le client dans ton langage) · `nomadia_schema`.
 
 - **Claude Code** : le fichier `.mcp.json` du dépôt le déclare déjà (lance Claude Code à la racine du dépôt).
-- **Autres clients** : ajoute dans leur configuration MCP :
+- **Autres clients** (Claude Desktop, Cursor, VS Code…), **sans cloner le dépôt** — `uv` installé :
   ```json
-  {"mcpServers": {"nomadia": {"command": "python",
-    "args": ["/chemin/FSM-API-Copilote/skill/scripts/mcp_server.py"],
+  {"mcpServers": {"nomadia": {"command": "uvx",
+    "args": ["--from", "git+https://github.com/bicher20/FSM-API-Copilote", "nomadia-mcp"],
     "env": {"NOMADIA_TEST_API_KEY": "ta clé de test"}}}}
   ```
+  Après `pip install "git+https://github.com/bicher20/FSM-API-Copilote"`, mettre simplement `"command": "nomadia-mcp"`.
 Garde-fous : environnement de **test**, clé jamais passée en argument ni renvoyée, et tout outil payant fait un
 **essai à blanc** (coût maximum) tant que l'agent n'a pas `confirm=true` — après ton accord.
 
