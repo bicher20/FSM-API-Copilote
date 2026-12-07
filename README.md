@@ -19,7 +19,7 @@ pour agent IA (Claude Code, Cursor, Copilot…) **et** des outils en ligne de co
 > payloads écrits avant (`sla`, `requirements`, `custom_duration`…), ils doivent être convertis :
 > `python skill/scripts/migrate_payload.py ancien.json -o nouveau.json`. [Détails](skill/CHANGELOG.md).
 
-> 🧪 **Tester en 45 minutes** : [ESSAI-PILOTE.md](ESSAI-PILOTE.md) · 🗺️ **Démo en ligne** : [23 plans réels dans une vingtaine de métiers, jusqu'à 800 livraisons, à rejouer heure par heure](https://bicher20.github.io/FSM-API-Copilote/)
+> 🧪 **Ton plan en 15 minutes, avec tes adresses** : `nomadia essai mon-essai` ([pas à pas](ESSAI-PILOTE.md)) · 🗺️ **Démo en ligne** : [23 plans réels dans une vingtaine de métiers, jusqu'à 800 livraisons, à rejouer heure par heure](https://bicher20.github.io/FSM-API-Copilote/)
 
 [![Plan réel calculé par l'API : maintenance chauffage et clim à Lyon](skill/assets/demo-plan-lyon.jpg)](https://bicher20.github.io/FSM-API-Copilote/maintenance_cvc_lyon.html)
 <sub>Plan réel renvoyé par l'API (environnement de test) pour 6 techniciens et 25 interventions à Lyon — cliquer pour la carte interactive.</sub>
@@ -209,6 +209,11 @@ Agent-agnostique : tout fonctionne avec n'importe quel agent ayant accès à des
 (Python 3 suffit, aucune dépendance à installer).
 
 ## Pour l'avant-vente
+
+**Pilote avec des prospects** : le kit est dans [`pilote/`](pilote/) (mails d'invitation, grille de suivi, modèle de
+bilan). Les prospects renvoient leur retour par le [formulaire « retour pilote »](https://github.com/bicher20/FSM-API-Copilote/issues/new?template=retour-pilote.yml)
+et `nomadia adoption --md rapport.md` résume l'usage (vues, clones, retours, temps par étape), sans aucun pistage.
+**Faire porter le dépôt par Nomadia** : [PASSAGE-CHEZ-NOMADIA.md](PASSAGE-CHEZ-NOMADIA.md).
 
 `app/index.html` est un copilote de découverte en **chat** (une seule page HTML, sans backend ni clé API, gratuit,
 déployable sur n'importe quel hébergeur statique) : il pose les bonnes questions à un prospect field service,

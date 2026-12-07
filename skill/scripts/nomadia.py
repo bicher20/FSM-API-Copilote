@@ -44,6 +44,7 @@ COMMANDS = {  # commande -> (script, description)
     "map": ("plan_map.py", "carte HTML du plan : payload + réponse (ou --demo)"),
     "mcp": ("mcp_server.py", "serveur MCP pour agents IA (stdio) ; --self-test pour vérifier"),
     "live": ("live_check.py", "test réel sur l'environnement de test (clé NOMADIA_TEST_API_KEY)"),
+    "adoption": ("adoption_report.py", "pilote : rapport d'usage (vues, clones, retours pilote) via gh, sans pistage"),
     "fit": ("fit_check.py", "test d'adéquation en 2 min : API v1 ou offre complète ?"),
     "estimate": ("estimate_integration.py", "ESN : fourchette d'effort d'intégration à partir du dépôt client"),
     "report": ("shadow_report.py", "rapport d'une page sur le journal du mode shadow (--md)"),

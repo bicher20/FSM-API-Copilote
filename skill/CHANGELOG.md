@@ -15,6 +15,10 @@
   ascenseurs avec personnes bloquées, pose solaire, bornes de recharge (IRVE), pare-brise à domicile, ramonage en
   montagne, propreté de bureaux en soirée, dératisation, collecte de bennes, distribution de boissons aux CHR,
   portage de repas, merchandising, visites médicales sur une semaine, vétérinaires équins, toilettage canin.
+- **Kit pilote** (`pilote/`) : invitations, grille de suivi, bilan ; formulaire de retour aligné sur les 6 étapes
+  de `nomadia essai` ; `nomadia adoption` résume l'usage du dépôt et les retours, sans aucun pistage.
+- **Passage chez Nomadia préparé** : `PASSAGE-CHEZ-NOMADIA.md`, `move_repo.py` (réécrit toutes les adresses après
+  transfert), publication PyPI `nomadia-copilote` prête (`publish-pypi.yml`, en sommeil jusqu'à activation).
 - **Tout est expliqué pour lire seul** : bouton « Comment lire ce plan » dans chaque visualiseur (origine du plan,
   carte, frise, planning, analyse, définition de chaque indicateur, non-planifiés, aucune clé pour regarder),
   définitions au survol des indicateurs, questions fréquentes sur le site ; README : section « Clé API :
