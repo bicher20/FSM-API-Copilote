@@ -29,6 +29,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import live_check  # noqa: E402
 import plan_map  # noqa: E402
+import road_routes  # noqa: E402
 
 EXAMPLES = os.path.join(os.path.dirname(HERE), "examples")
 VIEWER = os.path.join(os.path.dirname(HERE), "viewer")
@@ -465,7 +466,8 @@ def sketch(vm, w, h, pad=14, dots=True):
     if pr:
         for r in vm["resources"]:
             if len(r["path"]) > 1:
-                d = " ".join(f"{x},{y}" for x, y in map(pr, r["path"]))
+                line = [p for _rid, seg in road_routes.drawn_lines({"resources": [r]}) for p in seg] if r.get("roads") else r["path"]
+                d = " ".join(f"{x},{y}" for x, y in map(pr, line[:: max(1, len(line) // 400)] + line[-1:]))
                 out.append(f'<polyline points="{d}" fill="none" stroke="{r["color"]}" stroke-width="1.4" '
                            f'stroke-opacity=".8" stroke-linejoin="round"/>')
                 if dots:
@@ -547,7 +549,9 @@ def lang_switch(lang, alt_href):
     return f'<nav class="lang" aria-label="{aria}">' + '<span class="sep" aria-hidden="true">|</span>'.join(out) + "</nav>"
 
 
-def build(out, sandbox=False, refresh_volume=False):
+def build(out, sandbox=False, refresh_volume=False, roads=None):
+    if roads is None:  # par défaut : routes en vrai, pas en aperçu local (le simulateur n'a pas d'accès réseau)
+        roads = not sandbox
     os.makedirs(os.path.join(out, "data"), exist_ok=True)
     os.makedirs(os.path.join(out, "assets"), exist_ok=True)
     os.makedirs(os.path.join(out, "en"), exist_ok=True)
@@ -560,6 +564,15 @@ def build(out, sandbox=False, refresh_volume=False):
             vm, how = plan_for(name, folder, title, place, desc, units, kind, sandbox, refresh_volume, en=EN.get(name))
             if vm is None:
                 continue
+            if roads:  # tracés routiers (gratuits, OSRM) : la carte suit les routes au lieu de couper par la mer
+                n_ok, n_line = road_routes.add_roads(vm)
+                if n_ok or n_line:
+                    print(f"  {name} : {n_ok} trajets tracés par la route" + (f", {n_line} en ligne droite" if n_line else ""))
+            sea = road_routes.sea_audit(vm)
+            if sea:
+                warn(f"{name} : tracé en pleine mer pour {', '.join(f'{k} ({v})' for k, v in sorted(sea.items()))}")
+            elif sea is not None:
+                print(f"  {name} : aucun tracé en mer")
             with open(os.path.join(out, "data", name + ".json"), "w", encoding="utf-8") as f:
                 json.dump(vm, f, ensure_ascii=False, separators=(",", ":"))
             # même données, mêmes assets : la page anglaise vit dans en/ et pointe vers ../data et ../assets

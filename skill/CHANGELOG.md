@@ -19,7 +19,9 @@
   traduits, raisons des non-planifiés traduites depuis leur code), `README.en.md` complet, `nomadia map … --lang en`.
 - **Adresse de contact hors du dépôt** : le site la lit dans la variable `NOMADIA_CONTACT_EMAIL` (variable du dépôt
   GitHub) ; sans elle, seul le téléphone est affiché.
-- **Petits véhicules sur la carte** : camionnettes pour la livraison, voitures sinon, orientées dans le sens de la
+- **Les tournées suivent les routes** : tracé routier OSRM (OpenStreetMap, sans ferry) calculé à la construction du
+  site, véhicules qui roulent dessus ; contrôle automatique « aucun tracé en pleine mer » à chaque construction.
+- **Petits véhicules sur la carte** (34 px) : camionnettes pour la livraison, voitures sinon, orientées dans le sens de la
   route, à la couleur de leur tournée (une teinte par véhicule quand les tournées sont toutes de la même couleur).
 - **Plus aucune adresse en mer** : le générateur d'exemples vérifie chaque point avec un masque terre/mer mondial
   (`global-land-mask`, outil de développement) ; 100 points corrigés (Côte d'Azur, Marseille, Bretagne, baie de

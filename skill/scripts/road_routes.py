@@ -1,0 +1,158 @@
+#!/usr/bin/env python3
+"""
+Tracés routiers des tournées, pour que la carte suive les routes au lieu de relier les arrêts en ligne droite
+(une ligne droite entre Nice et Antibes passe au-dessus de la mer).
+
+- `add_roads(vm)` complète le modèle du visualiseur (plan_map.viewmodel) : pour chaque ressource,
+  `roads = {"lat,lon>lat,lon": [[lat, lon], …]}`, un tracé par trajet. Les trajets déjà tracés sont gardés.
+  Source : OSRM (routage libre sur OpenStreetMap, profil voiture, sans ferry), un appel par tournée,
+  une seconde d'écart entre deux appels. En cas d'échec, le trajet reste en ligne droite.
+- `sea_audit(vm)` compte les morceaux de tracé franchement en mer (à plus d'environ 1 km de toute terre), avec le
+  masque terre/mer `global-land-mask` s'il est installé. Utilisé par build_demo_site.py à chaque construction.
+
+Les temps et distances affichés restent ceux de l'API Nomadia : le tracé ne sert qu'au dessin.
+"""
+import json
+import math
+import os
+import time
+import urllib.request
+
+OSRM = os.environ.get("OSRM_URL", "https://router.project-osrm.org")
+UA = "FSM-API-Copilote/demo (+https://github.com/bicher20/FSM-API-Copilote)"
+MAX_WP = 90  # points de passage par appel
+
+
+def key(a, b):
+    return f"{a[0]},{a[1]}>{b[0]},{b[1]}"
+
+
+def _simplify(pts, tol=0.00012):
+    """Douglas-Peucker (degrés), garde les extrémités."""
+    if len(pts) < 3:
+        return pts
+    keep = [False] * len(pts)
+    keep[0] = keep[-1] = True
+    stack = [(0, len(pts) - 1)]
+    while stack:
+        i, j = stack.pop()
+        (y1, x1), (y2, x2) = pts[i], pts[j]
+        dx, dy = x2 - x1, y2 - y1
+        n = math.hypot(dx, dy) or 1e-12
+        best, idx = 0.0, None
+        for k in range(i + 1, j):
+            y, x = pts[k]
+            d = abs(dy * (x - x1) - dx * (y - y1)) / n
+            if d > best:
+                best, idx = d, k
+        if idx is not None and best > tol:
+            keep[idx] = True
+            stack += [(i, idx), (idx, j)]
+    return [p for p, k in zip(pts, keep) if k]
+
+
+def _request(points, timeout=40):
+    coords = ";".join(f"{lon:.5f},{lat:.5f}" for lat, lon in points)
+    url = f"{OSRM}/route/v1/driving/{coords}?overview=full&geometries=geojson&steps=false&exclude=ferry"
+    req = urllib.request.Request(url, headers={"User-Agent": UA})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        data = json.loads(r.read())
+    if data.get("code") != "Ok":
+        raise RuntimeError(data.get("code"))
+    return data
+
+
+def _split(points, data):
+    """Découpe le tracé complet en un tracé par trajet, aux points de passage recalés sur la route."""
+    line = [[c[1], c[0]] for c in data["routes"][0]["geometry"]["coordinates"]]
+    snapped = [[w["location"][1], w["location"][0]] for w in data["waypoints"]]
+    cuts, start = [0], 0
+    for w in snapped[1:-1]:
+        best, bi = float("inf"), start
+        for i in range(start, len(line)):
+            d = (line[i][0] - w[0]) ** 2 + (line[i][1] - w[1]) ** 2
+            if d < best:
+                best, bi = d, i
+            if d == 0:
+                break
+        cuts.append(bi)
+        start = bi
+    cuts.append(len(line) - 1)
+    legs = []
+    for n in range(len(points) - 1):
+        seg = line[cuts[n]:cuts[n + 1] + 1] or [points[n], points[n + 1]]
+        seg = [list(points[n])] + seg + [list(points[n + 1])]  # du vrai point au vrai point
+        legs.append([[round(a, 5), round(b, 5)] for a, b in _simplify(seg)])
+    return legs
+
+
+def tour_points(r):
+    """Suite des positions parcourues par la ressource, d'après ses trajets (jour après jour)."""
+    seq = []
+    for s in r.get("steps", []):
+        if s[0] == "t" and s[3] and s[4] and s[3] != s[4]:
+            if not seq or seq[-1] != s[3]:
+                seq.append(s[3])
+            seq.append(s[4])
+    return seq
+
+
+def add_roads(vm, pause=1.1, log=print):
+    """Ajoute les tracés manquants ; renvoie (trajets tracés, trajets restés en ligne droite)."""
+    done = straight = 0
+    for r in vm.get("resources", []):
+        seq = tour_points(r)
+        if len(seq) < 2:
+            continue
+        roads = r.setdefault("roads", {})
+        if all(key(a, b) in roads for a, b in zip(seq, seq[1:])):
+            continue
+        for i in range(0, len(seq) - 1, MAX_WP - 1):
+            chunk = seq[i:i + MAX_WP]
+            legs = None
+            for attempt in range(3):
+                try:
+                    legs = _split(chunk, _request(chunk))
+                    break
+                except Exception as e:  # réseau, quota, point hors réseau routier
+                    err = e
+                    time.sleep(pause * (attempt + 2))
+            time.sleep(pause)
+            if legs is None:
+                log(f"  tracé routier indisponible pour {r['id']} ({err}) : lignes droites")
+                straight += len(chunk) - 1
+                continue
+            for a, b, g in zip(chunk, chunk[1:], legs):
+                roads[key(a, b)] = g
+                done += 1
+    if done:
+        vm.setdefault("meta", {})["roads"] = "osrm"
+    return done, straight
+
+
+def drawn_lines(vm):
+    """Ce que la carte dessine, tournée par tournée : tracés routiers s'ils existent, sinon lignes droites."""
+    for r in vm.get("resources", []):
+        roads = r.get("roads", {})
+        seq = tour_points(r)
+        for a, b in zip(seq, seq[1:]):
+            yield r["id"], roads.get(key(a, b)) or [a, b]
+
+
+def sea_audit(vm, step=0.003, margin=0.009):
+    """Nombre de points de tracé en pleine mer (point et ses 4 voisins à ~1 km en mer). None sans masque."""
+    try:
+        from global_land_mask import globe
+    except ImportError:
+        return None
+    land = globe.is_land
+    bad = {}
+    for rid, line in drawn_lines(vm):
+        for (a, b), (c, d) in zip(line, line[1:]):
+            n = max(1, int(math.hypot(c - a, d - b) / step))
+            for k in range(n + 1):
+                la, lo = a + (c - a) * k / n, b + (d - b) * k / n
+                if not land(la, lo) and not any(land(la + dy, lo + dx) for dy, dx in
+                                                ((margin, 0), (-margin, 0), (0, margin * 1.4), (0, -margin * 1.4))):
+                    bad[rid] = bad.get(rid, 0) + 1
+    return bad

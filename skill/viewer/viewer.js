@@ -74,7 +74,8 @@
         h.push("<h3>La carte</h3><ul><li>" + groupTxt + "</li>" +
           "<li>Rond blanc cerclé : intervention à venir. Rond plein : intervention terminée. Contour rouge : arrivée en retard. Rond gris en pointillés : intervention que l'API n'a pas pu placer.</li>" +
           "<li>Carré foncé : point de départ (agence, dépôt, hub). Petit véhicule : une ressource, à l'heure affichée en bas ; il avance dans le sens de la route, et un cercle pulse autour quand elle est en intervention.</li>" +
-          "<li>Les traits relient les arrêts dans l'ordre, en ligne droite : ce n'est pas l'itinéraire routier. Les temps et distances, eux, viennent de l'API.</li>" +
+          (c.roads ? "<li>Les traits suivent les routes (tracé indicatif d'OpenStreetMap, sans ferry) ; les temps et distances affichés, eux, sont ceux calculés par l'API.</li>"
+                   : "<li>Les traits relient les arrêts dans l'ordre, en ligne droite : ce n'est pas l'itinéraire routier. Les temps et distances, eux, viennent de l'API.</li>") +
           "<li>Cliquez sur une tournée (ou sur son nom à gauche) pour l'isoler ; cliquez encore pour tout revoir. Les pastilles d'agence masquent ou affichent une agence.</li></ul>");
         h.push("<h3>La frise du bas</h3><ul><li>▶ rejoue la journée ; trois vitesses. Vous pouvez aussi glisser le curseur, ou appuyer sur Espace.</li>" +
           "<li>La courbe montre combien de " + c.R + " sont en intervention à chaque instant ; la partie ambrée est le temps déjà écoulé.</li>" +
@@ -174,7 +175,8 @@
         h.push("<h3>The map</h3><ul><li>" + groupTxt + "</li>" +
           "<li>White circle with a coloured outline: upcoming job. Solid circle: completed job. Red outline: late arrival. Grey dashed circle: a job the API could not place.</li>" +
           "<li>Dark square: starting point (branch, depot, hub). Small vehicle: a resource, at the time shown at the bottom; it points the way it is driving, and a ring pulses around it while the resource is on a job.</li>" +
-          "<li>Lines join the stops in order, as straight lines: they are not the road route. Times and distances, however, come from the API.</li>" +
+          (c.roads ? "<li>Lines follow the roads (indicative OpenStreetMap routing, no ferries); the times and distances shown are the ones computed by the API.</li>"
+                   : "<li>Lines join the stops in order, as straight lines: they are not the road route. Times and distances, however, come from the API.</li>") +
           "<li>Click a route (or its name on the left) to isolate it; click again to see everything. The branch chips show or hide a branch.</li></ul>");
         h.push("<h3>The timeline at the bottom</h3><ul><li>▶ replays the day, at three speeds. You can also drag the cursor or press Space.</li>" +
           "<li>The curve shows how many " + c.R + " are on a job at any moment; the amber part is the time already elapsed.</li>" +
@@ -328,6 +330,8 @@
       if (t <= s[2]) {
         if (s[0] === "t" && s[3] && s[4]) {
           var k = s[2] > s[1] ? (t - s[1]) / (s[2] - s[1]) : 1;
+          var g = roadOf(r, s[3], s[4]);
+          if (g) return alongRoad(g, k);
           return { p: [s[3][0] + (s[4][0] - s[3][0]) * k, s[3][1] + (s[4][1] - s[3][1]) * k], mode: "travel", h: heading(s[3], s[4]) };
         }
         return { p: s[3] || last, mode: s[0] === "v" ? "visit" : s[0] === "b" ? "break" : "travel", job: s[4] };
@@ -336,6 +340,37 @@
     }
     return { p: r.path.length ? r.path[r.path.length - 1] : last, mode: "idle" };
   }
+  /* ---------- tracés routiers (r.roads, ajoutés par le site de démo) : la carte suit les routes ---------- */
+  function rkey(a, b) { return a[0] + "," + a[1] + ">" + b[0] + "," + b[1]; }
+  function roadOf(r, a, b) {
+    var g = r.roads && r.roads[rkey(a, b)];
+    if (!g || g.length < 2) return null;
+    if (!g.cum) {  // longueurs cumulées, calculées une fois
+      var c = [0], cl = Math.cos(g[0][0] * Math.PI / 180);
+      for (var i = 1; i < g.length; i++) c.push(c[i - 1] + Math.hypot((g[i][1] - g[i - 1][1]) * cl, g[i][0] - g[i - 1][0]));
+      g.cum = c;
+    }
+    return g;
+  }
+  function alongRoad(g, k) {
+    var len = g.cum[g.cum.length - 1] * Math.max(0, Math.min(1, k)), i = 1;
+    while (i < g.length - 1 && g.cum[i] < len) i++;
+    var seg = g.cum[i] - g.cum[i - 1], f = seg > 0 ? (len - g.cum[i - 1]) / seg : 1;
+    return { p: [g[i - 1][0] + (g[i][0] - g[i - 1][0]) * f, g[i - 1][1] + (g[i][1] - g[i - 1][1]) * f], mode: "travel", h: heading(g[i - 1], g[i]) };
+  }
+  /* ce qui est dessiné pour une tournée : les routes si elles existent, sinon les arrêts reliés en ligne droite */
+  function drawnLine(r) {
+    if (!r.roads) return r.path;
+    var out = [], st = r.steps;
+    for (var i = 0; i < st.length; i++) {
+      var s = st[i];
+      if (s[0] !== "t" || !s[3] || !s[4] || (s[3][0] === s[4][0] && s[3][1] === s[4][1])) continue;
+      var g = r.roads[rkey(s[3], s[4])] || [s[3], s[4]];
+      for (var j = 0; j < g.length; j++) out.push([g[j][0], g[j][1]]);
+    }
+    return out.length > 1 ? out : r.path;
+  }
+
   /* cap en degrés (0 = nord, sens horaire), pour orienter le véhicule sur la carte */
   function heading(a, b) {
     var dx = (b[1] - a[1]) * Math.cos(a[0] * Math.PI / 180), dy = b[0] - a[0];
@@ -500,7 +535,7 @@
     var bounds = L.latLngBounds([]);
     D.resources.forEach(function (r) {
       if (r.path.length > 1) {
-        var pl = L.polyline(r.path, { color: r.color, weight: 2.5, opacity: 0.85, className: "route-path", interactive: true });
+        var pl = L.polyline(drawnLine(r), { color: r.color, weight: 2.5, opacity: 0.85, className: "route-path", interactive: true });
         pl.bindTooltip(function () { return "<b>" + esc(r.id) + "</b><br>" + plural(r.jobs, "stop") + ", " + NF.format(Math.round(r.km)) + " km"; }, { sticky: true });
         pl.on("click", function () { select(S.sel === r.id ? null : r.id); });
         pl.addTo(map); routeLayers[r.id] = pl;
@@ -537,7 +572,7 @@
     var kind = VAN_RE.test(((D.meta.units || {}).resources || "") + " " + ((((D.meta.i18n || {}).en || {}).units || {}).resources || "")) ? "van" : "car";
     D.resources.forEach(function (r, i) {
       if (!r.jobs) return;
-      var mk = L.marker(r.depot || r.path[0], { icon: L.divIcon({ className: "", html: '<span class="veh" style="--c:' + vehicleColor(r, i) + '">' + vehicleSvg(kind) + "</span>", iconSize: [24, 24] }), keyboard: false, zIndexOffset: 1000 });
+      var mk = L.marker(r.depot || r.path[0], { icon: L.divIcon({ className: "", html: '<span class="veh" style="--c:' + vehicleColor(r, i) + '">' + vehicleSvg(kind) + "</span>", iconSize: [34, 34] }), keyboard: false, zIndexOffset: 1000 });
       mk.bindTooltip(function () { var w = where(r, S.t); return "<b>" + esc(r.id) + "</b><br>" + TX.mode[w.mode] + (w.mode === "visit" && w.job ? " (" + esc(w.job) + ")" : ""); });
       mk.on("click", function () { select(S.sel === r.id ? null : r.id); });
       mk.addTo(map); vehicles[r.id] = { m: mk, r: r, mode: "", h: null };
@@ -848,7 +883,7 @@
       sim: m.source === "sandbox", payloadUrl: m.payload_url ? esc(m.payload_url) : "", computedAt: m.computed_at ? esc(dateText(m.computed_at)) : "",
       R: esc(u.resources || word("resource", 2)), J: esc(u.jobs || word("job", 2)),
       nRes: NF.format(m.volumetry.resources), nJobs: NF.format(m.volumetry.jobs), goal: esc(goalText()),
-      colorBy: D.color_by, groupList: D.groups.map(function (g) { return '<span class="sw" style="background:' + g.color + '"></span>' + esc(g.label); }).join(", "),
+      colorBy: D.color_by, roads: D.resources.some(function (r) { return r.roads && Object.keys(r.roads).length; }), groupList: D.groups.map(function (g) { return '<span class="sw" style="background:' + g.color + '"></span>' + esc(g.label); }).join(", "),
       multiDay: D.days.length > 1, credits: k.credits != null ? NF.format(k.credits) : null,
       un: un, unTxt: NF.format(un), submitted: NF.format(k.submitted)
     });
