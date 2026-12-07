@@ -5,7 +5,7 @@ Tracés routiers des tournées, pour que la carte suive les routes au lieu de re
 
 - `add_roads(vm)` complète le modèle du visualiseur (plan_map.viewmodel) : pour chaque ressource,
   `roads = {"lat,lon>lat,lon": [[lat, lon], …]}`, un tracé par trajet. Les trajets déjà tracés sont gardés.
-  Source : OSRM (routage libre sur OpenStreetMap, profil voiture, sans ferry), un appel par tournée,
+  Source : OSRM (routage libre sur OpenStreetMap, profil voiture ; un passage en ferry serait signalé par sea_audit), un appel par tournée,
   une seconde d'écart entre deux appels. En cas d'échec, le trajet reste en ligne droite.
 - `sea_audit(vm)` compte les morceaux de tracé franchement en mer (à plus d'environ 1 km de toute terre), avec le
   masque terre/mer `global-land-mask` s'il est installé. Utilisé par build_demo_site.py à chaque construction.
@@ -55,7 +55,7 @@ def _simplify(pts, tol=0.00012):
 
 def _request(points, timeout=20):
     coords = ";".join(f"{lon:.5f},{lat:.5f}" for lat, lon in points)
-    url = f"{OSRM}/route/v1/driving/{coords}?overview=full&geometries=geojson&steps=false&exclude=ferry"
+    url = f"{OSRM}/route/v1/driving/{coords}?overview=full&geometries=geojson&steps=false"
     req = urllib.request.Request(url, headers={"User-Agent": UA})
     with urllib.request.urlopen(req, timeout=timeout) as r:
         data = json.loads(r.read())

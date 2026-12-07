@@ -74,7 +74,7 @@
         h.push("<h3>La carte</h3><ul><li>" + groupTxt + "</li>" +
           "<li>Rond blanc cerclé : intervention à venir. Rond plein : intervention terminée. Contour rouge : arrivée en retard. Rond gris en pointillés : intervention que l'API n'a pas pu placer.</li>" +
           "<li>Carré foncé : point de départ (agence, dépôt, hub). Petit véhicule : une ressource, à l'heure affichée en bas ; il avance dans le sens de la route, et un cercle pulse autour quand elle est en intervention.</li>" +
-          (c.roads ? "<li>Les traits suivent les routes (tracé indicatif d'OpenStreetMap, sans ferry) ; les temps et distances affichés, eux, sont ceux calculés par l'API.</li>"
+          (c.roads ? "<li>Les traits suivent les routes (tracé indicatif d'OpenStreetMap) ; les temps et distances affichés, eux, sont ceux calculés par l'API.</li>"
                    : "<li>Les traits relient les arrêts dans l'ordre, en ligne droite : ce n'est pas l'itinéraire routier. Les temps et distances, eux, viennent de l'API.</li>") +
           "<li>Cliquez sur une tournée (ou sur son nom à gauche) pour l'isoler ; cliquez encore pour tout revoir. Les pastilles d'agence masquent ou affichent une agence.</li></ul>");
         h.push("<h3>La frise du bas</h3><ul><li>▶ rejoue la journée ; trois vitesses. Vous pouvez aussi glisser le curseur, ou appuyer sur Espace.</li>" +
@@ -175,7 +175,7 @@
         h.push("<h3>The map</h3><ul><li>" + groupTxt + "</li>" +
           "<li>White circle with a coloured outline: upcoming job. Solid circle: completed job. Red outline: late arrival. Grey dashed circle: a job the API could not place.</li>" +
           "<li>Dark square: starting point (branch, depot, hub). Small vehicle: a resource, at the time shown at the bottom; it points the way it is driving, and a ring pulses around it while the resource is on a job.</li>" +
-          (c.roads ? "<li>Lines follow the roads (indicative OpenStreetMap routing, no ferries); the times and distances shown are the ones computed by the API.</li>"
+          (c.roads ? "<li>Lines follow the roads (indicative OpenStreetMap routing); the times and distances shown are the ones computed by the API.</li>"
                    : "<li>Lines join the stops in order, as straight lines: they are not the road route. Times and distances, however, come from the API.</li>") +
           "<li>Click a route (or its name on the left) to isolate it; click again to see everything. The branch chips show or hide a branch.</li></ul>");
         h.push("<h3>The timeline at the bottom</h3><ul><li>▶ replays the day, at three speeds. You can also drag the cursor or press Space.</li>" +
