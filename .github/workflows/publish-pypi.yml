@@ -1,0 +1,35 @@
+name: Publication PyPI
+
+# Publie le paquet `nomadia-copilote` sur PyPI à chaque release, pour que l'installation devienne
+# `pip install nomadia-copilote` (au lieu de l'adresse GitHub).
+# EN SOMMEIL tant que la variable de dépôt PYPI_PUBLISH ne vaut pas "true". Pour l'activer (une fois) :
+#   1. sur pypi.org, avec le compte de Nomadia : « Publishing » → ajouter un « trusted publisher » GitHub
+#      (propriétaire et nom du dépôt, fichier de workflow : publish-pypi.yml, environnement : pypi) ;
+#   2. dans le dépôt : Settings → Environments → créer « pypi » ;
+#   3. Settings → Secrets and variables → Actions → Variables → PYPI_PUBLISH = true.
+# Aucun mot de passe ni jeton n'est stocké : PyPI fait confiance à ce workflow (OpenID Connect).
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+jobs:
+  publish:
+    if: vars.PYPI_PUBLISH == 'true'
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Vérifier avant de publier
+        run: python install.py --check
+      - name: Construire
+        run: |
+          python -m pip install --upgrade build
+          python -m build
+      - uses: pypa/gh-action-pypi-publish@release/v1
