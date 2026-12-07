@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "nomadia-copilote"
-version = "2.7.0"
+version = "2.8.0"
 description = "Copilote d'intégration du Scheduler API de Nomadia : outils en ligne de commande, serveur MCP, clients dans 10 langages"
 readme = "README.md"
 license = "Apache-2.0"
@@ -29,4 +29,4 @@ include-package-data = false
 
 [tool.setuptools.package-data]
 nomadia_copilote = ["*.md", "*.txt", "scripts/*.py", "scripts/fixtures/*", "examples/*.json", "examples/*.md",
-                    "examples/*/*", "snippets/*", "snippets/*/*", "templates/*/*", "reference/*", "assets/*"]
+                    "examples/*/*", "snippets/*", "snippets/*/*", "templates/*/*", "reference/*", "assets/*", "viewer/*"]

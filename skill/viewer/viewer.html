@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{TITLE}}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js" defer></script>
+{{CSS}}
+</head>
+<body>
+<div class="app" id="app" aria-busy="true">
+  <header class="top">
+    <div class="top-left">
+      {{BACK}}
+      <h1 id="title">{{TITLE}}</h1>
+      <p class="facts" id="facts"></p>
+    </div>
+    <div class="top-right">
+      <p class="source" id="source"></p>
+      <div class="tabs" role="tablist" aria-label="Vues du plan">
+        <button role="tab" id="tab-map" aria-selected="true" aria-controls="view-map">Carte</button>
+        <button role="tab" id="tab-gantt" aria-selected="false" aria-controls="view-gantt">Planning</button>
+        <button role="tab" id="tab-stats" aria-selected="false" aria-controls="view-stats">Analyse</button>
+      </div>
+    </div>
+  </header>
+
+  <aside class="side" aria-label="Indicateurs et ressources">
+    <dl class="kpis" id="kpis"></dl>
+    <section class="groups" id="groups-wrap">
+      <h2 id="groups-title">Agences</h2>
+      <div id="groups" class="group-list"></div>
+    </section>
+    <section class="res">
+      <h2>Tournées <span class="hint" id="res-hint">cliquer pour isoler</span></h2>
+      <ul id="res-list" class="res-list"></ul>
+    </section>
+  </aside>
+
+  <main class="stage">
+    <section id="view-map" role="tabpanel" aria-labelledby="tab-map" class="view">
+      <div id="map" class="map" aria-label="Carte des tournées"></div>
+      <div class="map-legend" aria-hidden="true">
+        <span><i class="lg lg-todo"></i>à venir</span><span><i class="lg lg-done"></i>terminée</span>
+        <span><i class="lg lg-late"></i>en retard</span><span><i class="lg lg-un"></i>non planifiée</span>
+      </div>
+    </section>
+    <section id="view-gantt" role="tabpanel" aria-labelledby="tab-gantt" class="view" hidden>
+      <div class="gantt-legend" aria-hidden="true">
+        <span><i class="gl gl-visit"></i>intervention</span><span><i class="gl gl-prio"></i>prioritaire</span>
+        <span><i class="gl gl-late"></i>en retard</span><span><i class="gl gl-travel"></i>trajet</span>
+        <span><i class="gl gl-break"></i>pause</span><span><i class="gl gl-shift"></i>horaires de travail</span>
+      </div>
+      <div class="gantt" id="gantt"></div>
+    </section>
+    <section id="view-stats" role="tabpanel" aria-labelledby="tab-stats" class="view stats" hidden>
+      <figure class="chart wide"><figcaption>Ressources en intervention, au fil de la journée</figcaption><div class="cbox"><canvas id="c-activity"></canvas></div></figure>
+      <figure class="chart"><figcaption>Ponctualité des interventions</figcaption><div class="cbox short"><canvas id="c-punct"></canvas></div></figure>
+      <figure class="chart" id="fig-reasons"><figcaption>Pourquoi certaines ne sont pas planifiées</figcaption><div class="cbox short"><canvas id="c-reasons"></canvas></div></figure>
+      <figure class="chart wide"><figcaption>Charge de chaque ressource (heures)</figcaption><div class="cbox" id="load-box"><canvas id="c-load"></canvas></div></figure>
+      <details class="table-wrap"><summary>Voir les chiffres par ressource</summary><div id="res-table"></div></details>
+    </section>
+  </main>
+
+  <footer class="ribbon" aria-label="Relecture de la journée">
+    <button class="play" id="play" aria-label="Lire la journée"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="play-icon" d="M8 5v14l11-7z"/></svg></button>
+    <div class="clock"><span id="clock-day"></span><strong id="clock-time">--:--</strong></div>
+    <div class="track">
+      <svg id="activity" class="activity" preserveAspectRatio="none" aria-hidden="true"></svg>
+      <input type="range" id="scrub" min="0" max="1000" value="0" step="1" aria-label="Heure de la journée">
+      <div class="ticks" id="ticks" aria-hidden="true"></div>
+    </div>
+    <div class="speed" role="group" aria-label="Vitesse de lecture">
+      <button data-speed="8">lente</button><button data-speed="24" aria-pressed="true">normale</button><button data-speed="72">rapide</button>
+    </div>
+  </footer>
+  <div class="tip" id="tip" role="tooltip" hidden></div>
+</div>
+{{BOOT}}
+{{JS}}
+</body>
+</html>

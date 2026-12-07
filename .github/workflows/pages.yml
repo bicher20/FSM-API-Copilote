@@ -1,16 +1,25 @@
 name: Démo en ligne
 
-# Site de démo (GitHub Pages) : les exemples par secteur planifiés par l'API RÉELLE (environnement de test),
-# une carte par secteur. Reconstruit chaque lundi, à la demande, et quand les exemples ou la carte changent.
-# Prérequis (une fois) : Settings → Pages → Source : « GitHub Actions ». ~580 crédits par construction.
+# Site de démo (GitHub Pages) : des exemples planifiés par l'API RÉELLE (environnement de test), une page d'accueil
+# animée et un visualiseur par exemple. Reconstruit chaque lundi, à la demande, et quand les exemples ou le
+# visualiseur changent. Prérequis (une fois) : Settings → Pages → Source : « GitHub Actions ».
+# Coût : ~600 crédits par construction ; les 4 grands exemples (~89 000 crédits) ne sont recalculés que si leur
+# fichier a changé, ou à la demande (case « refresh_volume » au lancement manuel).
 on:
   schedule:
     - cron: "47 6 * * 1"
   workflow_dispatch:
+    inputs:
+      refresh_volume:
+        description: "Recalculer aussi les grands exemples (~89 000 crédits)"
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths:
       - "skill/examples/secteurs/**"
+      - "skill/examples/volumetrie/**"
+      - "skill/viewer/**"
       - "skill/scripts/plan_map.py"
       - "skill/scripts/build_demo_site.py"
 
@@ -21,21 +30,23 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - name: Plans réels des 4 secteurs + cartes
+      - name: Plans réels et visualiseurs
         env:
           NOMADIA_TEST_API_KEY: ${{ secrets.NOMADIA_TEST_API_KEY }}
           NOMADIA_BASE_URL: ${{ vars.NOMADIA_BASE_URL }}
-        run: python skill/scripts/build_demo_site.py -o site
+          REFRESH_VOLUME: ${{ inputs.refresh_volume && '--refresh-volume' || '' }}
+        run: python skill/scripts/build_demo_site.py -o site $REFRESH_VOLUME | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:

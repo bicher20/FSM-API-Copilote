@@ -1,162 +1,218 @@
 #!/usr/bin/env python3
 """
-Carte du plan : payload + réponse de l'API -> une page HTML autonome (Leaflet + OpenStreetMap).
+Visualiseur de plan : payload + réponse de l'API -> une page HTML autonome et interactive.
 
-Pour la démo au décideur : chaque tournée en couleur, visites numérotées dans l'ordre, horaires au survol,
-retards signalés, jobs non planifiés en gris avec leur cause, et les indicateurs clés à côté.
+  * carte (Leaflet, fond CARTO) : tournées, dépôts, visites, jobs non planifiés ;
+  * relecture de la journée : une frise horaire qu'on lit ou fait glisser, les ressources se déplacent sur la carte ;
+  * planning : un Gantt par ressource (visites, trajets, pauses, retards), synchronisé avec la frise ;
+  * analyse : activité dans la journée, charge par ressource, ponctualité, causes des non planifiés.
 Les tracés sont des lignes droites entre deux arrêts (pas l'itinéraire routier réel).
 
 Usage :
     python3 plan_map.py payload.json payload.response.json -o plan.html
-    python3 plan_map.py payload.json --demo -o plan.html     # calcule un plan avec la sandbox locale (simulateur)
-Ouvrir plan.html dans un navigateur (connexion internet requise pour le fond de carte).
+    python3 plan_map.py payload.json --demo -o plan.html     # plan du simulateur local (signalé comme tel)
+Le même visualiseur sert au site de démo (build_demo_site.py). Fichiers : skill/viewer/.
 """
 import argparse
-import html
+import hashlib
 import json
 import os
+import re
 import sys
 import threading
 import urllib.request
+from datetime import datetime, timedelta
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+VIEWER = os.path.join(os.path.dirname(HERE), "viewer")
 sys.path.insert(0, HERE)
+import validate_payload as vp  # noqa: E402
 
-COLORS = ["#2563eb", "#16a34a", "#ea580c", "#9333ea", "#0891b2", "#db2777", "#ca8a04", "#4f46e5", "#059669", "#dc2626"]
+# Palette catégorielle validée (dataviz : ordre fixe, jamais recyclée) — une couleur par agence/dépôt.
+PALETTE = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"]
+NEUTRAL = "#3d5a80"
 REASONS = {
-    "NoPossibleResources": "aucune ressource n'a les compétences requises",
+    "NoPossibleResources": "aucune ressource n'a les compétences demandées",
     "NoValidTimeWithinSchedulingWindow": "aucun créneau possible dans la fenêtre",
-    "AllPossibleResourcesFull": "toutes les ressources possibles sont pleines",
-    "PossibleResourcesNoShiftAtTime": "pas de shift au bon moment",
+    "AllPossibleResourcesFull": "toutes les ressources possibles sont complètes",
+    "PossibleResourcesNoShiftAtTime": "aucune ressource ne travaille à ce moment",
     "PossibleResourcesDistant": "ressources trop éloignées",
-    "PossibleResourcesHaveMaxJobs": "nombre max de jobs atteint",
+    "PossibleResourcesHaveMaxJobs": "nombre maximal de jobs atteint",
     "AvailableResourcesLittleTime": "pas assez de temps disponible",
+    "UnallocatedForOtherReason": "autre raison",
 }
+GOALS = {"minimize_travel": "Réduire les trajets", "minimize_resources": "Utiliser le moins de ressources",
+         "maximize_on_time_starts": "Arriver à l'heure", "balance_workload": "Équilibrer la charge"}
+PREFIXES = re.compile(r"^(AGENCE|HUB|DEPOT|DÉPÔT|DOM|SITE|ENTREPOT|ENTREPÔT|CABINET)[-_ ]+", re.I)
+DAYS = ["lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim."]
 
 
-def hm(iso):
-    return iso[11:16] if isinstance(iso, str) and len(iso) >= 16 else "?"
+def _dt(s):
+    return datetime.fromisoformat(str(s).replace("Z", "+00:00"))
+
+
+def _secs(v):
+    if isinstance(v, (int, float)):
+        return float(v)
+    return float(vp.iso_duration_to_seconds(v) or 0) if v else 0.0
 
 
 def dur(value):
-    """Durée de la réponse : ISO 8601 (« PT1H30M », format de l'API) ou secondes."""
-    if isinstance(value, str):
-        import validate_payload as vp
-        value = vp.iso_duration_to_seconds(value) or 0
-    s = int(value or 0)
+    """Durée lisible ; accepte l'ISO 8601 de l'API (« PT1H30M ») ou des secondes."""
+    s = int(_secs(value))
     return f"{s // 3600} h {s % 3600 // 60:02d}" if s >= 3600 else f"{s // 60} min"
 
 
-def build_data(payload, resp):
-    loc = {l["id"]: [l["latitude"], l["longitude"]] for l in payload["locations"]}
-    jobs = {j["id"]: j for j in payload["jobs"]}
+def _label(loc_id):
+    base = PREFIXES.sub("", str(loc_id)).replace("_", " ").replace("-", " ").strip()
+    return base.title() if base.isupper() or base.islower() else base
+
+
+def payload_hash(payload):
+    return hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()).hexdigest()[:16]
+
+
+def viewmodel(payload, resp, meta=None):
+    """Modèle compact consommé par skill/viewer/viewer.js (temps en minutes depuis minuit du premier jour)."""
+    meta = dict(meta or {})
+    loc = {l["id"]: (round(l["latitude"], 5), round(l["longitude"], 5)) for l in payload["locations"]}
     rtypes = {t["id"]: t for t in payload.get("resource_types", [])}
-    routes = []
-    for i, r in enumerate(resp.get("routes", [])):
-        visits = [s for s in r.get("steps", []) if s.get("type") == "visit"]
-        if not visits:
-            continue
-        res = next((x for x in payload["resources"] if x["id"] == r["resource_id"]), {})
-        rt = rtypes.get(res.get("cost_level"), {})
-        start = res.get("start_location_id") or rt.get("start_location_id")
-        pts, stops = ([loc[start]] if start in loc else []), []
-        for n, s in enumerate(visits, 1):
-            j = jobs.get(s["job_id"], {})
-            tw = j.get("time_window", {})
-            late = bool(tw.get("latest_start")) and s["start"] > tw["latest_start"]
-            p = loc.get(s.get("location_id") or j.get("location_id"))
-            if not p:
-                continue
-            pts.append(p)
-            stops.append({"n": n, "p": p, "job": s["job_id"], "t": f"{hm(s['start'])}–{hm(s['end'])}", "late": late,
-                          "win": f"{hm(tw.get('earliest_start'))}–{hm(tw.get('latest_start'))}"})
-        end = res.get("end_location_id") or rt.get("end_location_id")
-        if end in loc:
-            pts.append(loc[end])
-        sm = r.get("summary", {})
-        routes.append({"id": r["resource_id"], "color": COLORS[len(routes) % len(COLORS)], "pts": pts, "stops": stops,
-                       "info": f"{sm.get('jobs', len(stops))} visites · trajet {dur(sm.get('travel_time'))} · "
-                               f"{(sm.get('distance_in_metres') or 0) / 1000:.1f} km",
-                       "depot": loc.get(start)})
+    jobs = {j["id"]: j for j in payload["jobs"]}
+    starts = [_dt(s["start"]) for r in payload["resources"] for s in r.get("shifts", [])] or \
+             [_dt(j["time_window"]["earliest_start"]) for j in payload["jobs"]]
+    first = min(starts)
+    t0 = first.replace(hour=0, minute=0, second=0, microsecond=0)
+
+    def m(s):
+        return round((_dt(s) - t0).total_seconds() / 60, 1)
+
+    def depot(r):
+        rt = rtypes.get(r.get("cost_level"), {})
+        sh = (r.get("shifts") or [{}])[0]
+        return r.get("start_location_id") or sh.get("start_location_id") or rt.get("start_location_id")
+
+    depots = {}
+    for r in payload["resources"]:
+        depots.setdefault(depot(r), []).append(r["id"])
+    if 1 < len(depots) <= len(PALETTE):
+        groups = [{"id": d, "label": _label(d), "color": PALETTE[i]} for i, d in enumerate(depots)]
+        gof = {rid: d for d, rids in depots.items() for rid in rids}
+        color_by = "group"
+    elif len(payload["resources"]) <= len(PALETTE):
+        groups = [{"id": r["id"], "label": r["id"], "color": PALETTE[i]} for i, r in enumerate(payload["resources"])]
+        gof = {r["id"]: r["id"] for r in payload["resources"]}
+        color_by = "resource"
+    else:
+        groups = [{"id": "all", "label": "Toutes les ressources", "color": NEUTRAL}]
+        gof = {r["id"]: "all" for r in payload["resources"]}
+        color_by = "none"
+    gcolor = {g["id"]: g["color"] for g in groups}
+
+    routes = {r["resource_id"]: r for r in resp.get("routes", [])}
+    resources = []
+    for r in payload["resources"]:
+        d = depot(r)
+        rt = rtypes.get(r.get("cost_level"), {})
+        end = r.get("end_location_id") or rt.get("end_location_id") or d
+        route = routes.get(r["id"], {})
+        steps, path, pos = [], [], loc.get(d)
+        if pos:
+            path.append(pos)
+        work = trav = dist = 0.0
+        late = n = 0
+        for s in route.get("steps", []):
+            a, b = m(s["start"]), m(s["end"])
+            if s.get("type") == "travel":
+                p1 = loc.get(s.get("start_location_id"), pos)
+                p2 = loc.get(s.get("end_location_id"), p1)
+                steps.append(["t", a, b, p1, p2])
+                trav += b - a
+                dist += float(s.get("distance_in_metres") or 0)
+                if p2:
+                    pos = p2
+            elif s.get("type") == "visit":
+                j = jobs.get(s.get("job_id"), {})
+                tw = j.get("time_window", {})
+                is_late = bool(tw.get("latest_start")) and _dt(s["start"]) > _dt(tw["latest_start"])
+                p = loc.get(s.get("location_id") or j.get("location_id"), pos)
+                steps.append(["v", a, b, p, s.get("job_id"), int(is_late), j.get("priority", "normal"),
+                              m(tw["earliest_start"]) if tw.get("earliest_start") else None,
+                              m(tw["latest_start"]) if tw.get("latest_start") else None])
+                if p:
+                    path.append(p)
+                    pos = p
+                work += b - a
+                late += is_late
+                n += 1
+            elif s.get("type") == "break":
+                steps.append(["b", a, b, pos])
+        if n and loc.get(end):
+            path.append(loc[end])
+        resources.append({"id": r["id"], "group": gof[r["id"]], "color": gcolor[gof[r["id"]]], "depot": loc.get(d),
+                          "shifts": [[m(s["start"]), m(s["end"])] for s in r.get("shifts", [])],
+                          "steps": steps, "path": path if n else [], "jobs": n, "late": late,
+                          "work": round(work), "travel": round(trav), "km": round(dist / 1000, 1),
+                          "skills": r.get("skills", [])})
+
     unalloc = []
     for u in resp.get("unallocated_job_reasons", []):
         j = jobs.get(u["job_id"], {})
-        p = loc.get(j.get("location_id"))
-        if p:
-            unalloc.append({"p": p, "job": u["job_id"], "why": REASONS.get(u.get("unallocated_reason"), u.get("unallocated_reason"))})
+        unalloc.append({"job": u["job_id"], "p": loc.get(j.get("location_id")),
+                        "reason": REASONS.get(u.get("unallocated_reason"), u.get("unallocated_reason") or "non précisée"),
+                        "code": u.get("unallocated_reason")})
+
+    shift_mins = [x for r in resources for s in r["shifts"] for x in s] or [m(first.isoformat()), m(first.isoformat()) + 600]
+    horizon = [min(shift_mins), max(shift_mins)]
+    ndays = int(horizon[1] // 1440) + 1
+    days = [{"label": f"{DAYS[(t0 + timedelta(days=i)).weekday()]} {(t0 + timedelta(days=i)).strftime('%d/%m')}",
+             "start": i * 1440} for i in range(ndays)]
     s = resp.get("summary", {})
-    kpis = [("Jobs planifiés", f"{s.get('jobs_allocated', '?')} / {s.get('jobs_submitted', '?')}"),
-            ("Ressources utilisées", s.get("resources_used", "?")),
-            ("Temps de travail", dur(s.get("work_time"))), ("Temps de trajet", dur(s.get("travel_time"))),
-            ("Distance", f"{(s.get('distance_in_metres') or 0) / 1000:.1f} km"),
-            ("Démarrages en retard", s.get("late_starts", 0))]
     usage = resp.get("usage") or {}
-    return {"routes": routes, "unalloc": unalloc, "kpis": kpis, "plan": usage.get("plan"),
-            "credits": usage.get("credits_consumed")}
+    kpis = {"allocated": s.get("jobs_allocated", sum(r["jobs"] for r in resources)),
+            "submitted": s.get("jobs_submitted", len(payload["jobs"])),
+            "used": s.get("resources_used", sum(1 for r in resources if r["jobs"])), "resources": len(resources),
+            "work_h": round(_secs(s.get("work_time")) / 3600, 1), "travel_h": round(_secs(s.get("travel_time")) / 3600, 1),
+            "km": round(float(s.get("distance_in_metres") or 0) / 1000, 1),
+            "late": s.get("late_starts", sum(r["late"] for r in resources)),
+            "credits": usage.get("credits_consumed"), "plan": usage.get("plan")}
+    meta.setdefault("title", "Plan de tournées")
+    meta.setdefault("source", "sandbox" if usage.get("plan") == "sandbox" else "api")
+    meta["goal"] = GOALS.get(payload.get("optimization_goal", "minimize_travel"), payload.get("optimization_goal"))
+    meta["volumetry"] = {"resources": len(payload["resources"]), "jobs": len(payload["jobs"]), "days": ndays}
+    meta["payload_hash"] = payload_hash(payload)
+    return {"v": 2, "meta": meta, "kpis": kpis, "groups": groups, "color_by": color_by, "days": days,
+            "horizon": horizon, "resources": resources, "unallocated": unalloc}
 
 
-TEMPLATE = """<!DOCTYPE html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>__TITLE__</title>
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<style>
- *{box-sizing:border-box} body{margin:0;font-family:"Segoe UI",Helvetica,Arial,sans-serif;color:#0f172a;display:flex;height:100vh}
- aside{width:340px;overflow:auto;padding:20px;border-right:1px solid #e2e8f0;background:#f8fafc}
- #map{flex:1} h1{font-size:18px;margin:0 0 4px} .sub{color:#64748b;font-size:12px;margin-bottom:16px}
- .kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:18px}
- .kpi{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:10px}
- .kpi b{display:block;font-size:18px} .kpi span{font-size:11px;color:#64748b}
- h2{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:#475569;margin:16px 0 8px}
- .route{display:flex;gap:10px;align-items:flex-start;padding:8px;border-radius:8px;cursor:pointer}
- .route:hover{background:#eef2ff} .dot{width:12px;height:12px;border-radius:50%;margin-top:4px;flex:none}
- .route b{font-size:13px} .route div div{font-size:12px;color:#475569}
- .un{font-size:12px;color:#334155;padding:4px 0} .un b{color:#0f172a}
- .note{font-size:11px;color:#94a3b8;margin-top:18px;line-height:1.4}
- .num{background:#fff;border:2px solid;border-radius:50%;width:24px;height:24px;line-height:20px;text-align:center;font:700 11px/20px sans-serif}
- .late{background:#fee2e2}
- @media (max-width:760px){body{flex-direction:column}aside{width:auto;max-height:45vh;border-right:0;border-bottom:1px solid #e2e8f0}}
-</style></head><body>
-<aside><h1>__TITLE__</h1><div class="sub">__SUB__</div><div class="kpis" id="kpis"></div>
-<h2>Tournées</h2><div id="routes"></div><div id="unwrap"></div>
-<div class="note">Lignes droites entre les arrêts (pas l'itinéraire routier). Cercle rouge : démarrage après la fenêtre.
-Fond de carte © contributeurs OpenStreetMap.</div></aside>
-<div id="map"></div>
-<script>
-const D = __DATA__;
-const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-document.getElementById('kpis').innerHTML = D.kpis.map(([k,v]) => `<div class="kpi"><b>${esc(v)}</b><span>${esc(k)}</span></div>`).join('');
-const map = L.map('map').setView([46.6, 2.4], 6); L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19,
-  attribution: '&copy; OpenStreetMap'}).addTo(map);
-const all = [], layers = {};
-D.routes.forEach(r => {
-  const g = L.layerGroup().addTo(map); layers[r.id] = g;
-  if (r.pts.length > 1) L.polyline(r.pts, {color: r.color, weight: 4, opacity: .8}).addTo(g);
-  if (r.depot) L.circleMarker(r.depot, {radius: 7, color: '#0f172a', fillColor: r.color, fillOpacity: 1}).bindTooltip(`Dépôt ${esc(r.id)}`).addTo(g);
-  r.stops.forEach(s => { all.push(s.p);
-    L.marker(s.p, {icon: L.divIcon({className: '', html: `<div class="num ${s.late ? 'late' : ''}" style="border-color:${s.late ? '#dc2626' : r.color}">${s.n}</div>`, iconSize: [24, 24], iconAnchor: [12, 12]})})
-     .bindPopup(`<b>${esc(s.job)}</b><br>${esc(r.id)} · visite ${s.n}<br>${esc(s.t)}<br>fenêtre ${esc(s.win)}${s.late ? '<br><b style="color:#dc2626">en retard</b>' : ''}`).addTo(g); });
-});
-D.unalloc.forEach(u => { all.push(u.p); L.circleMarker(u.p, {radius: 8, color: '#64748b', fillColor: '#cbd5e1', fillOpacity: .9, dashArray: '3'})
-  .bindPopup(`<b>${esc(u.job)}</b><br>non planifié : ${esc(u.why)}`).addTo(map); });
-D.routes.forEach(r => r.depot && all.push(r.depot));
-if (all.length) map.fitBounds(all, {padding: [30, 30]});
-document.getElementById('routes').innerHTML = D.routes.map(r => `<div class="route" data-id="${esc(r.id)}"><span class="dot" style="background:${r.color}"></span><div><b>${esc(r.id)}</b><div>${esc(r.info)}</div></div></div>`).join('') || '<div class="un">Aucune tournée.</div>';
-document.querySelectorAll('.route').forEach(el => el.onclick = () => { const g = layers[el.dataset.id]; const pts = []; g.eachLayer(l => l.getLatLng ? pts.push(l.getLatLng()) : l.getLatLngs && pts.push(...l.getLatLngs())); if (pts.length) map.fitBounds(pts, {padding: [40, 40]}); });
-if (D.unalloc.length) document.getElementById('unwrap').innerHTML = '<h2>Non planifiés</h2>' + D.unalloc.map(u => `<div class="un"><b>${esc(u.job)}</b> — ${esc(u.why)}</div>`).join('');
-</script></body></html>
-"""
+def _read(name):
+    with open(os.path.join(VIEWER, name), encoding="utf-8") as f:
+        return f.read()
 
 
-def render(payload, resp, title="Plan de tournées Nomadia"):
-    data = build_data(payload, resp)
-    sub = "Calculé par l'API Scheduler de Nomadia"
-    if data["plan"] == "sandbox":
-        sub = "SIMULATEUR local (sandbox) — plan non représentatif du moteur Nomadia"
-    elif data["credits"] is not None:
-        sub += f" · {data['credits']} crédits"
-    return (TEMPLATE.replace("__TITLE__", html.escape(title)).replace("__SUB__", html.escape(sub))
-            .replace("__DATA__", json.dumps(data, ensure_ascii=False).replace("</", "<\\/")))
+def _json_for_script(data):
+    return json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+
+
+def page(title, data=None, data_url=None, assets_prefix=None, back_href=None):
+    """Page du visualiseur. Autonome (CSS, JS et données en ligne) si assets_prefix est None."""
+    import html as _h
+    tpl = _read("viewer.html")
+    if assets_prefix is None:
+        css, js = f"<style>{_read('viewer.css')}</style>", f"<script>{_read('viewer.js')}</script>"
+    else:
+        css = f'<link rel="stylesheet" href="{assets_prefix}viewer.css">'
+        js = f'<script src="{assets_prefix}viewer.js" defer></script>'
+    boot = (f"<script>window.NOMADIA_PLAN={_json_for_script(data)};</script>" if data is not None else
+            f"<script>window.NOMADIA_PLAN_URL={json.dumps(data_url)};</script>")
+    back = f'<a class="back" href="{_h.escape(back_href)}">Tous les exemples</a>' if back_href else ""
+    return (tpl.replace("{{TITLE}}", _h.escape(title)).replace("{{CSS}}", css).replace("{{JS}}", js)
+            .replace("{{BOOT}}", boot).replace("{{BACK}}", back))
+
+
+def render(payload, resp, title="Plan de tournées Nomadia", meta=None):
+    meta = dict(meta or {})
+    meta.setdefault("title", title)
+    return page(meta["title"], data=viewmodel(payload, resp, meta))
 
 
 def demo_response(payload):
@@ -174,7 +230,7 @@ def demo_response(payload):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Carte HTML d'un plan Nomadia.")
+    ap = argparse.ArgumentParser(description="Visualiseur HTML d'un plan Nomadia.")
     ap.add_argument("payload")
     ap.add_argument("response", nargs="?")
     ap.add_argument("--demo", action="store_true", help="plan calculé par la sandbox locale (simulateur)")
@@ -192,7 +248,7 @@ def main():
         ap.error("donner la réponse de l'API (payload.response.json), ou --demo")
     with open(a.output, "w", encoding="utf-8") as f:
         f.write(render(payload, resp, a.title))
-    print(f"Carte : {a.output}  (à ouvrir dans un navigateur)")
+    print(f"Plan : {a.output}  (à ouvrir dans un navigateur)")
 
 
 if __name__ == "__main__":

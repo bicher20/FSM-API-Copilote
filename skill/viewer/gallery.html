@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tournées planifiées par l'API Scheduler de Nomadia : exemples</title>
+<meta name="description" content="Des plans de tournées réels, de 6 à 1 200 interventions, calculés par l'API Scheduler de Nomadia. Carte animée, planning et analyse pour chaque exemple.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<style>
+:root { --ink:#14213d; --ink-2:#4a5568; --ink-3:#7a8699; --page:#e9edf2; --panel:#fff; --line:#d8dee6; --line-2:#eef1f5;
+  --time:#e08a00; --good:#0a8a1f; --focus:#1d4ed8; --font:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --cond:"IBM Plex Sans Condensed","IBM Plex Sans",system-ui,sans-serif; }
+* { box-sizing:border-box; }
+body { margin:0; font:16px/1.5 var(--font); color:var(--ink); background:var(--page); font-variant-numeric:tabular-nums; }
+a { color:inherit; }
+:focus-visible { outline:2px solid var(--focus); outline-offset:3px; }
+.wrap { max-width:1180px; margin:0 auto; padding:0 28px; }
+
+.hero { background:var(--panel); border-bottom:1px solid var(--line); }
+.hero .wrap { display:grid; grid-template-columns:minmax(0,5fr) minmax(0,7fr); gap:48px; align-items:center; padding-top:56px; padding-bottom:56px; }
+.hero h1 { font-size:44px; line-height:1.08; letter-spacing:-0.02em; font-weight:600; margin:0 0 18px; max-width:13em; }
+.hero p.lede { font-size:18px; color:var(--ink-2); margin:0 0 26px; max-width:30em; }
+.totals { display:flex; gap:32px; margin:0 0 30px; padding:0; }
+.totals div { display:flex; flex-direction:column; max-width:11em; }
+.totals dd { order:-1; }
+.totals dd { margin:0; font-size:30px; font-weight:600; letter-spacing:-0.01em; line-height:1.1; }
+.totals dt { font-size:13px; color:var(--ink-2); }
+.cta { display:inline-flex; align-items:center; gap:10px; background:var(--ink); color:#fff; text-decoration:none; font-weight:500;
+  padding:12px 20px; border-radius:8px; }
+.cta:hover { background:#24365e; }
+.cta svg { width:16px; height:16px; fill:var(--time); }
+.art { position:relative; margin:0; }
+.art canvas { display:block; width:100%; aspect-ratio:7/5; background:#f4f6f9; border-radius:12px; }
+.art figcaption { font-size:13px; color:var(--ink-2); margin-top:10px; display:flex; justify-content:space-between; gap:12px; }
+.art figcaption a { white-space:nowrap; }
+.src { display:inline-flex; align-items:center; gap:8px; font-size:13px; color:var(--ink-2); margin:0 0 18px; }
+.src i { width:8px; height:8px; border-radius:50%; background:var(--good); box-shadow:0 0 0 3px rgba(10,138,31,.15); }
+.src.sim { color:#8a5300; font-weight:500; } .src.sim i { background:var(--time); box-shadow:0 0 0 3px rgba(224,138,0,.18); }
+
+section.block { padding:56px 0 8px; }
+section.block > .wrap > h2 { font-size:26px; font-weight:600; letter-spacing:-0.01em; margin:0 0 6px; }
+section.block > .wrap > p.sub { color:var(--ink-2); margin:0 0 26px; max-width:46em; }
+
+.big { display:grid; gap:18px; }
+.row { display:grid; grid-template-columns:400px 1fr; background:var(--panel); border:1px solid var(--line); border-radius:12px; overflow:hidden;
+  text-decoration:none; color:inherit; transition:border-color .15s, box-shadow .15s; }
+.row:hover { border-color:#9fb0c8; box-shadow:0 6px 24px rgba(20,33,61,.08); }
+.row svg.sk { width:100%; height:100%; min-height:250px; background:#f4f6f9; display:block; }
+.row .txt { padding:24px 28px; display:flex; flex-direction:column; }
+.row h3 { font-size:21px; line-height:1.25; font-weight:600; margin:0 0 4px; }
+.row .place { font-size:14px; color:var(--ink-2); margin:0 0 10px; }
+.row .desc { margin:0 0 18px; color:var(--ink); max-width:40em; }
+.kp { display:flex; flex-wrap:wrap; gap:8px 28px; margin:auto 0 0; padding:16px 0 0; border-top:1px solid var(--line-2); }
+.kp div { display:flex; flex-direction:column; }
+.kp dd { order:-1; }
+.kp dd { margin:0; font-size:20px; font-weight:600; line-height:1.2; white-space:nowrap; }
+.kp dd small { font-size:13px; color:var(--ink-3); font-weight:500; }
+.kp dt { font-size:12px; color:var(--ink-2); }
+.open { margin-top:16px; font-weight:500; font-size:14px; text-decoration:underline; text-underline-offset:3px; text-decoration-color:var(--line); }
+.row:hover .open { text-decoration-color:var(--ink); }
+.miss { background:var(--panel); border:1px dashed var(--line); border-radius:12px; padding:18px 22px; color:var(--ink-2); }
+
+.small { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+.card { display:grid; grid-template-columns:150px 1fr; gap:16px; align-items:center; background:var(--panel); border:1px solid var(--line);
+  border-radius:12px; padding:12px; text-decoration:none; color:inherit; transition:border-color .15s; }
+.card:hover { border-color:#9fb0c8; }
+.card svg.sk { width:150px; height:110px; background:#f4f6f9; border-radius:8px; display:block; }
+.card h3 { font-size:16px; font-weight:600; margin:0 0 2px; }
+.card p { font-size:13px; color:var(--ink-2); margin:0 0 6px; }
+.card .mini { font-size:13px; color:var(--ink); }
+.card .mini b { font-weight:600; }
+
+.how { padding:56px 0 64px; }
+.how .wrap { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:28px; }
+.how h3 { font-size:16px; margin:0 0 6px; font-weight:600; }
+.how p { margin:0; color:var(--ink-2); font-size:14px; }
+.how code { font-family:var(--cond); background:var(--line-2); padding:1px 5px; border-radius:4px; color:var(--ink); }
+footer { border-top:1px solid var(--line); background:var(--panel); font-size:13px; color:var(--ink-2); }
+footer .wrap { padding-top:20px; padding-bottom:24px; display:flex; flex-wrap:wrap; justify-content:space-between; gap:10px; }
+
+@media (max-width: 960px) {
+  .hero .wrap { grid-template-columns:1fr; padding-top:36px; gap:28px; }
+  .hero h1 { font-size:34px; }
+  .row { grid-template-columns:1fr; }
+  .row svg.sk { min-height:200px; aspect-ratio:16/9; }
+  .small { grid-template-columns:1fr; }
+  .how .wrap { grid-template-columns:1fr; }
+}
+@media (max-width: 520px) {
+  .wrap { padding:0 18px; }
+  .totals { gap:20px; } .totals dd { font-size:24px; }
+  .card { grid-template-columns:100px 1fr; } .card svg.sk { width:100px; height:80px; }
+}
+@media (prefers-reduced-motion: reduce) { .row, .card { transition:none; } }
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <div>
+      <p class="src{{SRC_CLASS}}"><i></i>{{SRC_TEXT}}</p>
+      <h1>Des tournées de terrain planifiées en quelques secondes</h1>
+      <p class="lede">Livraisons, maintenance, soins à domicile, fibre : de vrais volumes, envoyés tels quels à l'API Scheduler de Nomadia. Chaque plan se rejoue sur la carte, heure par heure.</p>
+      <dl class="totals">{{TOTALS}}</dl>
+      <a class="cta" href="{{HERO_HREF}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>Rejouer la journée de {{HERO_SHORT}}</a>
+    </div>
+    <figure class="art">
+      <canvas id="art" width="1400" height="1000" role="img" aria-label="{{HERO_ALT}}"></canvas>
+      <figcaption><span>{{HERO_CAPTION}}</span><a href="{{HERO_HREF}}">Ouvrir ce plan</a></figcaption>
+    </figure>
+  </div>
+</header>
+
+<section class="block">
+  <div class="wrap">
+    <h2>Grands volumes</h2>
+    <p class="sub">Des centaines d'interventions, plusieurs dépôts, des compétences, des créneaux clients et des pauses. Les données sont fictives mais construites comme celles d'un vrai client.</p>
+    <div class="big">{{BIG}}</div>
+  </div>
+</section>
+
+<section class="block">
+  <div class="wrap">
+    <h2>Un exemple par métier</h2>
+    <p class="sub">Petits plans pour lire chaque règle une par une : compétences, urgence, insuline à heure fixe, chantier découpé sur deux jours.</p>
+    <div class="small">{{SMALL}}</div>
+  </div>
+</section>
+
+<section class="how">
+  <div class="wrap">
+    <div><h3>D'où viennent ces plans</h3><p>Chaque exemple est un fichier JSON du dépôt, envoyé à <code>POST /v1/schedule</code> sur l'environnement de test. La page affiche la réponse telle quelle.</p></div>
+    <div><h3>Ce que montrent les tracés</h3><p>Des lignes droites entre deux arrêts, pas l'itinéraire routier. Les heures, les distances et les retards sont ceux calculés par l'API.</p></div>
+    <div><h3>Essayer avec vos données</h3><p>Le <a href="https://github.com/bicher20/FSM-API-Copilote">copilote d'intégration</a> transforme un fichier Excel ou CSV en requête valide et trace le plan obtenu.</p></div>
+  </div>
+</section>
+<footer><div class="wrap"><span>Mis à jour le {{DATE}} (UTC). Exemples : <a href="https://github.com/bicher20/FSM-API-Copilote/tree/main/skill/examples">skill/examples</a>.</span>
+<span>Contact : Marouane Bicher, <a href="mailto:marouane.bicher@nomadia.com">marouane.bicher@nomadia.com</a>, +33 7 80 90 16 25</span></div></footer>
+<script>window.HERO={{HERO_DATA}};</script>
+<script>
+(function () {
+  var cv = document.getElementById("art"); if (!cv || !window.HERO) return;
+  var H = window.HERO, ctx = cv.getContext("2d"), W = cv.width, Ht = cv.height;
+  var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var routes = H.routes.map(function (r) {
+    var pts = [], len = 0;
+    for (var i = 0; i < r.p.length; i += 2) pts.push([r.p[i] / 1000 * W, r.p[i + 1] / 1000 * Ht]);
+    var cum = [0];
+    for (var j = 1; j < pts.length; j++) { len += Math.hypot(pts[j][0] - pts[j - 1][0], pts[j][1] - pts[j - 1][1]); cum.push(len); }
+    return { c: r.c, pts: pts, cum: cum, len: len };
+  });
+  function draw(k) {
+    ctx.clearRect(0, 0, W, Ht);
+    ctx.lineJoin = "round"; ctx.lineCap = "round";
+    routes.forEach(function (r) {
+      var stop = r.len * k;
+      ctx.strokeStyle = r.c; ctx.globalAlpha = 0.75; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.moveTo(r.pts[0][0], r.pts[0][1]);
+      var head = r.pts[0];
+      for (var i = 1; i < r.pts.length; i++) {
+        if (r.cum[i] <= stop) { ctx.lineTo(r.pts[i][0], r.pts[i][1]); head = r.pts[i]; }
+        else { var f = (stop - r.cum[i - 1]) / (r.cum[i] - r.cum[i - 1]); head = [r.pts[i - 1][0] + (r.pts[i][0] - r.pts[i - 1][0]) * f, r.pts[i - 1][1] + (r.pts[i][1] - r.pts[i - 1][1]) * f]; ctx.lineTo(head[0], head[1]); break; }
+      }
+      ctx.stroke(); ctx.globalAlpha = 1;
+      ctx.fillStyle = r.c;
+      for (var j = 1; j < r.pts.length - 1; j++) if (r.cum[j] <= stop) { ctx.beginPath(); ctx.arc(r.pts[j][0], r.pts[j][1], 3.2, 0, 6.29); ctx.fill(); }
+      if (k < 1) { ctx.beginPath(); ctx.arc(head[0], head[1], 7, 0, 6.29); ctx.fillStyle = "#fff"; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = r.c; ctx.stroke(); }
+    });
+    (H.depots || []).forEach(function (d) {
+      var x = d[0] / 1000 * W, y = d[1] / 1000 * Ht;
+      ctx.fillStyle = "#14213d"; ctx.fillRect(x - 9, y - 9, 18, 18); ctx.lineWidth = 4; ctx.strokeStyle = d[2]; ctx.strokeRect(x - 9, y - 9, 18, 18);
+    });
+  }
+  if (reduced) return draw(1);
+  var t0 = null, dur = 5200;
+  function frame(now) {
+    if (t0 === null) t0 = now;
+    var k = Math.min(1, (now - t0) / dur), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+    draw(e); if (k < 1) requestAnimationFrame(frame);
+  }
+  draw(0);
+  if ("IntersectionObserver" in window) {
+    var io = new IntersectionObserver(function (es) { if (es[0].isIntersecting) { io.disconnect(); requestAnimationFrame(frame); } }, { threshold: 0.3 });
+    io.observe(cv);
+  } else requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

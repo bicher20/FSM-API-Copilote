@@ -1,21 +1,28 @@
 #!/usr/bin/env python3
 """
-Construit le site de démo (GitHub Pages) : les exemples par secteur planifiés par l'API RÉELLE (environnement de
-test), une carte par secteur et une page d'accueil avec les indicateurs. Lancé chaque semaine par
-.github/workflows/pages.yml : la démo montre toujours ce que l'API répond aujourd'hui.
+Construit le site de démo (GitHub Pages) : des exemples planifiés par l'API RÉELLE (environnement de test),
+une page d'accueil animée et, pour chaque exemple, le visualiseur (carte rejouable, planning, analyse).
+Lancé par .github/workflows/pages.yml.
+
+Coût : les 4 petits exemples par métier sont recalculés à chaque construction (~600 crédits). Les 4 exemples
+à grand volume (~89 000 crédits ensemble) ne sont recalculés que si leur fichier a changé ou si on le demande
+(--refresh-volume) : sinon on reprend le plan déjà publié sur le site, s'il a été calculé pour le même fichier.
 
 Usage :
-    NOMADIA_TEST_API_KEY=… python3 build_demo_site.py -o site/      # appels réels (~580 crédits)
-    python3 build_demo_site.py -o site/ --sandbox                    # aperçu local, plans du SIMULATEUR (marqués)
+    NOMADIA_TEST_API_KEY=… python3 build_demo_site.py -o site/              # appels réels
+    NOMADIA_TEST_API_KEY=… python3 build_demo_site.py -o site/ --refresh-volume
+    python3 build_demo_site.py -o site/ --sandbox                            # aperçu local, plans du SIMULATEUR (marqués)
 """
 import argparse
 import html
 import json
 import os
+import shutil
 import sys
+import urllib.request
 from datetime import datetime, timezone
 
-for _s in (sys.stdin, sys.stdout, sys.stderr):  # Windows : console en UTF-8 (accents, emojis)
+for _s in (sys.stdin, sys.stdout, sys.stderr):  # Windows : console en UTF-8 (accents)
     getattr(_s, "reconfigure", lambda **k: None)(encoding="utf-8", errors="replace")
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -23,89 +30,249 @@ sys.path.insert(0, HERE)
 import live_check  # noqa: E402
 import plan_map  # noqa: E402
 
-SECTORS = [
-    ("maintenance_cvc_lyon", "Maintenance chauffage / clim", "Lyon · 6 techniciens · compétences gaz, froid, électricité · urgences"),
-    ("soins_domicile_marseille", "Soins infirmiers à domicile", "Marseille · 5 infirmières · insuline avant 7 h 45, sans retard possible"),
-    ("livraison_idf", "Livraison d'électroménager", "Île-de-France · 6 camions · créneaux de 2 h · le moins de camions possible"),
-    ("btp_bordeaux_2jours", "Chantiers sur deux jours", "Bordeaux · 4 compagnons · chantiers découpables · charge équilibrée"),
+EXAMPLES = os.path.join(os.path.dirname(HERE), "examples")
+VIEWER = os.path.join(os.path.dirname(HERE), "viewer")
+SITE_URL = os.environ.get("NOMADIA_DEMO_URL", "https://bicher20.github.io/FSM-API-Copilote/")
+
+# (fichier, titre, lieu, description, unités) — les unités nomment les ressources et les jobs dans le métier.
+VOLUME = [
+    ("livraison_paris_1200", "Livraison urbaine : 1 200 colis en une journée", "Paris et petite couronne",
+     "40 camionnettes au départ de Gennevilliers et de Rungis, des créneaux de deux heures et une circulation dense "
+     "(temps de trajet majorés de 35 %).",
+     {"resources": "camionnettes", "jobs": "livraisons", "groups": "Hubs", "short": "1 200 livraisons à Paris"}),
+    ("maintenance_grand_ouest", "Maintenance multi-agences sur deux jours", "Nantes, Rennes, Angers et Le Mans",
+     "48 techniciens répartis dans 4 agences, 7 types de prestation qui demandent chacun leurs compétences, "
+     "des urgences à traiter le matin et la pause déjeuner.",
+     {"resources": "techniciens", "jobs": "interventions", "groups": "Agences"}),
+    ("soins_domicile_lyon", "Soins infirmiers à domicile", "Lyon",
+     "30 infirmières qui partent de chez elles, une tournée le matin et une le soir, et des injections d'insuline "
+     "à heure fixe où aucun retard n'est permis.",
+     {"resources": "infirmières", "jobs": "visites"}),
+    ("fibre_hauts_de_france", "Raccordements fibre", "Lille, Arras et Amiens",
+     "36 techniciens, dont certains équipés d'une nacelle, des interventions de 1 h 30 à 3 h sur deux jours et "
+     "une charge répartie équitablement entre eux.",
+     {"resources": "techniciens", "jobs": "raccordements", "groups": "Dépôts"}),
 ]
-EX = os.path.join(os.path.dirname(HERE), "examples", "secteurs")
+SECTORS = [
+    ("maintenance_cvc_lyon", "Maintenance chauffage et climatisation", "Lyon",
+     "6 techniciens, compétences gaz, froid et électricité, une urgence.", {"resources": "techniciens"}),
+    ("soins_domicile_marseille", "Soins infirmiers à domicile", "Marseille",
+     "5 infirmières, insuline avant 7 h 45 sans retard possible.", {"resources": "infirmières", "jobs": "visites"}),
+    ("livraison_idf", "Livraison d'électroménager", "Île-de-France",
+     "6 camions, créneaux de deux heures, le moins de camions possible.", {"resources": "camions", "jobs": "livraisons"}),
+    ("btp_bordeaux_2jours", "Chantiers sur deux jours", "Bordeaux",
+     "4 compagnons, chantiers découpables, charge équilibrée.", {"resources": "compagnons", "jobs": "chantiers"}),
+]
+NF = lambda n: f"{n:,.0f}".replace(",", " ")  # noqa: E731  (espace fine insécable, à la française)
 
 
-def plan(payload, sandbox):
-    if sandbox:
-        return plan_map.demo_response(payload)
+def call_api(payload, timeout):
     key = os.environ.get("NOMADIA_TEST_API_KEY")
     base = os.environ.get("NOMADIA_BASE_URL") or live_check.DEFAULT_URL
-    st, body = live_check.post(base, "/v1/schedule", key, payload, timeout=180)
+    st, body = live_check.post(base, "/v1/schedule", key, payload, timeout=timeout)
     if st != 200:
         raise RuntimeError(f"HTTP {st} {body.get('code')} {str(body.get('details', ''))[:300]}")
     return body
 
 
-INDEX = """<!DOCTYPE html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Démo — Scheduler API de Nomadia</title>
-<style>
- *{box-sizing:border-box} body{margin:0;font-family:"Segoe UI",Helvetica,Arial,sans-serif;color:#0f172a;background:#f8fafc}
- header{background:linear-gradient(135deg,#1e3a8a,#7c3aed);color:#fff;padding:40px 24px}
- header div,main{max-width:1000px;margin:0 auto} h1{margin:0 0 8px;font-size:28px} header p{margin:0;opacity:.9}
- main{padding:28px 24px} .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
- a.card{display:block;background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:18px;color:inherit;text-decoration:none}
- a.card:hover{border-color:#6366f1;box-shadow:0 4px 18px rgba(99,102,241,.15)}
- .card h2{font-size:17px;margin:0 0 4px} .card p{margin:0 0 12px;color:#475569;font-size:13px}
- .k{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;font-size:12px;color:#475569} .k b{display:block;font-size:18px;color:#1e3a8a;white-space:nowrap}
- .note{margin-top:26px;font-size:13px;color:#475569;line-height:1.5} code{background:#eef2ff;padding:1px 5px;border-radius:4px}
- .badge{display:inline-block;background:__BADGE_BG__;color:#fff;border-radius:6px;padding:2px 8px;font-size:12px;margin-top:10px}
-</style></head><body>
-<header><div><h1>Des tournées planifiées par l'API Scheduler de Nomadia</h1>
-<p>Quatre métiers, des données réalistes, et les plans tels que l'API les renvoie. Cliquez pour voir la carte.</p>
-<span class="badge">__BADGE__</span></div></header>
-<main><div class="grid">__CARDS__</div>
-<div class="note">Mis à jour le __DATE__ (UTC), automatiquement chaque semaine. Payloads : <code>skill/examples/secteurs/</code>.
-Les tracés sont des lignes droites entre deux arrêts (pas l'itinéraire routier). Essayer avec vos données :
-<a href="https://github.com/bicher20/FSM-API-Copilote">FSM-API-Copilote</a> · contact : Marouane Bicher —
-marouane.bicher@nomadia.com — +33 7 80 90 16 25.</div></main></body></html>
-"""
+def previous(name):
+    """Plan déjà publié sur le site (modèle du visualiseur), ou None."""
+    try:
+        req = urllib.request.Request(f"{SITE_URL}data/{name}.json", headers={"User-Agent": "FSM-API-Copilote/site"})
+        with urllib.request.urlopen(req, timeout=30) as r:
+            return json.loads(r.read())
+    except Exception:
+        return None
 
 
-def build(out, sandbox=False):
-    os.makedirs(out, exist_ok=True)
-    cards = []
-    for name, title, sub in SECTORS:
-        with open(os.path.join(EX, name + ".json"), encoding="utf-8") as f:
-            payload = json.load(f)
-        resp = plan(payload, sandbox)
-        with open(os.path.join(out, name + ".html"), "w", encoding="utf-8") as f:
-            f.write(plan_map.render(payload, resp, f"{title} — plan Nomadia"))
-        with open(os.path.join(out, name + ".response.json"), "w", encoding="utf-8") as f:
-            json.dump(resp, f, ensure_ascii=False)
-        s = resp["summary"]
-        cards.append(f'<a class="card" href="{name}.html"><h2>{html.escape(title)}</h2><p>{html.escape(sub)}</p><div class="k">'
-                     f'<span><b>{s["jobs_allocated"]}/{s["jobs_submitted"]}</b>planifiés</span>'
-                     f'<span><b>{s["resources_used"]}</b>ressources</span>'
-                     f'<span><b>{(s.get("distance_in_metres") or 0) / 1000:.0f} km</b>trajet</span>'
-                     f'<span><b>{s.get("late_starts", 0)}</b>retards</span></div></a>')
-        print(f"{name} : {s['jobs_allocated']}/{s['jobs_submitted']} planifiés")
-    badge = ("SIMULATEUR local — aperçu non représentatif" if sandbox else "Plans calculés par l'API réelle (environnement de test)")
-    page = (INDEX.replace("__CARDS__", "".join(cards)).replace("__BADGE__", badge)
-            .replace("__BADGE_BG__", "#b45309" if sandbox else "rgba(255,255,255,.22)")
-            .replace("__DATE__", datetime.now(timezone.utc).strftime("%d/%m/%Y %H:%M")))
+def warn(msg):
+    print(("::warning::" if os.environ.get("GITHUB_ACTIONS") else "[ATTENTION] ") + msg)
+
+
+def plan_for(name, folder, title, place, desc, units, kind, sandbox, refresh_volume):
+    with open(os.path.join(EXAMPLES, folder, name + ".json"), encoding="utf-8") as f:
+        payload = json.load(f)
+    meta = {"title": title, "place": place, "desc": desc, "units": units, "kind": kind,
+            "payload_url": f"https://github.com/bicher20/FSM-API-Copilote/blob/main/skill/examples/{folder}/{name}.json"}
+    if sandbox:
+        meta.update(source="sandbox", computed_at=datetime.now(timezone.utc).strftime("%d/%m/%Y"))
+        return plan_map.viewmodel(payload, plan_map.demo_response(payload), meta), "simulateur"
+    h = plan_map.payload_hash(payload)
+    prev = previous(name)
+    same = bool(prev and prev.get("meta", {}).get("source") == "api" and prev["meta"].get("payload_hash") == h)
+    if kind == "volume" and same and not refresh_volume:
+        prev["meta"].update({k: v for k, v in meta.items()})
+        return prev, "repris du site (même fichier)"
+    try:
+        resp = call_api(payload, timeout=300 if kind == "volume" else 180)
+    except RuntimeError as e:
+        if same:
+            warn(f"{name} : appel en échec ({e}), plan précédent conservé.")
+            prev["meta"].update(meta)
+            return prev, "précédent conservé"
+        warn(f"{name} : appel en échec ({e}), exemple omis.")
+        return None, str(e)
+    meta.update(source="api", computed_at=datetime.now(timezone.utc).strftime("%d/%m/%Y"))
+    return plan_map.viewmodel(payload, resp, meta), "calculé"
+
+
+# ---------- dessins des tournées (SVG statique et données du canevas d'accueil) ----------
+
+def _project(vm, w, h, pad):
+    pts = [p for r in vm["resources"] for p in r["path"]] + [u["p"] for u in vm["unallocated"] if u["p"]]
+    if not pts:
+        return None
+    import math
+    lat0 = sum(p[0] for p in pts) / len(pts)
+    k = math.cos(math.radians(lat0))
+    xs, ys = [p[1] * k for p in pts], [-p[0] for p in pts]
+    x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
+    s = min((w - 2 * pad) / max(x1 - x0, 1e-6), (h - 2 * pad) / max(y1 - y0, 1e-6))
+    ox, oy = (w - s * (x1 - x0)) / 2, (h - s * (y1 - y0)) / 2
+    return lambda p: (round(ox + (p[1] * k - x0) * s, 1), round(oy + (-p[0] - y0) * s, 1))
+
+
+def sketch(vm, w, h, pad=14, dots=True):
+    pr = _project(vm, w, h, pad)
+    out = [f'<svg class="sk" viewBox="0 0 {w} {h}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">']
+    if pr:
+        for r in vm["resources"]:
+            if len(r["path"]) > 1:
+                d = " ".join(f"{x},{y}" for x, y in map(pr, r["path"]))
+                out.append(f'<polyline points="{d}" fill="none" stroke="{r["color"]}" stroke-width="1.4" '
+                           f'stroke-opacity=".8" stroke-linejoin="round"/>')
+                if dots:
+                    out.append("".join(f'<circle cx="{x}" cy="{y}" r="1.7" fill="{r["color"]}"/>'
+                                       for x, y in map(pr, r["path"][1:-1])))
+        for u in vm["unallocated"]:
+            if u["p"]:
+                x, y = pr(u["p"])
+                out.append(f'<circle cx="{x}" cy="{y}" r="2" fill="#fff" stroke="#6b7787" stroke-width="1"/>')
+        seen = set()
+        for r in vm["resources"]:
+            if r["depot"] and tuple(r["depot"]) not in seen and len({tuple(x["depot"] or ()) for x in vm["resources"]}) <= 12:
+                seen.add(tuple(r["depot"]))
+                x, y = pr(r["depot"])
+                out.append(f'<rect x="{x - 4}" y="{y - 4}" width="8" height="8" fill="#14213d" stroke="{r["color"]}" stroke-width="2"/>')
+    out.append("</svg>")
+    return "".join(out)
+
+
+def hero_data(vm):
+    pr = _project(vm, 1400, 1000, 60)
+    routes = []
+    for r in vm["resources"]:
+        if len(r["path"]) > 1:
+            flat = []
+            for x, y in map(pr, r["path"]):
+                flat += [round(x / 1.4), round(y)]
+            routes.append({"c": r["color"], "p": flat})
+    depots, seen = [], set()
+    for r in vm["resources"]:
+        if r["depot"] and tuple(r["depot"]) not in seen and len(seen) < 12:
+            seen.add(tuple(r["depot"]))
+            x, y = pr(r["depot"])
+            depots.append([round(x / 1.4), round(y), r["color"]])
+    return {"routes": routes, "depots": depots}
+
+
+def kpi_block(vm):
+    k, u = vm["kpis"], vm["meta"].get("units", {})
+    pct = round(100 * k["allocated"] / k["submitted"]) if k["submitted"] else 0
+    items = [(f'{NF(k["allocated"])}<small> / {NF(k["submitted"])}</small>', f'{u.get("jobs", "interventions")} planifiées ({pct} %)'),
+             (f'{NF(k["used"])}<small> / {NF(k["resources"])}</small>', u.get("resources", "ressources")),
+             (f'{NF(k["km"])}<small> km</small>', "au total"),
+             (NF(k["late"] or 0), "arrivées en retard" if (k["late"] or 0) > 1 else "arrivée en retard")]
+    if k.get("credits") is not None:
+        items.append((NF(k["credits"]), "crédits"))
+    return "".join(f"<div><dt>{html.escape(b)}</dt><dd>{a}</dd></div>" for a, b in items)
+
+
+def build(out, sandbox=False, refresh_volume=False):
+    os.makedirs(os.path.join(out, "data"), exist_ok=True)
+    os.makedirs(os.path.join(out, "assets"), exist_ok=True)
+    for f in ("viewer.css", "viewer.js"):
+        shutil.copy(os.path.join(VIEWER, f), os.path.join(out, "assets", f))
+    done = {}
+    for kind, folder, items in (("volume", "volumetrie", VOLUME), ("secteur", "secteurs", SECTORS)):
+        for name, title, place, desc, units in items:
+            vm, how = plan_for(name, folder, title, place, desc, units, kind, sandbox, refresh_volume)
+            if vm is None:
+                continue
+            with open(os.path.join(out, "data", name + ".json"), "w", encoding="utf-8") as f:
+                json.dump(vm, f, ensure_ascii=False, separators=(",", ":"))
+            with open(os.path.join(out, name + ".html"), "w", encoding="utf-8") as f:
+                f.write(plan_map.page(f"{title}, plan Nomadia", data_url=f"data/{name}.json",
+                                      assets_prefix="assets/", back_href="./"))
+            done[name] = vm
+            k = vm["kpis"]
+            print(f"{name} : {k['allocated']}/{k['submitted']} planifiés ({how})")
+    if not done:
+        raise RuntimeError("aucun exemple n'a pu être planifié")
+
+    big = []
+    for name, title, place, desc, units in VOLUME:
+        vm = done.get(name)
+        if not vm:
+            big.append(f'<div class="miss"><b>{html.escape(title)}</b> : plan indisponible lors de cette mise à jour.</div>')
+            continue
+        big.append(f'<a class="row" href="{name}.html">{sketch(vm, 400, 260)}<div class="txt">'
+                   f'<h3>{html.escape(title)}</h3><p class="place">{html.escape(place)}</p><p class="desc">{html.escape(desc)}</p>'
+                   f'<dl class="kp">{kpi_block(vm)}</dl><span class="open">Rejouer la journée</span></div></a>')
+    small = []
+    for name, title, place, desc, units in SECTORS:
+        vm = done.get(name)
+        if not vm:
+            continue
+        k = vm["kpis"]
+        small.append(f'<a class="card" href="{name}.html">{sketch(vm, 150, 110, pad=10)}<div><h3>{html.escape(title)}</h3>'
+                     f'<p>{html.escape(place)}. {html.escape(desc)}</p><span class="mini"><b>{k["allocated"]}/{k["submitted"]}</b> planifiées, '
+                     f'<b>{NF(k["km"])} km</b>, <b>{k["late"] or 0}</b> retard{"s" if (k["late"] or 0) > 1 else ""}</span></div></a>')
+
+    hero_name = "livraison_paris_1200" if "livraison_paris_1200" in done else max(done, key=lambda n: done[n]["kpis"]["submitted"])
+    hv = done[hero_name]
+    hk = hv["kpis"]
+    totals = [(NF(sum(v["kpis"]["allocated"] for v in done.values())), "interventions planifiées dans ces exemples"),
+              (NF(sum(v["kpis"]["resources"] for v in done.values())), "ressources"),
+              (NF(max(v["kpis"]["submitted"] for v in done.values())), "jobs dans le plus gros plan")]
+    sim = sandbox or any(v["meta"].get("source") != "api" for v in done.values())
+    hu = hv["meta"].get("units", {})
+    caption = (f'Les {hk["used"]} tournées de {html.escape(hv["meta"]["title"].split(":")[0].strip().lower())}, '
+               f'{html.escape(hv["meta"].get("place", ""))}, telles que l\'API les a calculées.')
+    page = open(os.path.join(VIEWER, "gallery.html"), encoding="utf-8").read()
+    repl = {
+        "{{SRC_CLASS}}": " sim" if sim else "",
+        "{{SRC_TEXT}}": ("SIMULATEUR local : aperçu de mise en page, pas un vrai calcul d'optimisation" if sim else
+                         "Plans calculés par l'API Nomadia (environnement de test)"),
+        "{{TOTALS}}": "".join(f"<div><dt>{b}</dt><dd>{a}</dd></div>" for a, b in totals),
+        "{{HERO_HREF}}": f"{hero_name}.html",
+        "{{HERO_SHORT}}": html.escape(hu.get("short") or hv["meta"]["title"].lower()),
+        "{{HERO_ALT}}": html.escape(f'{hk["used"]} tournées tracées sur un fond clair, une couleur par dépôt'),
+        "{{HERO_CAPTION}}": caption,
+        "{{BIG}}": "".join(big), "{{SMALL}}": "".join(small),
+        "{{DATE}}": datetime.now(timezone.utc).strftime("%d/%m/%Y à %H:%M"),
+        "{{HERO_DATA}}": json.dumps(hero_data(hv), separators=(",", ":")),
+    }
+    for a, b in repl.items():
+        page = page.replace(a, b)
     with open(os.path.join(out, "index.html"), "w", encoding="utf-8") as f:
         f.write(page)
     print(f"Site : {os.path.join(out, 'index.html')}")
+    return done
 
 
 def main():
     ap = argparse.ArgumentParser(description="Site de démo (GitHub Pages).")
     ap.add_argument("-o", "--out", default="site")
     ap.add_argument("--sandbox", action="store_true", help="plans du simulateur local (aperçu, sans clé)")
+    ap.add_argument("--refresh-volume", action="store_true",
+                    help="recalcule aussi les grands exemples (~89 000 crédits) même si leur fichier n'a pas changé")
     a = ap.parse_args()
     if not a.sandbox and not os.environ.get("NOMADIA_TEST_API_KEY"):
         print("NOMADIA_TEST_API_KEY absente : utiliser --sandbox pour un aperçu local.")
         return 2
     try:
-        build(a.out, a.sandbox)
+        build(a.out, a.sandbox, a.refresh_volume)
     except RuntimeError as e:
         print(f"[ERROR] {e}")
         return 1

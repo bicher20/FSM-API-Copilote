@@ -34,7 +34,7 @@ import languages  # noqa: E402
 import recommend_improvements as ri  # noqa: E402
 import validate_payload as vp  # noqa: E402
 
-SERVER = {"name": "nomadia-scheduler", "version": "2.7.0"}
+SERVER = {"name": "nomadia-scheduler", "version": "2.8.0"}
 PROTOCOL = "2025-06-18"
 TEST_URL = "https://scheduler-api-test.nomadia-app.com/api"
 

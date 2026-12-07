@@ -1,5 +1,20 @@
 # Changelog du skill
 
+## 2.8 — 2026-12-07 — Visualiseur rejouable et exemples à grand volume
+- **Nouveau visualiseur de plan** (`skill/viewer/`, utilisé par `nomadia map` et par le site) :
+  - carte où les tournées se dessinent puis où chaque véhicule avance au fil de la journée ;
+  - frise de relecture (lecture, pause, trois vitesses, curseur ; les nuits sont sautées sur les plans de plusieurs jours) ;
+  - planning par ressource (interventions, trajets, pauses, horaires, retards, priorités) ;
+  - graphiques animés : activité au fil de la journée, ponctualité, raisons des non-planifiés, charge par ressource,
+    tableau triable ;
+  - une couleur par agence (2 à 8) ou par ressource, filtres et isolement d'une tournée ; mouvement réduit respecté,
+    utilisable au clavier et sur mobile.
+- **4 exemples à grand volume** (`examples/volumetrie/`, générés par `build_volume_examples.py`) : 1 200 livraisons
+  à Paris, 48 techniciens sur 4 agences et 2 jours, 30 infirmières à Lyon, 230 raccordements fibre.
+- **Site de démo refait** : page d'accueil avec les tournées de Paris qui se dessinent, grands volumes et exemples
+  par métier. Les grands plans ne sont recalculés que si leur fichier change ou à la demande (`--refresh-volume`,
+  case du lancement manuel) ; si l'API échoue, le plan déjà publié est conservé.
+
 ## 2.7 — 2026-12-07 — Installation en une ligne, démo en ligne, test réel dans les 10 langages
 - **Test réel des 10 clients** contre l'API (environnement de test), chaque semaine. Il a trouvé deux écarts
   invisibles sur le simulateur, corrigés :
