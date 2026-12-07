@@ -54,7 +54,7 @@ INDEX = """<!DOCTYPE html>
  a.card{display:block;background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:18px;color:inherit;text-decoration:none}
  a.card:hover{border-color:#6366f1;box-shadow:0 4px 18px rgba(99,102,241,.15)}
  .card h2{font-size:17px;margin:0 0 4px} .card p{margin:0 0 12px;color:#475569;font-size:13px}
- .k{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;font-size:12px;color:#475569} .k b{display:block;font-size:18px;color:#1e3a8a}
+ .k{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;font-size:12px;color:#475569} .k b{display:block;font-size:18px;color:#1e3a8a;white-space:nowrap}
  .note{margin-top:26px;font-size:13px;color:#475569;line-height:1.5} code{background:#eef2ff;padding:1px 5px;border-radius:4px}
  .badge{display:inline-block;background:__BADGE_BG__;color:#fff;border-radius:6px;padding:2px 8px;font-size:12px;margin-top:10px}
 </style></head><body>

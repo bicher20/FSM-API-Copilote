@@ -9,6 +9,10 @@ Copilot…) **and** command-line tools. Python 3 standard library only — nothi
 > Most docs and messages are in French; commands and file formats are language-neutral.
 > The API v1 schema follows Nomadia's public docs (2026-12-03). It has not yet been confirmed by a live call.
 
+**Live demo**: [real plans for 4 industries](https://bicher20.github.io/FSM-API-Copilote/), computed weekly by the real API.
+
+[![Real plan from the API: HVAC maintenance in Lyon](skill/assets/demo-plan-lyon.jpg)](https://bicher20.github.io/FSM-API-Copilote/maintenance_cvc_lyon.html)
+
 ## Start here, by role
 
 | You are… | Start with |

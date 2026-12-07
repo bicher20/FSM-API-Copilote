@@ -21,6 +21,9 @@ pour agent IA (Claude Code, Cursor, Copilot…) **et** des outils en ligne de co
 
 > 🧪 **Tester en 45 minutes** : [ESSAI-PILOTE.md](ESSAI-PILOTE.md) · 🗺️ **Démo en ligne** : [plans réels de 4 métiers](https://bicher20.github.io/FSM-API-Copilote/)
 
+[![Plan réel calculé par l'API : maintenance chauffage et clim à Lyon](skill/assets/demo-plan-lyon.jpg)](https://bicher20.github.io/FSM-API-Copilote/maintenance_cvc_lyon.html)
+<sub>Plan réel renvoyé par l'API (environnement de test) pour 6 techniciens et 25 interventions à Lyon — cliquer pour la carte interactive.</sub>
+
 ## Par où commencer, selon ton rôle
 
 | Tu es… | Ce qui t'importe | Commence par |
