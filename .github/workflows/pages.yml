@@ -23,6 +23,7 @@ on:
       - "skill/viewer/**"
       - "skill/scripts/plan_map.py"
       - "skill/scripts/build_demo_site.py"
+      - "skill/scripts/road_routes.py"
 
 permissions:
   contents: read
