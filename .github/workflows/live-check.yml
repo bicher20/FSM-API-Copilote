@@ -54,6 +54,23 @@ jobs:
           { echo; echo "## Clients par langage (API réelle)"; echo; echo '```'; cat clients.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           { echo; echo "## Clients par langage (API réelle)"; echo; echo '```'; cat clients.txt; echo '```'; } >> live-check.md
           if [ "$status" = "1" ]; then echo "status=1" >> "$GITHUB_OUTPUT"; else echo "status=0" >> "$GITHUB_OUTPUT"; fi
+      - name: Parcours prospect « 15 minutes » en vrai (installation, adresses géocodées, plan, carte)
+        id: essai
+        env:
+          NOMADIA_TEST_API_KEY: ${{ secrets.NOMADIA_TEST_API_KEY }}
+          NOMADIA_BASE_URL: ${{ vars.NOMADIA_BASE_URL }}
+        run: |
+          set +e
+          python -m venv /tmp/prospect && /tmp/prospect/bin/pip install --quiet .   # comme un prospect : paquet installé
+          cd "$RUNNER_TEMP"
+          /tmp/prospect/bin/nomadia essai essai-reel > essai.txt 2>&1           # 1er passage : crée les modèles (adresses)
+          /tmp/prospect/bin/nomadia essai essai-reel --yes >> essai.txt 2>&1    # 2e : géocodage réel, plan réel, carte
+          status=$?
+          test -s essai-reel/plan.html && grep -q '"source":"api"' essai-reel/plan.html || status=1
+          sed -E 's/[A-Za-z0-9_-]{32,}/<masqué>/g' essai.txt > essai-public.txt
+          cat essai-public.txt
+          { echo; echo "## Parcours prospect « nomadia essai » (API réelle)"; echo; echo '```'; cat essai-public.txt; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY" >> "$GITHUB_WORKSPACE/live-check.md"
+          if [ "$status" = "0" ]; then echo "status=0" >> "$GITHUB_OUTPUT"; else echo "status=1" >> "$GITHUB_OUTPUT"; fi
       - name: Réponses réelles (données de test uniquement)
         if: always()
         uses: actions/upload-artifact@v5
@@ -62,7 +79,7 @@ jobs:
           path: live-responses/
           if-no-files-found: ignore
       - name: Ouvrir une issue en cas d'écart
-        if: steps.live.outputs.status == '1' || steps.clients.outputs.status == '1'
+        if: steps.live.outputs.status == '1' || steps.clients.outputs.status == '1' || steps.essai.outputs.status == '1'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -71,7 +88,7 @@ jobs:
           if [ -n "$num" ]; then gh issue comment "$num" --body-file live-check.md
           else gh issue create --title "Test réel : écart entre l'API et le skill" --label test-reel --body-file live-check.md; fi
       - name: Fermer l'issue quand tout est revenu conforme
-        if: steps.live.outputs.status == '0' && steps.clients.outputs.status == '0'
+        if: steps.live.outputs.status == '0' && steps.clients.outputs.status == '0' && steps.essai.outputs.status == '0'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -79,5 +96,5 @@ jobs:
             gh issue close "$num" --comment "✅ Test réel du $(date -u +%d/%m/%Y) entièrement conforme : fermeture automatique. $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
           done
       - name: Échec visible si écart
-        if: steps.live.outputs.status == '1' || steps.clients.outputs.status == '1'
+        if: steps.live.outputs.status == '1' || steps.clients.outputs.status == '1' || steps.essai.outputs.status == '1'
         run: exit 1
