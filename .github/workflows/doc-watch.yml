@@ -5,6 +5,7 @@ name: Veille doc Nomadia
 on:
   schedule:
     - cron: "17 6 * * 1"
+    - cron: "17 6 * * 4"   # second passage le jeudi : GitHub saute parfois un lancement programmé
   workflow_dispatch:
 
 permissions:

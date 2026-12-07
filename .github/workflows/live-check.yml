@@ -6,6 +6,7 @@ name: Test réel (compte test)
 on:
   schedule:
     - cron: "37 6 * * 1"
+    - cron: "37 6 * * 4"   # second passage le jeudi : GitHub saute parfois un lancement programmé
   workflow_dispatch:
     inputs:
       examples:
