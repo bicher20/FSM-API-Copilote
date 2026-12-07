@@ -22,6 +22,7 @@ import argparse
 import json
 import os
 import sys
+import time
 import urllib.error
 import urllib.request
 from datetime import date, timedelta
@@ -57,6 +58,15 @@ def payload(day):
 
 
 def post(base, path, key, body, timeout=60):
+    """Comme les clients : une seule nouvelle tentative, et seulement sur 502/504 ou une erreur réseau."""
+    st, data = _post_once(base, path, key, body, timeout)
+    if st in (0, 502, 504):
+        time.sleep(2)
+        st, data = _post_once(base, path, key, body, timeout)
+    return st, data
+
+
+def _post_once(base, path, key, body, timeout=60):
     req = urllib.request.Request(base.rstrip("/") + path, data=json.dumps(body).encode(), method="POST",
                                  headers={"Content-Type": "application/json", "x-api-key": key,
                                           "User-Agent": "FSM-API-Copilote live_check"})

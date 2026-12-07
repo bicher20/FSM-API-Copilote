@@ -902,7 +902,7 @@
             "type": "number"
           },
           "score": {
-            "type": "integer"
+            "type": "number"
           },
           "quality": {
             "type": "string"
@@ -968,7 +968,10 @@
               "type": "string"
             }
           },
-          "details": {}
+          "details": {
+            "type": "object",
+            "description": "Détail de l'erreur (ex. champs invalides)"
+          }
         }
       }
     }

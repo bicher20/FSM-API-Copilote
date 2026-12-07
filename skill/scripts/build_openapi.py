@@ -107,7 +107,7 @@ SCHEMAS = {
                                            "region", "country_code")}, desc="Au moins un parmi address_line, city, post_code."),
     "GeocodeRequest": obj({"addresses": {**arr("GeocodeAddress"), "minItems": 1, "maxItems": 100}}, ("addresses",)),
     "GeocodeResult": {"type": "object", "properties": {
-        "id": STR, "found": BOOL, "latitude": NUM, "longitude": NUM, "score": INT, "quality": STR,
+        "id": STR, "found": BOOL, "latitude": NUM, "longitude": NUM, "score": NUM, "quality": STR,
         "address_line": STR, "post_code": STR, "city": STR, "region": STR, "country_code": STR}},
     "GeocodeResponse": {"type": "object", "properties": {"results": arr("GeocodeResult"), "usage": ref("UsageSummary")}},
     "ErrorResponse": {"type": "object", "properties": {
@@ -115,7 +115,8 @@ SCHEMAS = {
                                             "trial_no_credits", "no_credits", "account_blocked", "trial_expired",
                                             "result_too_large", "engine_error", "engine_timeout", "geocoding_unavailable"]},
         "error": {"type": "string", "description": "Texte humain : ne pas parser, se fier à `code`"},
-        "addresses": {"type": "array", "items": STR}, "details": {}}},
+        "addresses": {"type": "array", "items": STR},
+        "details": {"type": "object", "description": "Détail de l'erreur (ex. champs invalides)"}}},
 }
 
 

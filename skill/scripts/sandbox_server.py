@@ -190,7 +190,7 @@ def _fake_geocode(addr):
     h = hashlib.sha256(key).digest()
     return {"id": addr.get("id"), "found": True,
             "latitude": round(44.0 + h[0] / 255 * 5, 6), "longitude": round(-1.0 + h[1] / 255 * 7, 6),
-            "score": 50, "quality": "SANDBOX", "address_line": addr.get("address_line"),
+            "score": 50.0, "quality": "SANDBOX", "address_line": addr.get("address_line"),
             "post_code": addr.get("post_code"), "city": addr.get("city"), "region": addr.get("region"),
             "country_code": addr.get("country_code")}
 

@@ -1,0 +1,35 @@
+name: Retour d'essai pilote
+description: 5 minutes pour nous dire comment s'est passé votre essai (ESSAI-PILOTE.md)
+title: "Retour pilote : "
+labels: [retour-pilote]
+body:
+  - type: dropdown
+    id: role
+    attributes:
+      label: Vous êtes
+      options: ["Développeur", "Intégrateur / ESN", "Décideur (DSI, opérations)", "Autre"]
+    validations: {required: true}
+  - type: dropdown
+    id: etape
+    attributes:
+      label: Jusqu'où êtes-vous allé ?
+      options: ["1. Test d'adéquation", "2. Installation", "3. Démo", "4. Mes données validées", "5. Vrai appel sur mes données", "6. Branché dans mon code"]
+    validations: {required: true}
+  - type: input
+    id: temps
+    attributes: {label: "Temps jusqu'au premier plan sur vos données", placeholder: "ex. 25 minutes"}
+  - type: textarea
+    id: blocage
+    attributes: {label: "Premier blocage rencontré", description: "Commande, message d'erreur (sans jamais coller de clé API)"}
+  - type: input
+    id: langage
+    attributes: {label: "Votre langage et votre outil actuel", placeholder: "ex. Java + Excel, C# + logiciel FSM maison"}
+  - type: dropdown
+    id: decision
+    attributes:
+      label: Votre décision aujourd'hui
+      options: ["Je continue", "J'attends quelque chose (précisez)", "Ce n'est pas pour moi"]
+    validations: {required: true}
+  - type: textarea
+    id: pourquoi
+    attributes: {label: "Pourquoi ? Et la chose qui vous ferait passer à l'étape suivante"}

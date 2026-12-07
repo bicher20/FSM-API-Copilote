@@ -19,6 +19,8 @@ pour agent IA (Claude Code, Cursor, Copilot…) **et** des outils en ligne de co
 > payloads écrits avant (`sla`, `requirements`, `custom_duration`…), ils doivent être convertis :
 > `python skill/scripts/migrate_payload.py ancien.json -o nouveau.json`. [Détails](skill/CHANGELOG.md).
 
+> 🧪 **Tester en 45 minutes** : [ESSAI-PILOTE.md](ESSAI-PILOTE.md) · 🗺️ **Démo en ligne** : [plans réels de 4 métiers](https://bicher20.github.io/FSM-API-Copilote/)
+
 ## Par où commencer, selon ton rôle
 
 | Tu es… | Ce qui t'importe | Commence par |
