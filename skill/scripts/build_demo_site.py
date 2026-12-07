@@ -129,7 +129,13 @@ NF = lambda n: f"{n:,.0f}".replace(",", " ")  # noqa: E731  (espace fine insé
 def call_api(payload, timeout):
     key = os.environ.get("NOMADIA_TEST_API_KEY")
     base = os.environ.get("NOMADIA_BASE_URL") or live_check.DEFAULT_URL
-    st, body = live_check.post(base, "/v1/schedule", key, payload, timeout=timeout)
+    import time
+    for wait in (20, 60, 120, None):  # 502 engine_error et 504 sont souvent passagers : on réessaie avant d'abandonner
+        st, body = live_check.post(base, "/v1/schedule", key, payload, timeout=timeout)
+        if st not in (502, 504) or wait is None:
+            break
+        print(f"  HTTP {st} {body.get('code', '')} : nouvel essai dans {wait} s")
+        time.sleep(wait)
     if st != 200:
         raise RuntimeError(f"HTTP {st} {body.get('code')} {str(body.get('details', ''))[:300]}")
     return body
