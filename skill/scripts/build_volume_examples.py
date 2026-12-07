@@ -342,6 +342,249 @@ METIERS = {"sav_electromenager_toulouse": sav_electromenager_toulouse, "ascenseu
            "proprete_bureaux_lille": proprete_bureaux_lille}
 
 
+def _team(rng, sites, per_site, prefix, shifts, skills=lambda i: None, home=False, locs=None):
+    """Ressources rattachées à des sites (agences, dépôts) ; home=True : chacune part de chez elle, autour du site."""
+    res = []
+    for s_, (la, lo) in sites.items():
+        for i in range(per_site):
+            sid = f"SITE-{s_}"
+            if home:
+                hla, hlo = around(rng, la, lo, 8)
+                sid = f"DOM-{prefix}-{s_[:3]}{i + 1:02d}"
+                locs.append({"id": sid, "latitude": hla, "longitude": hlo})
+            r = {"id": f"{s_[:3]}-{prefix}{i + 1:02d}", "start_location_id": sid, "end_location_id": sid, "shifts": shifts}
+            sk = skills(i)
+            if sk:
+                r["skills"] = sk
+            res.append(r)
+    return res
+
+
+def _sites(sites):
+    return [{"id": f"SITE-{s_}", "latitude": la, "longitude": lo} for s_, (la, lo) in sites.items()]
+
+
+def _job(rng, jobs, locs, sites, sigma, jid, **fields):
+    s_ = rng.choice(list(sites))
+    la, lo = around(rng, *sites[s_], sigma)
+    lid = f"L-{jid}"
+    locs.append({"id": lid, "latitude": la, "longitude": lo})
+    jobs.append({"id": jid, "location_id": lid, **fields})
+
+
+def _day(d, a, b, pause=True):
+    sh = {"start": t(d, *a), "end": t(d, *b)}
+    if pause:
+        sh["breaks"] = PAUSE(d)
+    return sh
+
+
+DAYS5 = ["2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18"]
+
+
+def deratisation_bordeaux():
+    """Dératisation et désinsectisation : restaurants avant le service, particuliers sur créneau, pigeons par des spécialistes."""
+    rng = random.Random(101)
+    sites = {"MERIGNAC": (44.8378, -0.6304)}
+    locs = _sites(sites)
+    res = _team(rng, sites, 12, "D", [_day(D1, (6, 30), (16, 0))], lambda i: ["Certibiocide", "Pigeons"] if i % 4 == 0 else ["Certibiocide"])
+    jobs = []
+    for k in range(100):
+        r = rng.random()
+        if r < 0.35:
+            f = {"duration": "PT30M", "priority": "high", "time_window": {"earliest_start": t(D1, 6, 30), "latest_start": t(D1, 10)}}
+        elif r < 0.7:
+            h = rng.choice([8, 10, 13])
+            f = {"duration": "PT45M", "time_window": {"earliest_start": t(D1, h), "latest_start": t(D1, h + 2)}}
+        elif r < 0.92:
+            f = {"duration": "PT1H", "time_window": {"earliest_start": t(D1, 7), "latest_start": t(D1, 15)}}
+        else:
+            f = {"duration": "PT1H30M", "time_window": {"earliest_start": t(D1, 8), "latest_start": t(D1, 14)}, "required_skills": ["Pigeons"]}
+        f.setdefault("required_skills", ["Certibiocide"])
+        _job(rng, jobs, locs, sites, 11, f"TRAIT-{k + 1:04d}", **f)
+    return {"optimization_goal": "maximize_on_time_starts", "locations": locs, "resources": res, "jobs": jobs}
+
+
+def collecte_bennes_nantes():
+    """Collecte de bennes de chantier : poser, échanger, enlever, avec quelques camions grue."""
+    rng = random.Random(102)
+    sites = {"CARQUEFOU": (47.2970, -1.4920), "SAINT-NAZAIRE": (47.2735, -2.2138)}
+    locs = _sites(sites)
+    res = _team(rng, sites, 5, "C", [_day(D1, (6, 0), (16, 0))], lambda i: ["Grue"] if i < 2 else None)
+    ops = [("Échange de benne", "PT50M"), ("Pose de benne", "PT25M"), ("Enlèvement de benne", "PT40M")]
+    jobs = []
+    for k in range(70):
+        lib, du = rng.choice(ops)
+        f = {"duration": du, "time_window": {"earliest_start": t(D1, 7, 30), "latest_start": t(D1, 15)}}
+        if rng.random() < 0.3:
+            h = rng.choice([7, 9, 13])
+            f["time_window"] = {"earliest_start": t(D1, h, 30), "latest_start": t(D1, h + 2, 30)}
+        if rng.random() < 0.12:
+            f["required_skills"] = ["Grue"]
+        _job(rng, jobs, locs, sites, 13, f"BENNE-{k + 1:03d}", **f)
+    return {"optimization_goal": "minimize_travel", "locations": locs, "resources": res, "jobs": jobs}
+
+
+def distribution_boissons_lyon():
+    """Distribution de boissons aux cafés, hôtels et restaurants : livrer avant le coup de feu de midi."""
+    rng = random.Random(103)
+    sites = {"CORBAS": (45.6680, 4.9020)}
+    locs = _sites(sites)
+    res = _team(rng, sites, 14, "L", [_day(D1, (6, 30), (17, 0))])
+    jobs = []
+    for k in range(150):
+        matin = rng.random() < 0.6
+        tw = ({"earliest_start": t(D1, 7), "latest_start": t(D1, 11, 30)} if matin else
+              {"earliest_start": t(D1, 14, 30), "latest_start": t(D1, 16, 30)})
+        _job(rng, jobs, locs, {"LYON": (45.7600, 4.8400)}, 4.5, f"CHR-{k + 1:04d}",
+             duration=rng.choice(["PT15M", "PT20M", "PT25M"]), time_window=tw, priority="high" if matin and rng.random() < 0.3 else "normal")
+    return {"optimization_goal": "minimize_travel", "locations": locs, "resources": res, "jobs": jobs}
+
+
+def delegues_pharma_bretagne():
+    """Visites médicales sur une semaine : 8 délégués, médecins, pharmacies et services hospitaliers."""
+    rng = random.Random(104)
+    sites = {"RENNES": (48.1173, -1.6778), "BREST": (48.3904, -4.4861), "QUIMPER": (47.9960, -4.1020), "VANNES": (47.6582, -2.7608)}
+    locs = _sites(sites)
+    res = _team(rng, sites, 2, "P", [_day(d, (8, 30), (18, 0)) for d in DAYS5], home=True, locs=locs)
+    jobs = []
+    for k in range(240):
+        r = rng.random()
+        if r < 0.15:
+            d = rng.choice(DAYS5)
+            h = rng.choice([9, 11, 14, 16])
+            f = {"duration": "PT45M", "priority": "high", "time_window": {"earliest_start": t(d, h), "latest_start": t(d, h, 30)}}
+        elif r < 0.7:
+            d = rng.choice(DAYS5)
+            f = {"duration": "PT20M", "time_window": ({"earliest_start": t(d, 9), "latest_start": t(d, 12)} if rng.random() < 0.5 else
+                                                      {"earliest_start": t(DAYS5[0], 9), "latest_start": t(DAYS5[-1], 17)})}
+        else:
+            f = {"duration": "PT15M", "priority": "low", "time_window": {"earliest_start": t(DAYS5[0], 9), "latest_start": t(DAYS5[-1], 17, 30)}}
+        _job(rng, jobs, locs, sites, 18, f"VIS-{k + 1:04d}", **f)
+    return {"optimization_goal": "minimize_travel", "locations": locs, "resources": res, "jobs": jobs}
+
+
+def portage_repas_rouen():
+    """Portage de repas à domicile pour personnes âgées : tout livrer avant midi, certains à heure fixe."""
+    rng = random.Random(105)
+    sites = {"CUISINE-ROUEN": (49.4431, 1.0993)}
+    locs = _sites(sites)
+    res = _team(rng, sites, 18, "R", [_day(D1, (8, 30), (13, 0), pause=False)])
+    jobs = []
+    for k in range(150):
+        fixe = rng.random() < 0.25
+        tw = {"earliest_start": t(D1, 9), "latest_start": t(D1, 12)}
+        if fixe:
+            h, m = rng.choice([(10, 0), (10, 30), (11, 0)])
+            tw = {"earliest_start": t(D1, h, m), "latest_start": t(D1, h, m + 20), "late_start": "forbidden"}
+        _job(rng, jobs, locs, sites, 6, f"REPAS-{k + 1:04d}", duration=rng.choice(["PT5M", "PT6M", "PT8M"]), time_window=tw,
+             priority="high" if fixe else "normal")
+    return {"optimization_goal": "maximize_on_time_starts", "locations": locs, "resources": res, "jobs": jobs}
+
+
+def bornes_irve_grand_est():
+    """Installation et dépannage de bornes de recharge : habilitation IRVE, bornes rapides réservées aux techniciens P2."""
+    rng = random.Random(106)
+    sites = {"STRASBOURG": (48.5734, 7.7521), "METZ": (49.1193, 6.1757), "NANCY": (48.6921, 6.1844)}
+    locs = _sites(sites)
+    res = _team(rng, sites, 4, "B", [_day(d, (8, 0), (17, 30)) for d in (D1, D2)],
+                lambda i: ["IRVE", "IRVE P2"] if i % 2 == 0 else ["IRVE"])
+    jobs = []
+    for k in range(80):
+        r = rng.random()
+        if r < 0.3:
+            f = {"duration": "PT3H", "required_skills": ["IRVE"]}
+        elif r < 0.45:
+            f = {"duration": "PT4H", "required_skills": ["IRVE P2"]}
+        elif r < 0.85:
+            f = {"duration": "PT1H", "required_skills": ["IRVE"]}
+        else:
+            f = {"duration": "PT1H30M", "required_skills": ["IRVE P2"], "priority": "critical",
+                 "time_window": {"earliest_start": t(D1, 8), "latest_start": t(D1, 12)}}
+        f.setdefault("time_window", {"earliest_start": t(D1, 8), "latest_start": t(D2, 15)})
+        _job(rng, jobs, locs, sites, 20, f"IRVE-{k + 1:03d}", **f)
+    return {"optimization_goal": "minimize_travel", "locations": locs, "resources": res, "jobs": jobs}
+
+
+def ramonage_alpes():
+    """Ramonage avant l'hiver en montagne : cheminées, poêles à granulés (formation dédiée), conduits gaz."""
+    rng = random.Random(107)
+    sites = {"GRENOBLE": (45.1885, 5.7245), "ANNECY": (45.8992, 6.1294), "CHAMBERY": (45.5646, 5.9178)}
+    locs = _sites(sites)
+    res = _team(rng, sites, 4, "R", [_day(d, (8, 0), (17, 30)) for d in (D1, D2)], lambda i: ["Granulés"] if i % 2 == 0 else None)
+    jobs = []
+    for k in range(120):
+        r = rng.random()
+        f = ({"duration": "PT45M"} if r < 0.5 else {"duration": "PT1H", "required_skills": ["Granulés"]} if r < 0.8 else {"duration": "PT30M"})
+        if rng.random() < 0.4:
+            d = rng.choice([D1, D2])
+            f["time_window"] = ({"earliest_start": t(d, 8), "latest_start": t(d, 12)} if rng.random() < 0.5 else
+                                {"earliest_start": t(d, 13, 30), "latest_start": t(d, 16, 30)})
+        else:
+            f["time_window"] = {"earliest_start": t(D1, 8), "latest_start": t(D2, 16, 30)}
+        _job(rng, jobs, locs, sites, 14, f"RAMO-{k + 1:04d}", **f)
+    return {"optimization_goal": "minimize_travel", "locations": locs, "resources": res, "jobs": jobs}
+
+
+def pare_brise_val_de_loire():
+    """Pare-brise à domicile ou au bureau : remplacement avec recalibrage des caméras, réparation d'impact en 30 min."""
+    rng = random.Random(108)
+    sites = {"TOURS": (47.3941, 0.6848), "BLOIS": (47.5861, 1.3359), "ORLEANS": (47.9030, 1.9093)}
+    locs = _sites(sites)
+    res = _team(rng, sites, 3, "V", [_day(D1, (8, 0), (18, 0))], lambda i: ["Calibrage ADAS"] if i < 2 else None)
+    jobs = []
+    for k in range(55):
+        r = rng.random()
+        f = ({"duration": "PT1H30M", "required_skills": ["Calibrage ADAS"]} if r < 0.35 else
+             {"duration": "PT1H15M"} if r < 0.6 else {"duration": "PT30M"})
+        h = rng.choice([8, 10, 13, 15])
+        f["time_window"] = {"earliest_start": t(D1, h), "latest_start": t(D1, h + 2)}
+        _job(rng, jobs, locs, sites, 15, f"VITRE-{k + 1:03d}", **f)
+    return {"optimization_goal": "maximize_on_time_starts", "locations": locs, "resources": res, "jobs": jobs}
+
+
+def toilettage_canin_cote_azur():
+    """Toilettage canin en camion aménagé : rendez-vous de 1 h à 1 h 30, toiletteurs qui partent de chez eux."""
+    rng = random.Random(109)
+    sites = {"NICE": (43.7102, 7.2620), "ANTIBES": (43.5804, 7.1251), "CANNES": (43.5528, 7.0174)}
+    locs = []
+    res = _team(rng, {"NICE": sites["NICE"], "ANTIBES": sites["ANTIBES"]}, 4, "T", [_day(D1, (8, 30), (18, 30))], home=True, locs=locs)
+    jobs = []
+    for k in range(40):
+        h = rng.choice([9, 11, 14, 16])
+        _job(rng, jobs, locs, sites, 5, f"CHIEN-{k + 1:03d}", duration=rng.choice(["PT1H", "PT1H15M", "PT1H30M"]),
+             time_window={"earliest_start": t(D1, h), "latest_start": t(D1, h + 2)})
+    return {"optimization_goal": "maximize_on_time_starts", "locations": locs, "resources": res, "jobs": jobs}
+
+
+def veterinaire_equin_normandie():
+    """Vétérinaires équins : tournée des haras, échographies par les spécialistes, coliques à voir dans l'heure."""
+    rng = random.Random(110)
+    sites = {"CAEN": (49.1829, -0.3707), "DEAUVILLE": (49.3600, 0.0750)}
+    locs = _sites(sites)
+    res = _team(rng, sites, 3, "E", [_day(D1, (8, 0), (19, 0))], lambda i: ["Reproduction"] if i == 0 else None)
+    jobs = []
+    for k in range(40):
+        r = rng.random()
+        if r < 0.1:
+            h = rng.choice([9, 11, 14])
+            f = {"duration": "PT1H", "priority": "critical",
+                 "time_window": {"earliest_start": t(D1, h), "latest_start": t(D1, h + 1), "late_start": "forbidden", "start_preference": "earliest"}}
+        elif r < 0.35:
+            f = {"duration": "PT45M", "required_skills": ["Reproduction"], "time_window": {"earliest_start": t(D1, 8, 30), "latest_start": t(D1, 16)}}
+        else:
+            f = {"duration": rng.choice(["PT30M", "PT45M"]), "time_window": {"earliest_start": t(D1, 8, 30), "latest_start": t(D1, 17, 30)}}
+        _job(rng, jobs, locs, sites, 22, f"HARAS-{k + 1:03d}", **f)
+    return {"optimization_goal": "minimize_travel", "locations": locs, "resources": res, "jobs": jobs}
+
+
+METIERS.update({"deratisation_bordeaux": deratisation_bordeaux, "collecte_bennes_nantes": collecte_bennes_nantes,
+                "distribution_boissons_lyon": distribution_boissons_lyon, "delegues_pharma_bretagne": delegues_pharma_bretagne,
+                "portage_repas_rouen": portage_repas_rouen, "bornes_irve_grand_est": bornes_irve_grand_est,
+                "ramonage_alpes": ramonage_alpes, "pare_brise_val_de_loire": pare_brise_val_de_loire,
+                "toilettage_canin_cote_azur": toilettage_canin_cote_azur, "veterinaire_equin_normandie": veterinaire_equin_normandie})
+
+
 SCENARIOS = {"maintenance_grand_ouest": maintenance_grand_ouest, "livraison_paris_800": livraison_paris,
              "soins_domicile_lyon": soins_lyon, "fibre_hauts_de_france": fibre_hauts_de_france}
 

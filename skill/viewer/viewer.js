@@ -304,7 +304,7 @@
       if (segs.length > 1) { var dl = el("span", { class: "day", style: "left:" + (100 * s.off / segTotal) + "%" }, D.days[s.day] ? D.days[s.day].label : ""); ticks.appendChild(dl); }
       for (var t = Math.ceil(s.a / step) * step; t < s.b; t += step) {
         var x = 100 * (s.off + t - s.a) / segTotal;
-        if (segs.length > 1 && x - 100 * s.off / segTotal < 6) continue;
+        if (segs.length > 1 && (x - 100 * s.off / segTotal < 6 || 100 * (s.off + s.b - s.a) / segTotal - x < 3)) continue;
         ticks.appendChild(el("span", { style: "left:" + x + "%" }, hhmm(t).replace(":00", " h")));
       }
     });

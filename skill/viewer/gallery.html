@@ -63,6 +63,11 @@ section.block > .wrap > p.sub { color:var(--ink-2); margin:0 0 26px; max-width:4
 .row:hover .open { text-decoration-color:var(--ink); }
 .miss { background:var(--panel); border:1px dashed var(--line); border-radius:12px; padding:18px 22px; color:var(--ink-2); }
 
+.chips { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 18px; }
+.chips button { font:inherit; font-size:14px; border:1px solid var(--line); background:var(--panel); color:var(--ink); border-radius:999px; padding:6px 14px; cursor:pointer; }
+.chips button span { color:var(--ink-3); margin-left:2px; }
+.chips button[aria-pressed="true"] { background:var(--ink); border-color:var(--ink); color:#fff; }
+.chips button[aria-pressed="true"] span { color:#b9c3d6; }
 .small { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
 .card { display:grid; grid-template-columns:150px 1fr; gap:16px; align-items:center; background:var(--panel); border:1px solid var(--line);
   border-radius:12px; padding:12px; text-decoration:none; color:inherit; transition:border-color .15s; }
@@ -112,7 +117,7 @@ footer .wrap { padding-top:20px; padding-bottom:24px; display:flex; flex-wrap:wr
     <div>
       <p class="src{{SRC_CLASS}}"><i></i>{{SRC_TEXT}}</p>
       <h1>Des tournées de terrain planifiées en quelques secondes</h1>
-      <p class="lede">Livraisons, maintenance, soins à domicile, fibre : de vrais volumes, envoyés tels quels à l'API Scheduler de Nomadia. Chaque plan se rejoue sur la carte, heure par heure.</p>
+      <p class="lede">Livraison, maintenance, soins, dératisation, ramonage, bornes de recharge… : une vingtaine de métiers et de vrais volumes, envoyés tels quels à l'API Scheduler de Nomadia. Chaque plan se rejoue sur la carte, heure par heure.</p>
       <dl class="totals">{{TOTALS}}</dl>
       <a class="cta" href="{{HERO_HREF}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>Rejouer la journée de {{HERO_SHORT}}</a>
       <p class="free">Gratuit, sans clé ni compte. <a href="#questions">Comment lire ces plans</a></p>
@@ -134,9 +139,10 @@ footer .wrap { padding-top:20px; padding-bottom:24px; display:flex; flex-wrap:wr
 
 <section class="block">
   <div class="wrap">
-    <h2>D'autres métiers</h2>
-    <p class="sub">Chaque métier a sa règle forte : un créneau promis, une urgence à 45 minutes, des horaires d'ouverture, une habilitation, le travail en soirée.</p>
-    <div class="small">{{MORE}}</div>
+    <h2>{{NMORE}} autres métiers, des plus courants aux plus pointus</h2>
+    <p class="sub">Chaque métier a sa règle forte : un créneau promis au client, une urgence à traiter dans l'heure, une habilitation, des horaires d'ouverture, le travail en soirée, une semaine entière.</p>
+    <div class="chips" role="group" aria-label="Filtrer par famille de métiers">{{CHIPS}}</div>
+    <div class="small" id="more">{{MORE}}</div>
   </div>
 </section>
 
@@ -184,6 +190,18 @@ footer .wrap { padding-top:20px; padding-bottom:24px; display:flex; flex-wrap:wr
 </section>
 <footer><div class="wrap"><span>Mis à jour le {{DATE}} (UTC). Exemples : <a href="https://github.com/bicher20/FSM-API-Copilote/tree/main/skill/examples">skill/examples</a>.</span>
 <span>Contact : Marouane Bicher, <a href="mailto:marouane.bicher@nomadia.com">marouane.bicher@nomadia.com</a>, +33 7 80 90 16 25</span></div></footer>
+<script>
+(function () {
+  var bs = document.querySelectorAll(".chips button"), cards = document.querySelectorAll("#more .card");
+  Array.prototype.forEach.call(bs, function (b) {
+    b.addEventListener("click", function () {
+      var f = b.getAttribute("data-f");
+      Array.prototype.forEach.call(bs, function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+      Array.prototype.forEach.call(cards, function (c) { c.hidden = !!f && c.getAttribute("data-f") !== f; });
+    });
+  });
+})();
+</script>
 <script>window.HERO={{HERO_DATA}};</script>
 <script>
 (function () {

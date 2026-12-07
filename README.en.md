@@ -13,7 +13,7 @@ Copilot…) **and** command-line tools. Python 3 standard library only — nothi
 https://scheduler-api-test.nomadia-app.com/dashboard/cles-api (shown once). Not needed to view the live demo, to run
 `nomadia demo` / the local sandbox, or to validate a request and estimate its cost; only for real calls.
 
-**Live demo**: [13 real plans across 10 industries, up to 800 deliveries, replayable hour by hour](https://bicher20.github.io/FSM-API-Copilote/), computed by the real API.
+**Live demo**: [23 real plans across some twenty industries, up to 800 deliveries, replayable hour by hour](https://bicher20.github.io/FSM-API-Copilote/), computed by the real API.
 
 [![Real plan from the API: HVAC maintenance in Lyon](skill/assets/demo-plan-lyon.jpg)](https://bicher20.github.io/FSM-API-Copilote/maintenance_cvc_lyon.html)
 

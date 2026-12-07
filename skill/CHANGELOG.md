@@ -11,9 +11,10 @@
     utilisable au clavier et sur mobile.
 - **4 exemples à grand volume** (`examples/volumetrie/`, générés par `build_volume_examples.py`) : 800 livraisons
   à Paris, 48 techniciens sur 4 agences et 2 jours, 30 infirmières à Lyon, 230 raccordements fibre.
-- **5 autres métiers** (`examples/metiers/`) : SAV électroménager (Toulouse), ascenseurs avec personnes bloquées
-  (Saint-Denis, Ivry), merchandising en magasin (PACA), pose de panneaux solaires (Occitanie), propreté de bureaux
-  en soirée (Lille).
+- **15 autres métiers** (`examples/metiers/`), classés par famille sur le site (filtres) : SAV électroménager,
+  ascenseurs avec personnes bloquées, pose solaire, bornes de recharge (IRVE), pare-brise à domicile, ramonage en
+  montagne, propreté de bureaux en soirée, dératisation, collecte de bennes, distribution de boissons aux CHR,
+  portage de repas, merchandising, visites médicales sur une semaine, vétérinaires équins, toilettage canin.
 - **Tout est expliqué pour lire seul** : bouton « Comment lire ce plan » dans chaque visualiseur (origine du plan,
   carte, frise, planning, analyse, définition de chaque indicateur, non-planifiés, aucune clé pour regarder),
   définitions au survol des indicateurs, questions fréquentes sur le site ; README : section « Clé API :

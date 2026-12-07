@@ -95,7 +95,8 @@ def viewmodel(payload, resp, meta=None):
     depots = {}
     for r in payload["resources"]:
         depots.setdefault(depot(r), []).append(r["id"])
-    if 1 < len(depots) <= len(PALETTE):
+    # chaque ressource part de chez elle : ce ne sont pas des agences, on colore par ressource
+    if 1 < len(depots) <= len(PALETTE) and len(depots) < len(payload["resources"]):
         groups = [{"id": d, "label": _label(d), "color": PALETTE[i]} for i, d in enumerate(depots)]
         gof = {rid: d for d, rids in depots.items() for rid in rids}
         color_by = "group"

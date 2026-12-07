@@ -54,22 +54,65 @@ VOLUME = [
      {"resources": "techniciens", "jobs": "raccordements", "groups": "Dépôts"}),
 ]
 METIERS = [
+    # Maintenance et installation
     ("sav_electromenager_toulouse", "Service après-vente électroménager", "Toulouse",
      "18 techniciens qui partent de chez eux, 120 pannes, un créneau matin ou après-midi promis au client, "
      "les frigos en priorité.", {"resources": "techniciens", "jobs": "dépannages"}),
     ("ascenseurs_idf", "Maintenance d'ascenseurs", "Saint-Denis et Ivry",
      "24 techniciens, 200 visites préventives sur deux jours et 12 personnes bloquées à secourir en moins de 45 min.",
      {"resources": "techniciens", "jobs": "visites", "groups": "Agences"}),
-    ("merchandising_paca", "Merchandising en magasin", "Marseille, Toulon et Nice",
-     "15 merchandisers, 170 magasins sur deux jours, hypermarchés en priorité, le moins de personnes possible.",
-     {"resources": "merchandisers", "jobs": "magasins", "groups": "Secteurs"}),
     ("solaire_occitanie", "Pose de panneaux solaires", "Montpellier et Nîmes",
      "10 équipes, chantiers de 3 à 5 h, mise en service par un électricien habilité, charge équilibrée.",
      {"resources": "équipes", "jobs": "chantiers", "groups": "Dépôts"}),
+    ("bornes_irve_grand_est", "Bornes de recharge électrique", "Strasbourg, Metz et Nancy",
+     "12 techniciens habilités IRVE sur deux jours : installations, entretiens, et pannes de bornes rapides à traiter "
+     "le matin par les seuls techniciens P2.", {"resources": "techniciens", "jobs": "interventions", "groups": "Agences"}),
+    ("pare_brise_val_de_loire", "Pare-brise à domicile", "Tours, Blois et Orléans",
+     "9 techniciens, 55 rendez-vous sur créneau de deux heures ; les remplacements avec caméra à recalibrer vont aux "
+     "techniciens équipés.", {"resources": "techniciens", "jobs": "rendez-vous", "groups": "Centres"}),
+    ("ramonage_alpes", "Ramonage en montagne", "Grenoble, Annecy et Chambéry",
+     "12 ramoneurs sur deux jours, 120 conduits : cheminées, poêles à granulés pour les ramoneurs formés, conduits gaz.",
+     {"resources": "ramoneurs", "jobs": "ramonages", "groups": "Agences"}),
+    # Hygiène et environnement
     ("proprete_bureaux_lille", "Propreté de bureaux en soirée", "Lille",
      "28 agents de 17 h 30 à 23 h, 110 bureaux à nettoyer après le départ des salariés, vitrerie par des agents formés.",
      {"resources": "agents", "jobs": "bureaux"}),
+    ("deratisation_bordeaux", "Dératisation et désinsectisation", "Bordeaux",
+     "12 techniciens certifiés, 100 traitements : restaurants avant le service de midi, particuliers sur créneau, "
+     "pigeons confiés aux spécialistes.", {"resources": "techniciens", "jobs": "traitements"}),
+    ("collecte_bennes_nantes", "Collecte de bennes de chantier", "Nantes et Saint-Nazaire",
+     "10 camions dont 2 avec grue, 70 poses, échanges et enlèvements de bennes sur les chantiers.",
+     {"resources": "camions", "jobs": "rotations", "groups": "Dépôts"}),
+    # Livraison et distribution
+    ("distribution_boissons_lyon", "Distribution de boissons aux restaurants", "Lyon",
+     "14 chauffeurs, 150 cafés, hôtels et restaurants : la plupart à livrer avant le coup de feu de midi.",
+     {"resources": "chauffeurs", "jobs": "livraisons"}),
+    ("portage_repas_rouen", "Portage de repas à domicile", "Rouen",
+     "18 livreurs, 150 repas pour des personnes âgées, tous avant midi et un quart à heure fixe, sans retard permis.",
+     {"resources": "livreurs", "jobs": "repas"}),
+    # Visites commerciales
+    ("merchandising_paca", "Merchandising en magasin", "Marseille, Toulon et Nice",
+     "15 merchandisers, 170 magasins sur deux jours, hypermarchés en priorité, le moins de personnes possible.",
+     {"resources": "merchandisers", "jobs": "magasins", "groups": "Secteurs"}),
+    ("delegues_pharma_bretagne", "Visites médicales sur une semaine", "Rennes, Brest, Quimper et Vannes",
+     "8 délégués qui partent de chez eux, 240 visites du lundi au vendredi : médecins, pharmacies, et rendez-vous "
+     "fixés à l'hôpital.", {"resources": "délégués", "jobs": "visites"}),
+    # Soins aux animaux
+    ("veterinaire_equin_normandie", "Vétérinaires équins", "Caen et Deauville",
+     "6 vétérinaires, 40 visites de haras : échographies par la spécialiste, coliques à voir dans l'heure.",
+     {"resources": "vétérinaires", "jobs": "visites", "groups": "Cliniques"}),
+    ("toilettage_canin_cote_azur", "Toilettage canin à domicile", "Nice, Antibes et Cannes",
+     "8 toiletteurs en camion aménagé qui partent de chez eux, 40 rendez-vous de 1 h à 1 h 30 sur créneau.",
+     {"resources": "toiletteurs", "jobs": "rendez-vous"}),
 ]
+FAMILIES = {
+    "Maintenance et installation": ["sav_electromenager_toulouse", "ascenseurs_idf", "solaire_occitanie", "bornes_irve_grand_est",
+                                    "pare_brise_val_de_loire", "ramonage_alpes"],
+    "Hygiène et environnement": ["proprete_bureaux_lille", "deratisation_bordeaux", "collecte_bennes_nantes"],
+    "Livraison et distribution": ["distribution_boissons_lyon", "portage_repas_rouen"],
+    "Visites commerciales": ["merchandising_paca", "delegues_pharma_bretagne"],
+    "Soins aux animaux": ["veterinaire_equin_normandie", "toilettage_canin_cote_azur"],
+}
 SECTORS = [
     ("maintenance_cvc_lyon", "Maintenance chauffage et climatisation", "Lyon",
      "6 techniciens, compétences gaz, froid et électricité, une urgence.", {"resources": "techniciens"}),
@@ -237,15 +280,22 @@ def build(out, sandbox=False, refresh_volume=False):
         big.append(f'<a class="row" href="{name}.html">{sketch(vm, 400, 260)}<div class="txt">'
                    f'<h3>{html.escape(title)}</h3><p class="place">{html.escape(place)}</p><p class="desc">{html.escape(desc)}</p>'
                    f'<dl class="kp">{kpi_block(vm)}</dl><span class="open">Rejouer la journée</span></div></a>')
+    fam_of = {n: f for f, ns in FAMILIES.items() for n in ns}
+
     def card(name, title, place, desc):
         vm = done[name]
         k = vm["kpis"]
         u = vm["meta"].get("units", {})
-        return (f'<a class="card" href="{name}.html">{sketch(vm, 150, 110, pad=10)}<div><h3>{html.escape(title)}</h3>'
+        fam = html.escape(fam_of.get(name, ""))
+        return (f'<a class="card" data-f="{fam}" href="{name}.html">{sketch(vm, 150, 110, pad=10)}<div><h3>{html.escape(title)}</h3>'
                 f'<p>{html.escape(place)}. {html.escape(desc)}</p><span class="mini">{html.escape(u.get("jobs", "interventions")).capitalize()} '
                 f'dans le plan : <b>{NF(k["allocated"])}/{NF(k["submitted"])}</b>, <b>{NF(k["km"])} km</b>, <b>{k["late"] or 0}</b> '
                 f'retard{"s" if (k["late"] or 0) > 1 else ""}</span></div></a>')
     more = [card(n, t, p, d) for n, t, p, d, _u in METIERS if n in done]
+    present = [f for f, ns in FAMILIES.items() if any(n in done for n in ns)]
+    chips = ['<button type="button" aria-pressed="true" data-f="">Tous <span>' + str(len(more)) + '</span></button>'] + [
+        f'<button type="button" aria-pressed="false" data-f="{html.escape(f)}">{html.escape(f)} '
+        f'<span>{sum(1 for n in FAMILIES[f] if n in done)}</span></button>' for f in present]
     small = []
     for name, title, place, desc, units in SECTORS:
         vm = done.get(name)
@@ -276,7 +326,7 @@ def build(out, sandbox=False, refresh_volume=False):
         "{{HERO_SHORT}}": html.escape(hu.get("short") or hv["meta"]["title"].lower()),
         "{{HERO_ALT}}": html.escape(f'{hk["used"]} tournées tracées sur un fond clair, une couleur par dépôt'),
         "{{HERO_CAPTION}}": caption,
-        "{{BIG}}": "".join(big), "{{SMALL}}": "".join(small), "{{MORE}}": "".join(more),
+        "{{BIG}}": "".join(big), "{{SMALL}}": "".join(small), "{{MORE}}": "".join(more), "{{CHIPS}}": "".join(chips), "{{NMORE}}": str(len(more)),
         "{{DATE}}": datetime.now(timezone.utc).strftime("%d/%m/%Y à %H:%M"),
         "{{HERO_DATA}}": json.dumps(hero_data(hv), separators=(",", ":")),
     }
