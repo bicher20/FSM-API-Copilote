@@ -142,3 +142,16 @@ Constaté sur l'environnement de test (décembre 2026) :
 Ce n'est pas l'API Nomadia : c'est le fond de carte d'une ancienne version du visualiseur (CARTO, qui exige
 désormais une clé). Le visualiseur actuel utilise OpenStreetMap, sans clé. Recharger la page sans le cache
 (Ctrl + Maj + R, Cmd + Maj + R sur Mac) ; pour une carte HTML générée avant la 2.8, la régénérer avec `nomadia map`.
+
+## Adresse introuvable ou « position incertaine » (`nomadia essai`, `nomadia convert`)
+
+Le géocodage (`POST /v1/geocode`, environnement de test) liste chaque adresse refusée avec son fichier, sa
+ligne et son id, et **n'écrit aucun payload** (il placerait des clients au mauvais endroit).
+- **introuvable** : vérifier numéro, rue, code postal (5 chiffres), ville ; format conseillé
+  « 26 avenue André Morizet, 92100 Boulogne-Billancourt ». Hors de France : `--pays BE` (code ISO).
+- **position incertaine (score < 70)** : l'API n'a trouvé qu'une approximation ; corriger l'adresse, ou remplir
+  latitude/longitude de la ligne (prioritaires sur l'adresse), ou, en connaissance de cause, `--score-min 50`.
+- « localisée seulement au niveau CITY » : non bloquant, mais la visite est placée au centre de la ville.
+- Relancer ne repaie rien : les adresses trouvées sont dans `.geocache.json` (à côté de jobs.csv ; à ne pas
+  versionner : il contient des adresses de clients). Supprimer ce fichier force un nouveau géocodage.
+- Pas de clé : `--demo` montre le parcours avec des positions **fictives** (simulateur local, lieux `FICTIF-n`).

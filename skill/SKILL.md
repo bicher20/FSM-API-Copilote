@@ -140,9 +140,14 @@ l'étape 3.
 Besoin hors self-service (liste ci-dessus) → `reference/offre-complete-nomadia.md`.
 
 **Étape 3 — Construire, avec auto-correction :**
-1. Le client a un export Excel/CSV d'interventions et de techniciens ? `python3 scripts/csv_to_payload.py --template ./projet`
-   écrit deux CSV modèles ; `csv_to_payload.py jobs.csv resources.csv -o payload.json` produit le payload (le chemin
-   le plus court). Sinon pars d'un exemple de `examples/` (`examples/README.md`) plutôt que d'une page blanche.
+1. **Prospect avec un fichier (Excel/CSV) de clients et de techniciens : chemin par défaut = `nomadia essai DOSSIER`**
+   (`python3 scripts/nomadia.py essai DOSSIER`). Une commande : crée les modèles s'ils manquent, géocode les adresses
+   postales (colonnes `adresse`, `depart_adresse`, `arrivee_adresse` ; lots de 100, cache `.geocache.json`, coût
+   affiché puis confirmation), convertit, vérifie (doctor), affiche le coût maximum, calcule le plan (clé de test ET
+   `--yes`) et écrit `plan.html` + un résumé. Sans clé : `--demo` (positions FICTIVES et simulateur, à présenter
+   comme tels). Adresse introuvable ou incertaine : la ligne du CSV est donnée, rien n'est envoyé — fais-la corriger.
+   Pour le détail pas à pas : `csv_to_payload.py --template ./projet` puis `csv_to_payload.py jobs.csv resources.csv
+   -o payload.json` (même géocodage). Sinon pars d'un exemple de `examples/` (`examples/README.md`).
 2. Pour tout champ dont tu n'es pas sûr à 100 % (nom, type, défaut) : `reference/entities.md`. Jamais de
    champ inventé : l'API rejette les champs inconnus.
 3. Ancien payload à convertir : `python3 scripts/migrate_payload.py ancien.json --tz +01:00 -o nouveau.json`,
@@ -214,7 +219,7 @@ par champ en déclarant un `job_types[]`/`resource_types[]` du même id, ou cré
 | Fichier | Ouvrir quand… |
 |---|---|
 | `reference/entities.md` | tu as besoin du nom exact/type/défaut d'un champ, ou de la table ancien → nouveau schéma |
-| `scripts/nomadia.py` | **point d'entrée unique** pour un humain : `demo`, `init`, `convert`, `doctor`, `run`, `sandbox`, `scan`, `adapter`… (délègue aux scripts ci-dessous) |
+| `scripts/nomadia.py` | **point d'entrée unique** pour un humain : `essai`, `demo`, `init`, `convert`, `doctor`, `run`, `sandbox`, `scan`, `adapter`… (délègue aux scripts ci-dessous) |
 | `reference/openapi-v1.json` · `nomadia.postman_collection.json` | générer un SDK (Java, .NET…) ou tester à la main ; identiques à l'OpenAPI officiel (`doc_watch.py`), régénérés par `scripts/build_openapi.py` |
 | `scripts/mcp_server.py` (`nomadia.py mcp`) | l'utilisateur veut que son agent appelle l'API directement : 7 outils, essai à blanc tant que `confirm` n'est pas vrai |
 | `scripts/plan_map.py` (`map`) | montrer un plan (démo décideur) : page HTML autonome avec carte rejouable heure par heure, planning par ressource et graphiques ; `--demo` = simulateur, à dire |
@@ -230,7 +235,8 @@ par champ en déclarant un `job_types[]`/`resource_types[]` du même id, ou cré
 | `reference/dossier-decideur.md` · `securite-rgpd.md` | un décideur veut un essai sans risque ; un DPO demande quelles données sortent (ne jamais inventer les réponses que seul Nomadia peut donner) |
 | `scripts/doctor.py` | **réflexe par défaut** avant tout appel réel (valide puis recommande) ; `--response` après un appel |
 | `scripts/validate_payload.py` · `recommend_improvements.py` | uniquement pour automatiser l'une des deux moitiés (CI) |
-| `scripts/csv_to_payload.py` | le client a deux CSV (interventions, techniciens) : `--template` pour des modèles, puis conversion en payload |
+| `scripts/essai.py` | `nomadia essai DOSSIER` : parcours complet du prospect (CSV d'adresses → géocodage → plan → carte), `--demo` sans clé |
+| `scripts/csv_to_payload.py` | le client a deux CSV (interventions, techniciens) : `--template` pour des modèles, puis conversion en payload (géocode les adresses postales) |
 | `scripts/run.py` | premier appel réel en une commande : dry run par défaut (valide + coût max), `--yes` pour appeler, sauvegarder et analyser |
 | `scripts/scan_codebase.py` · `generate_adapter.py` · `sandbox_server.py` | mode intégration (§3bis) : scanner un dépôt client, générer l'adaptateur (off/shadow/on + repli), tester sur sandbox locale |
 | `reference/integration-mode.md` | procédure complète, règles d'or et limites du mode intégration |

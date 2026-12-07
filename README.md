@@ -66,6 +66,17 @@ de la page gardée par le navigateur (fond de carte, pas Nomadia) : recharger av
 
 ## Démarrer en 3 minutes
 
+**Le parcours le plus court** — tu as un fichier de clients avec des **adresses postales** (pas besoin de GPS) :
+
+```bash
+nomadia essai mon-essai          # 1. crée mon-essai/jobs.csv et resources.csv : colle tes clients et tes techniciens
+nomadia essai mon-essai --demo   # 2. tout le parcours en local, sans clé (positions et plan simulés)
+nomadia essai mon-essai --yes    # 3. avec NOMADIA_TEST_API_KEY : adresses géocodées, vrai plan → mon-essai/plan.html
+```
+Ton plan sur une carte en 15 minutes. Coût affiché avant chaque appel, adresses introuvables listées ligne par ligne,
+adresses déjà géocodées jamais repayées. Depuis le dépôt cloné : `python skill/scripts/nomadia.py essai mon-essai`.
+Les commandes détaillées ci-dessous restent disponibles.
+
 <p align="center"><img src="skill/assets/workflow.svg" alt="Du CSV au plan en 5 étapes" width="100%"></p>
 
 ```bash
@@ -94,8 +105,8 @@ nomadia demo                                                        # premier pl
 ```bash
 python skill/scripts/nomadia.py demo                  # un premier plan en 10 s, sans clé ni réseau (simulateur)
 python skill/scripts/nomadia.py init mon-projet       # jobs.csv + resources.csv modèles + .env.example
-# … remplis les CSV (coordonnées GPS, durées, fenêtres, compétences) …
-python skill/scripts/nomadia.py convert mon-projet/jobs.csv mon-projet/resources.csv -o payload.json
+# … remplis les CSV (adresses postales ou coordonnées GPS, durées, fenêtres, compétences) …
+python skill/scripts/nomadia.py convert mon-projet/jobs.csv mon-projet/resources.csv -o payload.json   # géocode les adresses (clé de test, ou --demo)
 python skill/scripts/nomadia.py doctor payload.json   # valide + recommandations, gratuit
 python skill/scripts/nomadia.py run payload.json      # dry run : coût maximum, rien n'est envoyé
 export NOMADIA_TEST_API_KEY="…"                       # clé de ton compte TEST (PowerShell : $env:NOMADIA_TEST_API_KEY="…")

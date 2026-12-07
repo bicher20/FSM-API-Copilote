@@ -22,6 +22,19 @@
 - **Site de démo refait** : page d'accueil avec les tournées de Paris qui se dessinent, grands volumes et exemples
   par métier. Les grands plans ne sont recalculés que si leur fichier change ou à la demande (`--refresh-volume`,
   case du lancement manuel) ; si l'API échoue, le plan déjà publié est conservé.
+- **Parcours « 15 minutes » : `nomadia essai DOSSIER`** (`scripts/essai.py`) — un fichier de clients avec des
+  adresses postales → le plan sur une carte, en une commande : modèles créés s'ils manquent, géocodage, conversion,
+  vérification (gratuite), coût maximum, calcul (clé de test et `--yes`), `plan.html` et résumé (planifiés, non
+  planifiés et pourquoi), temps écoulé à chaque étape. `--demo` : tout en local, sans clé, positions et plan signalés
+  comme FICTIFS / SIMULÉS.
+- **`convert` accepte des adresses postales** (`adresse`, `depart_adresse`, `arrivee_adresse`) à la place de
+  latitude/longitude, qui restent prioritaires si elles sont remplies : `POST /v1/geocode` de l'environnement de test,
+  lots de 100, nombre d'adresses et coût en crédits affichés puis confirmation (`--yes`), cache `.geocache.json`
+  (une adresse n'est jamais repayée), adresses introuvables ou de score < 70 listées avec leur ligne et aucun payload
+  écrit. Modèles (`--template`, `init`) en adresses de mairies d'Île-de-France datés du prochain jour ouvré ; `--gps`
+  pour les anciens modèles en coordonnées.
+- Simulateur : le géocodage simulé place une adresse près du chef-lieu du département de son code postal (au lieu
+  d'un point au hasard en France), pour des tournées simulées lisibles.
 
 ## 2.7 — 2026-12-07 — Installation en une ligne, démo en ligne, test réel dans les 10 langages
 - **Test réel des 10 clients** contre l'API (environnement de test), chaque semaine. Il a trouvé deux écarts

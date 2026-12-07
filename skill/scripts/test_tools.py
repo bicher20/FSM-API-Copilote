@@ -14,7 +14,7 @@ from pathlib import Path
 SCRIPTS = Path(__file__).resolve().parent
 ROOT = SCRIPTS.parent.parent
 sys.path.insert(0, str(SCRIPTS))
-from csv_to_payload import TEMPLATE_JOBS, TEMPLATE_RESOURCES, CsvError, build, read_rows  # noqa: E402
+from csv_to_payload import TEMPLATE_JOBS_GPS as TEMPLATE_JOBS, TEMPLATE_RESOURCES_GPS as TEMPLATE_RESOURCES, CsvError, build, read_rows  # noqa: E402
 from validate_payload import validate  # noqa: E402
 
 failures = []
