@@ -53,7 +53,7 @@ def on_land(lat, lon):
     if y is not None and lat < y and lat < 44:
         return False
     y = _interp(_MANCHE, lon)
-    if y is not None and lat > y and lat < 49.6:
+    if y is not None and lat > y and (lat < 49.6 or lon < 0.05):  # baie de Seine ; au nord-est, le pays de Caux
         return False
     y = _interp(_BRETAGNE_SUD, lon)
     if y is not None and lat < y and lat < 48:
