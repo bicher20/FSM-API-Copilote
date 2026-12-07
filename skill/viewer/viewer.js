@@ -94,7 +94,7 @@
         h.push("<h3>Pourquoi certaines interventions ne sont pas planifiées ?</h3>");
         h.push(c.un > 0 ? "<p>Ici, " + c.unTxt + " sur " + c.submitted + ". L'API donne la raison de chacune (onglet Analyse). Le plus souvent : pas assez de temps dans la journée, toutes les ressources compétentes sont déjà pleines, ou aucune n'a la compétence demandée. Ce n'est pas une panne : c'est l'information qui dit s'il faut plus de " + c.R + ", des créneaux plus larges ou une autre répartition.</p>"
           : "<p>Ici, toutes les interventions demandées ont trouvé une place.</p>");
-        h.push("<h3>Essayer avec vos propres données</h3><p>Le <a href=\"https://github.com/bicher20/FSM-API-Copilote\" target=\"_blank\" rel=\"noopener\">copilote d'intégration</a> transforme un fichier Excel ou CSV (interventions et techniciens) en requête valide, montre le coût avant l'appel, puis trace le plan comme ici. Contact : Marouane Bicher, <a href=\"mailto:marouane.bicher@nomadia.com\">marouane.bicher@nomadia.com</a>, +33 7 80 90 16 25.</p>");
+        h.push("<h3>Essayer avec vos propres données</h3><p>Le <a href=\"https://github.com/bicher20/FSM-API-Copilote\" target=\"_blank\" rel=\"noopener\">copilote d'intégration</a> transforme un fichier Excel ou CSV (interventions et techniciens) en requête valide, montre le coût avant l'appel, puis trace le plan comme ici. Contact : Marouane Bicher, " + contactHtml() + ".</p>");
         return h.join("");
       }
     },
@@ -194,7 +194,7 @@
         h.push("<h3>Why are some jobs unscheduled?</h3>");
         h.push(c.un > 0 ? "<p>Here, " + c.unTxt + " out of " + c.submitted + ". The API gives the reason for each one (Analysis tab). Most often: not enough time in the day, every qualified resource is already fully booked, or nobody has the required skill. This is not a failure: it tells you whether you need more " + c.R + ", wider time windows or a different split.</p>"
           : "<p>Here, every requested job found a place.</p>");
-        h.push("<h3>Try it with your own data</h3><p>The <a href=\"https://github.com/bicher20/FSM-API-Copilote\" target=\"_blank\" rel=\"noopener\">integration copilot</a> turns an Excel or CSV file (jobs and technicians) into a valid request, shows the cost before the call, then draws the plan just like this one. Contact: Marouane Bicher, <a href=\"mailto:marouane.bicher@nomadia.com\">marouane.bicher@nomadia.com</a>, +33 7 80 90 16 25.</p>");
+        h.push("<h3>Try it with your own data</h3><p>The <a href=\"https://github.com/bicher20/FSM-API-Copilote\" target=\"_blank\" rel=\"noopener\">integration copilot</a> turns an Excel or CSV file (jobs and technicians) into a valid request, shows the cost before the call, then draws the plan just like this one. Contact: Marouane Bicher, " + contactHtml() + ".</p>");
         return h.join("");
       }
     }
@@ -223,6 +223,13 @@
     if (attrs) for (var k in attrs) { if (k === "style") e.style.cssText = attrs[k]; else e.setAttribute(k, attrs[k]); }
     if (text != null) e.textContent = text;
     return e;
+  }
+  /* Contact : l'adresse mail vient des données (meta.contact.email, fournie à la construction par la variable
+     NOMADIA_CONTACT_EMAIL), jamais du code ; sans elle, le téléphone seul. */
+  function contactHtml() {
+    var ct = (typeof D !== "undefined" && D && D.meta && D.meta.contact) || {};
+    var phone = ct.phone || "+33 7 80 90 16 25";
+    return ct.email ? '<a href="mailto:' + esc(ct.email) + '">' + esc(ct.email) + "</a>, " + esc(phone) : esc(phone);
   }
   function hhmm(t) { var m = ((Math.round(t) % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }

@@ -208,7 +208,12 @@ FAMILIES_EN = {"Maintenance et installation": "Maintenance & installation", "Hyg
 LANGS = ("fr", "en")
 PORTAL = "https://scheduler-api-test.nomadia-app.com/dashboard/cles-api"
 REPO = "https://github.com/bicher20/FSM-API-Copilote"
-MAIL = '<a href="mailto:marouane.bicher@nomadia.com">marouane.bicher@nomadia.com</a>'
+# L'adresse mail de contact n'est jamais écrite dans le dépôt : elle vient de la variable NOMADIA_CONTACT_EMAIL
+# (variable du dépôt GitHub, définie par son propriétaire). Sans elle, seul le téléphone est affiché.
+CONTACT_EMAIL = os.environ.get("NOMADIA_CONTACT_EMAIL", "").strip()
+PHONE = "+33 7 80 90 16 25"
+MAIL = f'<a href="mailto:{html.escape(CONTACT_EMAIL)}">{html.escape(CONTACT_EMAIL)}</a>' if CONTACT_EMAIL else ""
+REACH = ", ".join(x for x in (MAIL, PHONE) if x)  # « adresse, téléphone » ou le téléphone seul
 
 # Textes de la page d'accueil, par langue. {short}, {n}, {date}, {used}, {what}, {place}, {title} sont remplis à la construction.
 GALLERY = {
@@ -277,10 +282,10 @@ GALLERY = {
             ("Environnement de test ou de production ?",
              "<p>Tout passe par l'environnement de test (<code>scheduler-api-test.nomadia-app.com</code>) : même moteur, sans "
              "risque pour une exploitation réelle. Le passage en production se fait avec Nomadia, le moment venu.</p>"),
-            ("Qui contacter ?", f"<p>Marouane Bicher, Nomadia : {MAIL}, +33 7 80 90 16 25.</p>"),
+            ("Qui contacter ?", f"<p>Marouane Bicher, Nomadia : {REACH}.</p>"),
         ],
         "footer": f'Mis à jour le {{date}} (UTC). Exemples : <a href="{REPO}/tree/main/skill/examples">skill/examples</a>.',
-        "contact": f"Contact : Marouane Bicher, {MAIL}, +33 7 80 90 16 25",
+        "contact": f"Contact : Marouane Bicher, {REACH}",
         "src_sim": "SIMULATEUR local : aperçu de mise en page, pas un vrai calcul d'optimisation",
         "src_api": "Plans calculés par l'API Nomadia (environnement de test)",
         "replay": "Rejouer la journée", "missing": "plan indisponible lors de cette mise à jour",
@@ -353,10 +358,10 @@ GALLERY = {
             ("Test or production environment?",
              "<p>Everything runs on the test environment (<code>scheduler-api-test.nomadia-app.com</code>): same engine, no "
              "risk to live operations. Moving to production is arranged with Nomadia when the time comes.</p>"),
-            ("Who should I contact?", f"<p>Marouane Bicher, Nomadia: {MAIL}, +33 7 80 90 16 25.</p>"),
+            ("Who should I contact?", f"<p>Marouane Bicher, Nomadia: {REACH}.</p>"),
         ],
         "footer": f'Updated {{date}} (UTC). Examples: <a href="{REPO}/tree/main/skill/examples">skill/examples</a>.',
-        "contact": f"Contact: Marouane Bicher, {MAIL}, +33 7 80 90 16 25",
+        "contact": f"Contact: Marouane Bicher, {REACH}",
         "src_sim": "LOCAL SIMULATOR: layout preview, not a real optimisation run",
         "src_api": "Plans computed by the Nomadia API (test environment)",
         "replay": "Replay the day", "missing": "plan unavailable in this update",
@@ -413,6 +418,7 @@ def plan_for(name, folder, title, place, desc, units, kind, sandbox, refresh_vol
         payload = json.load(f)
     meta = {"title": title, "place": place, "desc": desc, "units": units, "kind": kind,
             "payload_url": f"https://github.com/bicher20/FSM-API-Copilote/blob/main/skill/examples/{folder}/{name}.json"}
+    meta["contact"] = {"email": CONTACT_EMAIL, "phone": PHONE}  # lu par l'aide du visualiseur
     if en:
         meta["i18n"] = {"en": dict(zip(("title", "place", "desc", "units"), en))}
     if sandbox:

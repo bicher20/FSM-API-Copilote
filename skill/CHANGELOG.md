@@ -15,6 +15,10 @@
   ascenseurs avec personnes bloquées, pose solaire, bornes de recharge (IRVE), pare-brise à domicile, ramonage en
   montagne, propreté de bureaux en soirée, dératisation, collecte de bennes, distribution de boissons aux CHR,
   portage de repas, merchandising, visites médicales sur une semaine, vétérinaires équins, toilettage canin.
+- **Démo et doc en anglais** : site complet sous `/en/`, visualiseur bilingue (sélecteur FR | EN, aide et indicateurs
+  traduits, raisons des non-planifiés traduites depuis leur code), `README.en.md` complet, `nomadia map … --lang en`.
+- **Adresse de contact hors du dépôt** : le site la lit dans la variable `NOMADIA_CONTACT_EMAIL` (variable du dépôt
+  GitHub) ; sans elle, seul le téléphone est affiché.
 - **Kit pilote** (`pilote/`) : invitations, grille de suivi, bilan ; formulaire de retour aligné sur les 6 étapes
   de `nomadia essai` ; `nomadia adoption` résume l'usage du dépôt et les retours, sans aucun pistage.
 - **Passage chez Nomadia préparé** : `PASSAGE-CHEZ-NOMADIA.md`, `move_repo.py` (réécrit toutes les adresses après

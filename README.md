@@ -19,7 +19,7 @@ pour agent IA (Claude Code, Cursor, Copilot…) **et** des outils en ligne de co
 > payloads écrits avant (`sla`, `requirements`, `custom_duration`…), ils doivent être convertis :
 > `python skill/scripts/migrate_payload.py ancien.json -o nouveau.json`. [Détails](skill/CHANGELOG.md).
 
-> 🧪 **Ton plan en 15 minutes, avec tes adresses** : `nomadia essai mon-essai` ([pas à pas](ESSAI-PILOTE.md)) · 🗺️ **Démo en ligne** : [23 plans réels dans une vingtaine de métiers, jusqu'à 800 livraisons, à rejouer heure par heure](https://bicher20.github.io/FSM-API-Copilote/)
+> 🧪 **Ton plan en 15 minutes, avec tes adresses** : `nomadia essai mon-essai` ([pas à pas](ESSAI-PILOTE.md)) · 🗺️ **Démo en ligne** : [23 plans réels dans une vingtaine de métiers, jusqu'à 800 livraisons, à rejouer heure par heure](https://bicher20.github.io/FSM-API-Copilote/) ([in English](https://bicher20.github.io/FSM-API-Copilote/en/))
 
 [![Plan réel calculé par l'API : maintenance chauffage et clim à Lyon](skill/assets/demo-plan-lyon.jpg)](https://bicher20.github.io/FSM-API-Copilote/maintenance_cvc_lyon.html)
 <sub>Plan réel renvoyé par l'API (environnement de test) pour 6 techniciens et 25 interventions à Lyon — cliquer pour la carte interactive.</sub>

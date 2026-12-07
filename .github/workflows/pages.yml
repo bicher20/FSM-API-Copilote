@@ -46,6 +46,7 @@ jobs:
         env:
           NOMADIA_TEST_API_KEY: ${{ secrets.NOMADIA_TEST_API_KEY }}
           NOMADIA_BASE_URL: ${{ vars.NOMADIA_BASE_URL }}
+          NOMADIA_CONTACT_EMAIL: ${{ vars.NOMADIA_CONTACT_EMAIL }}   # adresse de contact affichée (variable du dépôt)
           REFRESH_VOLUME: ${{ inputs.refresh_volume && '--refresh-volume' || '' }}
         run: python skill/scripts/build_demo_site.py -o site $REFRESH_VOLUME | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/configure-pages@v5
