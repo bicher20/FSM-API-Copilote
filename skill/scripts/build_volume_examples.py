@@ -98,13 +98,16 @@ def maintenance_grand_ouest():
 
 
 def livraison_paris():
-    """Livraison du dernier kilomètre : 2 hubs, 40 camionnettes, 1 200 colis sur créneaux de 2 h."""
+    """Livraison du dernier kilomètre : 2 hubs, 40 camionnettes, 1 200 colis sur créneaux de 2 h.
+    Comme chez un vrai transporteur, les adresses sont groupées par arrondissement (60 colis chacun) : une
+    camionnette peut tenir un secteur toute la journée au lieu de traverser Paris à chaque créneau."""
     rng = random.Random(22)
     hubs = {"GENNEVILLIERS": (48.9336, 2.3022), "RUNGIS": (48.7468, 2.3517)}
     locs = [{"id": f"HUB-{h}", "latitude": la, "longitude": lo} for h, (la, lo) in hubs.items()]
-    quartiers = [(48.8667, 2.3333, 2.2), (48.8566, 2.3522, 2.5), (48.8829, 2.3622, 2.0), (48.8441, 2.3266, 2.4),
-                 (48.8356, 2.3725, 2.2), (48.8606, 2.3977, 2.4), (48.8778, 2.3097, 2.3), (48.8917, 2.2381, 3.0),
-                 (48.8155, 2.3633, 3.0), (48.8480, 2.4360, 3.0), (48.9000, 2.3800, 2.8), (48.8000, 2.2600, 3.2)]
+    arrondissements = [(48.8625, 2.3363), (48.8683, 2.3428), (48.8630, 2.3600), (48.8543, 2.3576), (48.8445, 2.3507),
+                       (48.8491, 2.3328), (48.8562, 2.3121), (48.8727, 2.3125), (48.8770, 2.3375), (48.8761, 2.3607),
+                       (48.8590, 2.3800), (48.8350, 2.4000), (48.8283, 2.3623), (48.8292, 2.3266), (48.8401, 2.2930),
+                       (48.8604, 2.2700), (48.8873, 2.3067), (48.8925, 2.3484), (48.8871, 2.3848), (48.8634, 2.4012)]
     res, rtypes = [], []
     for h in hubs:
         rtypes.append({"id": f"van-{h.lower()}", "start_location_id": f"HUB-{h}", "end_location_id": f"HUB-{h}",
@@ -115,12 +118,12 @@ def livraison_paris():
                                     "breaks": [{"earliest_start": t(D1, 11, 30), "latest_start": t(D1, 14), "duration": "PT45M"}]}]})
     jobs = []
     for k in range(1200):
-        la, lo, s = rng.choice(quartiers)
-        la, lo = around(rng, la, lo, s)
+        n = k % 20
+        la, lo = around(rng, *arrondissements[n], 0.7 if n < 11 else 1.0)
         lid = f"ADR-{k + 1:05d}"
         locs.append({"id": lid, "latitude": la, "longitude": lo})
         h = rng.choice([8, 10, 12, 14, 16])
-        jobs.append({"id": f"COLIS-{k + 1:05d}", "location_id": lid, "duration": rng.choice(["PT6M", "PT8M", "PT10M", "PT15M"]),
+        jobs.append({"id": f"COLIS-{k + 1:05d}", "location_id": lid, "duration": rng.choice(["PT6M", "PT8M", "PT10M", "PT12M"]),
                      "time_window": {"earliest_start": t(D1, h), "latest_start": t(D1, h + 2)}})
     return {"optimization_goal": "minimize_travel", "locations": locs, "resource_types": rtypes, "resources": res, "jobs": jobs}
 

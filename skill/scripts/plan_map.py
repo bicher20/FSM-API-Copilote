@@ -40,6 +40,7 @@ REASONS = {
     "PossibleResourcesHaveMaxJobs": "nombre maximal de jobs atteint",
     "AvailableResourcesLittleTime": "pas assez de temps disponible",
     "UnallocatedForOtherReason": "autre raison",
+    "Unknown": "raison non précisée par l'API",
 }
 GOALS = {"minimize_travel": "Réduire les trajets", "minimize_resources": "Utiliser le moins de ressources",
          "maximize_on_time_starts": "Arriver à l'heure", "balance_workload": "Équilibrer la charge"}

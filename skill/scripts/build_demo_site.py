@@ -36,9 +36,9 @@ SITE_URL = os.environ.get("NOMADIA_DEMO_URL", "https://bicher20.github.io/FSM-AP
 
 # (fichier, titre, lieu, description, unités) — les unités nomment les ressources et les jobs dans le métier.
 VOLUME = [
-    ("livraison_paris_1200", "Livraison urbaine : 1 200 colis en une journée", "Paris et petite couronne",
-     "40 camionnettes au départ de Gennevilliers et de Rungis, des créneaux de deux heures et une circulation dense "
-     "(temps de trajet majorés de 35 %).",
+    ("livraison_paris_1200", "Livraison urbaine : 1 200 colis en une journée", "Paris, 20 arrondissements",
+     "40 camionnettes au départ de Gennevilliers et de Rungis, 60 colis par arrondissement, des créneaux de deux "
+     "heures et une circulation dense (temps de trajet majorés de 35 %).",
      {"resources": "camionnettes", "jobs": "livraisons", "groups": "Hubs", "short": "1 200 livraisons à Paris"}),
     ("maintenance_grand_ouest", "Maintenance multi-agences sur deux jours", "Nantes, Rennes, Angers et Le Mans",
      "48 techniciens répartis dans 4 agences, 7 types de prestation qui demandent chacun leurs compétences, "
