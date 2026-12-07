@@ -1,10 +1,11 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="{{LANG}}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Tournées planifiées par l'API Scheduler de Nomadia : exemples</title>
-<meta name="description" content="Des plans de tournées réels, de 6 à 800 interventions, calculés par l'API Scheduler de Nomadia. Carte animée, planning et analyse pour chaque exemple.">
+<title>{{T_TITLE}}</title>
+<meta name="description" content="{{T_META}}">
+{{ALTERNATE}}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
@@ -19,7 +20,7 @@ a { color:inherit; }
 .wrap { max-width:1180px; margin:0 auto; padding:0 28px; }
 
 .hero { background:var(--panel); border-bottom:1px solid var(--line); }
-.hero .wrap { display:grid; grid-template-columns:minmax(0,5fr) minmax(0,7fr); gap:48px; align-items:center; padding-top:56px; padding-bottom:56px; }
+.hero .wrap { position:relative; display:grid; grid-template-columns:minmax(0,5fr) minmax(0,7fr); gap:48px; align-items:center; padding-top:56px; padding-bottom:56px; }
 .hero h1 { font-size:44px; line-height:1.08; letter-spacing:-0.02em; font-weight:600; margin:0 0 18px; max-width:13em; }
 .hero p.lede { font-size:18px; color:var(--ink-2); margin:0 0 26px; max-width:30em; }
 .totals { display:flex; gap:32px; margin:0 0 30px; padding:0; }
@@ -39,6 +40,10 @@ a { color:inherit; }
 .src { display:inline-flex; align-items:center; gap:8px; font-size:13px; color:var(--ink-2); margin:0 0 18px; }
 .src i { width:8px; height:8px; border-radius:50%; background:var(--good); box-shadow:0 0 0 3px rgba(10,138,31,.15); }
 .src.sim { color:#8a5300; font-weight:500; } .src.sim i { background:var(--time); box-shadow:0 0 0 3px rgba(224,138,0,.18); }
+.lang { position:absolute; top:16px; right:28px; display:flex; align-items:center; gap:6px; font-size:13px; font-weight:600; letter-spacing:.04em; color:var(--ink-3); }
+.lang a { color:var(--ink-2); text-decoration:none; padding:2px 4px; border-radius:4px; }
+.lang a:hover { color:var(--ink); text-decoration:underline; text-underline-offset:3px; }
+.lang [aria-current] { color:var(--ink); padding:2px 4px; } .lang .sep { color:var(--line); font-weight:400; }
 
 section.block { padding:56px 0 8px; }
 section.block > .wrap > h2 { font-size:26px; font-weight:600; letter-spacing:-0.01em; margin:0 0 6px; }
@@ -95,7 +100,8 @@ footer { border-top:1px solid var(--line); background:var(--panel); font-size:13
 footer .wrap { padding-top:20px; padding-bottom:24px; display:flex; flex-wrap:wrap; justify-content:space-between; gap:10px; }
 
 @media (max-width: 960px) {
-  .hero .wrap { grid-template-columns:1fr; padding-top:36px; gap:28px; }
+  .hero .wrap { grid-template-columns:1fr; padding-top:44px; gap:28px; }
+  .lang { top:12px; right:18px; }
   .hero h1 { font-size:34px; }
   .row { grid-template-columns:1fr; }
   .row svg.sk { min-height:200px; aspect-ratio:16/9; }
@@ -114,82 +120,58 @@ footer .wrap { padding-top:20px; padding-bottom:24px; display:flex; flex-wrap:wr
 <body>
 <header class="hero">
   <div class="wrap">
+    {{LANG_SWITCH}}
     <div>
       <p class="src{{SRC_CLASS}}"><i></i>{{SRC_TEXT}}</p>
-      <h1>Des tournées de terrain planifiées en quelques secondes</h1>
-      <p class="lede">Livraison, maintenance, soins, dératisation, ramonage, bornes de recharge… : une vingtaine de métiers et de vrais volumes, envoyés tels quels à l'API Scheduler de Nomadia. Chaque plan se rejoue sur la carte, heure par heure.</p>
+      <h1>{{T_H1}}</h1>
+      <p class="lede">{{T_LEDE}}</p>
       <dl class="totals">{{TOTALS}}</dl>
-      <a class="cta" href="{{HERO_HREF}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>Rejouer la journée de {{HERO_SHORT}}</a>
-      <p class="free">Gratuit, sans clé ni compte. <a href="#questions">Comment lire ces plans</a></p>
+      <a class="cta" href="{{HERO_HREF}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>{{T_CTA}}</a>
+      <p class="free">{{T_FREE}}</p>
     </div>
     <figure class="art">
       <canvas id="art" width="1400" height="1000" role="img" aria-label="{{HERO_ALT}}"></canvas>
-      <figcaption><span>{{HERO_CAPTION}}</span><a href="{{HERO_HREF}}">Ouvrir ce plan</a></figcaption>
+      <figcaption><span>{{HERO_CAPTION}}</span><a href="{{HERO_HREF}}">{{T_OPEN_PLAN}}</a></figcaption>
     </figure>
   </div>
 </header>
 
 <section class="block">
   <div class="wrap">
-    <h2>Grands volumes</h2>
-    <p class="sub">Des centaines d'interventions, plusieurs dépôts, des compétences, des créneaux clients et des pauses. Les données sont fictives mais construites comme celles d'un vrai client.</p>
+    <h2>{{T_BIG_H}}</h2>
+    <p class="sub">{{T_BIG_SUB}}</p>
     <div class="big">{{BIG}}</div>
   </div>
 </section>
 
 <section class="block">
   <div class="wrap">
-    <h2>{{NMORE}} autres métiers, des plus courants aux plus pointus</h2>
-    <p class="sub">Chaque métier a sa règle forte : un créneau promis au client, une urgence à traiter dans l'heure, une habilitation, des horaires d'ouverture, le travail en soirée, une semaine entière.</p>
-    <div class="chips" role="group" aria-label="Filtrer par famille de métiers">{{CHIPS}}</div>
+    <h2>{{T_MORE_H}}</h2>
+    <p class="sub">{{T_MORE_SUB}}</p>
+    <div class="chips" role="group" aria-label="{{T_CHIPS_ARIA}}">{{CHIPS}}</div>
     <div class="small" id="more">{{MORE}}</div>
   </div>
 </section>
 
 <section class="block">
   <div class="wrap">
-    <h2>Petits exemples pour comprendre</h2>
-    <p class="sub">Petits plans pour lire chaque règle une par une : compétences, urgence, insuline à heure fixe, chantier découpé sur deux jours.</p>
+    <h2>{{T_SMALL_H}}</h2>
+    <p class="sub">{{T_SMALL_SUB}}</p>
     <div class="small">{{SMALL}}</div>
   </div>
 </section>
 
 <section class="block faq" id="questions">
   <div class="wrap">
-    <h2>Questions fréquentes</h2>
-    <p class="sub">Tout ce qu'il faut savoir pour lire ces plans seul, sans personne à côté.</p>
+    <h2>{{T_FAQ_H}}</h2>
+    <p class="sub">{{T_FAQ_SUB}}</p>
     <div class="qa">
-      <details open><summary>Faut-il une clé API pour regarder ces plans ?</summary>
-        <p>Non. Consulter ce site est gratuit et ne demande ni clé, ni compte, ni installation.</p>
-        <p>Une clé n'est utile que pour calculer <em>vos</em> plans avec <em>vos</em> données (voir plus bas). Si une carte affiche « API KEY REQUIRED », ce n'est pas Nomadia : votre navigateur montre une ancienne version de la page, rechargez-la avec Ctrl + Maj + R (Cmd + Maj + R sur Mac).</p></details>
-      <details><summary>Ces plans sont-ils vraiment calculés par l'API ?</summary>
-        <p>Oui, quand le point vert en haut de page l'indique. Chaque exemple est un fichier JSON du dépôt, envoyé tel quel à <code>POST /v1/schedule</code> sur l'environnement de test de Nomadia. La page affiche la réponse sans retouche ; chaque plan donne la date du calcul et un lien vers la requête envoyée.</p>
-        <p>Un point orange et la mention « SIMULATEUR » signalent au contraire un aperçu local, qui ne cherche pas la meilleure solution.</p></details>
-      <details><summary>Les données sont-elles réelles ?</summary>
-        <p>Elles sont fictives mais construites comme celles d'un client : de vraies villes et agences, des adresses réparties autour, des durées, des créneaux promis, des compétences, des pauses et des urgences. Aucune donnée personnelle.</p></details>
-      <details><summary>Comment lire une page de plan ?</summary>
-        <p>Chaque page a un bouton « Comment lire ce plan » qui explique tout. En bref : la carte montre les tournées (une couleur par agence), la frise du bas rejoue la journée, l'onglet Planning montre l'emploi du temps de chaque ressource, l'onglet Analyse les chiffres.</p></details>
-      <details><summary>Pourquoi certaines interventions ne sont pas planifiées ?</summary>
-        <p>L'API donne la raison de chacune : pas assez de temps dans la journée, ressources compétentes déjà pleines, compétence absente, horaires incompatibles. Ce n'est pas une panne, c'est l'information qui dit s'il faut plus de monde, des créneaux plus larges ou une autre répartition. Exemple à Paris : en ville dense, une camionnette fait environ 22 arrêts par jour, donc 40 camionnettes ne livrent pas 800 colis.</p></details>
-      <details><summary>Pourquoi les tournées sont-elles en ligne droite ?</summary>
-        <p>Les traits relient les arrêts dans l'ordre, pour la lisibilité. Ce n'est pas l'itinéraire routier : les heures, les temps de trajet et les distances affichés, eux, viennent de l'API.</p></details>
-      <details><summary>Que sont les crédits affichés ?</summary>
-        <p>Le coût d'un calcul sur le compte : 5 + nombre de ressources × interventions planifiées. Une requête refusée ne coûte rien, et regarder ce site non plus. Les plans d'ici ont été calculés une fois sur le compte de test de Nomadia.</p></details>
-      <details><summary>Comment essayer avec mes propres données ?</summary>
-        <ol>
-          <li>Créez un compte et une clé sur le <a href="https://scheduler-api-test.nomadia-app.com/dashboard/cles-api">portail des clés de l'environnement de test</a>. La clé n'est affichée qu'une fois : gardez-la secrète, ne l'envoyez ni par mail ni par chat.</li>
-          <li>Installez le <a href="https://github.com/bicher20/FSM-API-Copilote">copilote d'intégration</a> (une ligne, voir son README). Sans clé, il fonctionne déjà avec un simulateur local.</li>
-          <li>Remplissez les deux fichiers CSV (interventions et techniciens) : il les convertit en requête, vérifie tout gratuitement, montre le coût, puis trace le plan comme ici.</li>
-        </ol></details>
-      <details><summary>Environnement de test ou de production ?</summary>
-        <p>Tout passe par l'environnement de test (<code>scheduler-api-test.nomadia-app.com</code>) : même moteur, sans risque pour une exploitation réelle. Le passage en production se fait avec Nomadia, le moment venu.</p></details>
-      <details><summary>Qui contacter ?</summary>
-        <p>Marouane Bicher, Nomadia : <a href="mailto:marouane.bicher@nomadia.com">marouane.bicher@nomadia.com</a>, +33 7 80 90 16 25.</p></details>
+{{FAQ}}
     </div>
   </div>
 </section>
-<footer><div class="wrap"><span>Mis à jour le {{DATE}} (UTC). Exemples : <a href="https://github.com/bicher20/FSM-API-Copilote/tree/main/skill/examples">skill/examples</a>.</span>
-<span>Contact : Marouane Bicher, <a href="mailto:marouane.bicher@nomadia.com">marouane.bicher@nomadia.com</a>, +33 7 80 90 16 25</span></div></footer>
+<footer><div class="wrap"><span>{{T_FOOTER}}</span>
+<span>{{T_CONTACT}}</span></div></footer>
 <script>
 (function () {
   var bs = document.querySelectorAll(".chips button"), cards = document.querySelectorAll("#more .card");

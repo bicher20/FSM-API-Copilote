@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Tests de plan_map.py (modèle du visualiseur, page) et du site de démo : retards, non planifiés, plusieurs jours,
 couleurs par agence, mention simulateur, échappement, cache des grands plans."""
+import html
 import json
 import os
 import re
@@ -74,6 +75,44 @@ class ViewModel(unittest.TestCase):
         self.assertIn('window.NOMADIA_PLAN_URL="data/x.json"', site)
         self.assertRegex(site, r'href="assets/viewer\.css\?v=[0-9a-f]{10}"')
         self.assertIn("Tous les exemples", site)
+        self.assertIn('<html lang="fr">', site)
+        self.assertNotIn('rel="alternate"', site)
+
+    def test_page_anglaise(self):
+        en = plan_map.page("T", data_url="../data/x.json", assets_prefix="../assets/", back_href="./", lang="en",
+                           alt_href="../x.html")
+        self.assertIn('<html lang="en">', en)
+        self.assertIn("All examples", en)
+        self.assertIn('data-alt="../x.html" data-alt-lang="fr"', en)
+        self.assertIn('<link rel="alternate" hreflang="fr" href="../x.html">', en)
+        self.assertNotIn("{{", en)
+        alone = plan_map.render(EX, plan_map.demo_response(EX), lang="en")
+        self.assertIn('<html lang="en">', alone)
+        self.assertEqual(boot_data(alone)["meta"]["title"], "Nomadia route plan")
+
+    def test_codes_pour_la_traduction(self):
+        p = json.load(open(os.path.join(ROOT, "examples", "volumetrie", "maintenance_grand_ouest.json"), encoding="utf-8"))
+        d = plan_map.viewmodel(p, plan_map.demo_response(p))
+        self.assertEqual(d["meta"]["goal_code"], p.get("optimization_goal", "minimize_travel"))
+        for day in d["days"]:
+            self.assertRegex(day["date"], r"^\d{4}-\d{2}-\d{2}$")
+            self.assertTrue(day["label"].endswith(day["date"][8:10] + "/" + day["date"][5:7]))
+
+    def test_dictionnaire_du_visualiseur(self):
+        """Les blocs fr et en de viewer.js ont exactement les mêmes clés, et chaque data-i18n de viewer.html existe."""
+        js = open(os.path.join(plan_map.VIEWER, "viewer.js"), encoding="utf-8").read()
+        fr = js[js.index("/* i18n:fr */"):js.index("/* i18n:en */")]
+        en = js[js.index("/* i18n:en */"):js.index("/* i18n:end */")]
+        keys = lambda b: set(re.findall(r"(?:^      |, )([a-z_]+): ", b, re.M)) - set(plan_map.GOALS)  # noqa: E731
+        self.assertEqual(keys(fr), keys(en))
+        self.assertGreater(len(keys(en)), 60)
+        tpl = open(os.path.join(plan_map.VIEWER, "viewer.html"), encoding="utf-8").read()
+        for k in re.findall(r'data-i18n(?:-aria)?="([a-z_]+)"', tpl):
+            self.assertIn(k, keys(en))
+        for code in plan_map.REASONS:
+            self.assertIn(code + ":", en)
+        for code in plan_map.GOALS:
+            self.assertIn(code + ":", en)
 
 
 class DemoSite(unittest.TestCase):
@@ -90,6 +129,30 @@ class DemoSite(unittest.TestCase):
                 self.assertEqual(vm["meta"]["source"], "sandbox")
                 self.assertTrue(os.path.exists(os.path.join(d, name + ".html")))
             self.assertTrue(os.path.exists(os.path.join(d, "assets", "viewer.js")))
+            # site anglais : même données, mêmes assets, une page d'accueil et une page de plan par exemple
+            en = open(os.path.join(d, "en", "index.html"), encoding="utf-8").read()
+            self.assertNotIn("{{", en)
+            self.assertIn('<html lang="en">', en)
+            self.assertIn("SIMULATOR", en)
+            self.assertIn("Frequently asked questions", en)
+            self.assertNotIn("Questions fréquentes", en)
+            self.assertIn('href="../"', en)  # retour au français
+            self.assertIn('href="en/"', idx)  # et vers l'anglais
+            for name, *_ in build_demo_site.VOLUME + build_demo_site.METIERS + build_demo_site.SECTORS:
+                self.assertIn(f'href="{name}.html"', en)
+                self.assertIn(html.escape(build_demo_site.EN[name][0]), en)
+                pg = open(os.path.join(d, "en", name + ".html"), encoding="utf-8").read()
+                self.assertNotIn("{{", pg)
+                self.assertIn(f'window.NOMADIA_PLAN_URL="../data/{name}.json"', pg)
+                self.assertIn('src="../assets/viewer.js', pg)
+                self.assertIn('<html lang="en">', pg)
+                self.assertIn(f'data-alt="../{name}.html"', pg)
+                vm = json.load(open(os.path.join(d, "data", name + ".json"), encoding="utf-8"))
+                self.assertEqual(vm["meta"]["i18n"]["en"]["title"], build_demo_site.EN[name][0])
+                fr = open(os.path.join(d, name + ".html"), encoding="utf-8").read()
+                self.assertIn(f'data-alt="en/{name}.html"', fr)
+            for fam in build_demo_site.FAMILIES:
+                self.assertIn(f'data-f="{html.escape(build_demo_site.FAMILIES_EN[fam])}"', en)
 
     def test_cache_des_grands_plans(self):
         import build_demo_site

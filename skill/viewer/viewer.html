@@ -1,9 +1,12 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="{{LANG}}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{{TITLE}}</title>
+<script>/* ?lang=en|fr l'emporte sur la langue de la page ; on masque l'app le temps que viewer.js traduise (au plus 2,5 s) */
+(function(){var m=/[?&]lang=(fr|en)\b/i.exec(location.search),d=document.documentElement;if(m)d.lang=m[1].toLowerCase();if(d.lang!=="fr")d.setAttribute("data-i18n-pending","");})();</script>
+{{ALTERNATE}}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
@@ -22,67 +25,68 @@
       <p class="desc" id="desc" hidden></p>
     </div>
     <div class="top-right">
-      <div class="src-row"><p class="source" id="source"></p><button class="help-btn" id="help-open" aria-haspopup="dialog">Comment lire ce plan</button></div>
-      <div class="tabs" role="tablist" aria-label="Vues du plan">
-        <button role="tab" id="tab-map" aria-selected="true" aria-controls="view-map">Carte</button>
-        <button role="tab" id="tab-gantt" aria-selected="false" aria-controls="view-gantt">Planning</button>
-        <button role="tab" id="tab-stats" aria-selected="false" aria-controls="view-stats">Analyse</button>
+      <div class="src-row"><p class="source" id="source"></p><button class="help-btn" id="help-open" aria-haspopup="dialog" data-i18n="help_btn">Comment lire ce plan</button>
+        <nav class="lang-switch" id="lang-switch" data-alt="{{ALT_HREF}}" data-alt-lang="{{ALT_LANG}}" aria-label="Langue" data-i18n-aria="lang_nav"></nav></div>
+      <div class="tabs" role="tablist" aria-label="Vues du plan" data-i18n-aria="tabs">
+        <button role="tab" id="tab-map" aria-selected="true" aria-controls="view-map" data-i18n="tab_map">Carte</button>
+        <button role="tab" id="tab-gantt" aria-selected="false" aria-controls="view-gantt" data-i18n="tab_gantt">Planning</button>
+        <button role="tab" id="tab-stats" aria-selected="false" aria-controls="view-stats" data-i18n="tab_stats">Analyse</button>
       </div>
     </div>
   </header>
 
-  <aside class="side" aria-label="Indicateurs et ressources">
+  <aside class="side" aria-label="Indicateurs et ressources" data-i18n-aria="side">
     <dl class="kpis" id="kpis"></dl>
     <section class="groups" id="groups-wrap">
-      <h2 id="groups-title">Agences</h2>
+      <h2 id="groups-title" data-i18n="groups">Agences</h2>
       <div id="groups" class="group-list"></div>
     </section>
     <section class="res">
-      <h2>Tournées <span class="hint" id="res-hint">cliquer pour isoler</span></h2>
+      <h2><span data-i18n="routes">Tournées</span> <span class="hint" id="res-hint" data-i18n="routes_hint">cliquer pour isoler</span></h2>
       <ul id="res-list" class="res-list"></ul>
     </section>
   </aside>
 
   <main class="stage">
     <section id="view-map" role="tabpanel" aria-labelledby="tab-map" class="view">
-      <div id="map" class="map" aria-label="Carte des tournées"></div>
+      <div id="map" class="map" aria-label="Carte des tournées" data-i18n-aria="map_aria"></div>
       <div class="map-legend" aria-hidden="true">
-        <span><i class="lg lg-todo"></i>à venir</span><span><i class="lg lg-done"></i>terminée</span>
-        <span><i class="lg lg-late"></i>en retard</span><span><i class="lg lg-un"></i>non planifiée</span>
+        <span><i class="lg lg-todo"></i><span data-i18n="lg_todo">à venir</span></span><span><i class="lg lg-done"></i><span data-i18n="lg_done">terminée</span></span>
+        <span><i class="lg lg-late"></i><span data-i18n="lg_late">en retard</span></span><span><i class="lg lg-un"></i><span data-i18n="lg_un">non planifiée</span></span>
       </div>
     </section>
     <section id="view-gantt" role="tabpanel" aria-labelledby="tab-gantt" class="view" hidden>
       <div class="gantt-legend" aria-hidden="true">
-        <span><i class="gl gl-visit"></i>intervention</span><span><i class="gl gl-prio"></i>prioritaire</span>
-        <span><i class="gl gl-late"></i>en retard</span><span><i class="gl gl-travel"></i>trajet</span>
-        <span><i class="gl gl-break"></i>pause</span><span><i class="gl gl-shift"></i>horaires de travail</span>
+        <span><i class="gl gl-visit"></i><span data-i18n="gl_visit">intervention</span></span><span><i class="gl gl-prio"></i><span data-i18n="gl_prio">prioritaire</span></span>
+        <span><i class="gl gl-late"></i><span data-i18n="gl_late">en retard</span></span><span><i class="gl gl-travel"></i><span data-i18n="gl_travel">trajet</span></span>
+        <span><i class="gl gl-break"></i><span data-i18n="gl_break">pause</span></span><span><i class="gl gl-shift"></i><span data-i18n="gl_shift">horaires de travail</span></span>
       </div>
       <div class="gantt" id="gantt"></div>
     </section>
     <section id="view-stats" role="tabpanel" aria-labelledby="tab-stats" class="view stats" hidden>
-      <figure class="chart wide"><figcaption>Ressources en intervention, au fil de la journée</figcaption><div class="cbox"><canvas id="c-activity"></canvas></div></figure>
-      <figure class="chart"><figcaption>Ponctualité des interventions</figcaption><div class="cbox short"><canvas id="c-punct"></canvas></div></figure>
-      <figure class="chart" id="fig-reasons"><figcaption>Pourquoi certaines ne sont pas planifiées</figcaption><div class="cbox short"><canvas id="c-reasons"></canvas></div></figure>
-      <figure class="chart wide"><figcaption>Charge de chaque ressource (heures)</figcaption><div class="cbox" id="load-box"><canvas id="c-load"></canvas></div></figure>
-      <details class="table-wrap"><summary>Voir les chiffres par ressource</summary><div id="res-table"></div></details>
+      <figure class="chart wide"><figcaption data-i18n="fig_activity">Ressources en intervention, au fil de la journée</figcaption><div class="cbox"><canvas id="c-activity"></canvas></div></figure>
+      <figure class="chart"><figcaption data-i18n="fig_punct">Ponctualité des interventions</figcaption><div class="cbox short"><canvas id="c-punct"></canvas></div></figure>
+      <figure class="chart" id="fig-reasons"><figcaption data-i18n="fig_reasons">Pourquoi certaines ne sont pas planifiées</figcaption><div class="cbox short"><canvas id="c-reasons"></canvas></div></figure>
+      <figure class="chart wide"><figcaption data-i18n="fig_load">Charge de chaque ressource (heures)</figcaption><div class="cbox" id="load-box"><canvas id="c-load"></canvas></div></figure>
+      <details class="table-wrap"><summary data-i18n="table_open">Voir les chiffres par ressource</summary><div id="res-table"></div></details>
     </section>
   </main>
 
-  <footer class="ribbon" aria-label="Relecture de la journée">
-    <button class="play" id="play" aria-label="Lire la journée"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="play-icon" d="M8 5v14l11-7z"/></svg></button>
+  <footer class="ribbon" aria-label="Relecture de la journée" data-i18n-aria="ribbon">
+    <button class="play" id="play" aria-label="Lire la journée" data-i18n-aria="play"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="play-icon" d="M8 5v14l11-7z"/></svg></button>
     <div class="clock"><span id="clock-day"></span><strong id="clock-time">--:--</strong></div>
     <div class="track">
       <svg id="activity" class="activity" preserveAspectRatio="none" aria-hidden="true"></svg>
-      <input type="range" id="scrub" min="0" max="1000" value="0" step="1" aria-label="Heure de la journée">
+      <input type="range" id="scrub" min="0" max="1000" value="0" step="1" aria-label="Heure de la journée" data-i18n-aria="scrub">
       <div class="ticks" id="ticks" aria-hidden="true"></div>
     </div>
-    <div class="speed" role="group" aria-label="Vitesse de lecture">
-      <button data-speed="8">lente</button><button data-speed="24" aria-pressed="true">normale</button><button data-speed="72">rapide</button>
+    <div class="speed" role="group" aria-label="Vitesse de lecture" data-i18n-aria="speed">
+      <button data-speed="8" data-i18n="slow">lente</button><button data-speed="24" aria-pressed="true" data-i18n="normal">normale</button><button data-speed="72" data-i18n="fast">rapide</button>
     </div>
   </footer>
   <div class="tip" id="tip" role="tooltip" hidden></div>
   <dialog id="help" class="help" aria-labelledby="help-title">
-    <div class="help-head"><h2 id="help-title">Comment lire ce plan</h2><button id="help-close" class="help-x" aria-label="Fermer l'aide">×</button></div>
+    <div class="help-head"><h2 id="help-title" data-i18n="help_btn">Comment lire ce plan</h2><button id="help-close" class="help-x" aria-label="Fermer l'aide" data-i18n-aria="help_close">×</button></div>
     <div class="help-body" id="help-body"></div>
   </dialog>
 </div>
