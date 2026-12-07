@@ -39,6 +39,31 @@ pour agent IA (Claude Code, Cursor, Copilot…) **et** des outils en ligne de co
 explicite) · rien d'existant modifié chez le client sauf un point d'appel · aucun chiffre de gain inventé (la
 sandbox est un simulateur) · « ce n'est pas pour vous » dit tôt quand le besoin sort de l'API v1.
 
+## Clé API : laquelle, où, et quand il en faut une
+
+**Une seule clé sert : la clé de l'environnement de TEST de Nomadia**, rangée dans la variable
+`NOMADIA_TEST_API_KEY`. Pas de clé de production pour l'instant ; aucune autre clé (carte, Google…) n'est demandée.
+
+| Ce que tu fais | Clé ? |
+|---|---|
+| Regarder la [démo en ligne](https://bicher20.github.io/FSM-API-Copilote/) | **aucune**, ni compte |
+| `nomadia demo`, `nomadia map … --demo`, la sandbox locale | **aucune** (simulateur local, rien ne sort de ta machine) |
+| Vérifier une requête (`doctor`), estimer le coût (`run` sans `--yes`), convertir un CSV, générer un client | **aucune** (gratuit, local) |
+| Calculer un vrai plan (`run --yes`), géocoder, comparer deux scénarios réels, outils payants du serveur MCP | **la clé de test** |
+
+**Où la créer :** https://scheduler-api-test.nomadia-app.com/dashboard/cles-api (crée ton compte si besoin,
+puis crée une clé). Elle n'est **affichée qu'une fois** : copie-la tout de suite. 5 clés au plus par compte.
+
+**Où la mettre :** dans une variable d'environnement, jamais dans un fichier commité ni dans un message.
+```bash
+export NOMADIA_TEST_API_KEY="…"          # macOS / Linux
+$env:NOMADIA_TEST_API_KEY="…"            # Windows PowerShell
+```
+**Si elle a circulé en clair** (mail, chat, capture), supprime-la sur le portail et crée-en une autre.
+**Messages fréquents :** `401 invalid_api_key` = clé absente, mal copiée ou créée sur un autre portail ;
+`402 trial_no_credits` = plus de crédits d'essai. « API KEY REQUIRED » écrit sur une carte = ancienne version
+de la page gardée par le navigateur (fond de carte, pas Nomadia) : recharger avec Ctrl + Maj + R.
+
 ## Démarrer en 3 minutes
 
 <p align="center"><img src="skill/assets/workflow.svg" alt="Du CSV au plan en 5 étapes" width="100%"></p>
@@ -80,7 +105,7 @@ python skill/scripts/nomadia.py run payload.json --yes   # appel réel + analyse
 **Autre langage que Python ?** Une spécification OpenAPI et une collection Postman (identiques à
 l'OpenAPI officiel de la doc, vérifié chaque semaine) sont dans `skill/reference/` : `openapi-v1.json`, `nomadia.postman_collection.json`.
 
-Ta clé API : portail de **test** Nomadia, https://scheduler-api-test.nomadia-app.com/dashboard/cles-api (affichée une seule fois). Toutes les commandes visent
+Ta clé : voir [Clé API : laquelle, où, et quand](#clé-api--laquelle-où-et-quand-il-en-faut-une). Toutes les commandes visent
 l'environnement de test `https://scheduler-api-test.nomadia-app.com/api` par défaut.
 
 ## Ce que tu obtiens

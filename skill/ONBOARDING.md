@@ -33,6 +33,10 @@ valables quel que soit l'agent (voir la note « agent-agnostique » en tête de 
 
 ## 2. Configurer sa clé API Nomadia
 
+En une phrase, à dire au client : **une seule clé, celle de l'environnement de test, et seulement pour les vrais
+appels** ; la démo, le simulateur, la validation et l'estimation du coût n'en demandent aucune (tableau : README,
+« Clé API : laquelle, où, et quand »).
+
 **Note pour l'agent IA : c'est une question à poser explicitement au client, jamais une supposition.**
 Avant le moindre appel réel (`compare_scenarios.py --api-key`, ou tout script qui envoie une
 requête), demande :

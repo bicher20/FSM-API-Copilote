@@ -137,3 +137,8 @@ Constaté sur l'environnement de test (décembre 2026) :
   périphérie. Une camionnette fait alors ~22 arrêts par jour ; 40 camionnettes pour 1 200 colis en laissent ~450 de
   côté (`AvailableResourcesLittleTime`, `AllPossibleResourcesFull`). Ce n'est pas une erreur : c'est le
   dimensionnement de la flotte qui est en cause. `estimate_cost.py` et `explain_plan.py` aident à le montrer.
+
+## « API KEY REQUIRED » écrit sur la carte
+Ce n'est pas l'API Nomadia : c'est le fond de carte d'une ancienne version du visualiseur (CARTO, qui exige
+désormais une clé). Le visualiseur actuel utilise OpenStreetMap, sans clé. Recharger la page sans le cache
+(Ctrl + Maj + R, Cmd + Maj + R sur Mac) ; pour une carte HTML générée avant la 2.8, la régénérer avec `nomadia map`.

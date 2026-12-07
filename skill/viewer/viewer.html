@@ -19,9 +19,10 @@
       {{BACK}}
       <h1 id="title">{{TITLE}}</h1>
       <p class="facts" id="facts"></p>
+      <p class="desc" id="desc" hidden></p>
     </div>
     <div class="top-right">
-      <p class="source" id="source"></p>
+      <div class="src-row"><p class="source" id="source"></p><button class="help-btn" id="help-open" aria-haspopup="dialog">Comment lire ce plan</button></div>
       <div class="tabs" role="tablist" aria-label="Vues du plan">
         <button role="tab" id="tab-map" aria-selected="true" aria-controls="view-map">Carte</button>
         <button role="tab" id="tab-gantt" aria-selected="false" aria-controls="view-gantt">Planning</button>
@@ -80,6 +81,10 @@
     </div>
   </footer>
   <div class="tip" id="tip" role="tooltip" hidden></div>
+  <dialog id="help" class="help" aria-labelledby="help-title">
+    <div class="help-head"><h2 id="help-title">Comment lire ce plan</h2><button id="help-close" class="help-x" aria-label="Fermer l'aide">×</button></div>
+    <div class="help-body" id="help-body"></div>
+  </dialog>
 </div>
 {{BOOT}}
 {{JS}}

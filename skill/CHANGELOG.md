@@ -14,6 +14,10 @@
 - **5 autres métiers** (`examples/metiers/`) : SAV électroménager (Toulouse), ascenseurs avec personnes bloquées
   (Saint-Denis, Ivry), merchandising en magasin (PACA), pose de panneaux solaires (Occitanie), propreté de bureaux
   en soirée (Lille).
+- **Tout est expliqué pour lire seul** : bouton « Comment lire ce plan » dans chaque visualiseur (origine du plan,
+  carte, frise, planning, analyse, définition de chaque indicateur, non-planifiés, aucune clé pour regarder),
+  définitions au survol des indicateurs, questions fréquentes sur le site ; README : section « Clé API :
+  laquelle, où, et quand » (une seule clé, celle de test, et seulement pour les vrais appels).
 - **Site de démo refait** : page d'accueil avec les tournées de Paris qui se dessinent, grands volumes et exemples
   par métier. Les grands plans ne sont recalculés que si leur fichier change ou à la demande (`--refresh-volume`,
   case du lancement manuel) ; si l'API échoue, le plan déjà publié est conservé.

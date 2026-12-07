@@ -9,6 +9,10 @@ Copilot…) **and** command-line tools. Python 3 standard library only — nothi
 > Most docs and messages are in French; commands and file formats are language-neutral.
 > The API v1 schema follows Nomadia's public docs (2026-12-03). It has not yet been confirmed by a live call.
 
+**API key**: only one is ever needed, the Nomadia **test environment** key (`NOMADIA_TEST_API_KEY`), created at
+https://scheduler-api-test.nomadia-app.com/dashboard/cles-api (shown once). Not needed to view the live demo, to run
+`nomadia demo` / the local sandbox, or to validate a request and estimate its cost; only for real calls.
+
 **Live demo**: [13 real plans across 10 industries, up to 800 deliveries, replayable hour by hour](https://bicher20.github.io/FSM-API-Copilote/), computed by the real API.
 
 [![Real plan from the API: HVAC maintenance in Lyon](skill/assets/demo-plan-lyon.jpg)](https://bicher20.github.io/FSM-API-Copilote/maintenance_cvc_lyon.html)

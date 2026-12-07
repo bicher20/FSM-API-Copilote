@@ -30,6 +30,7 @@ a { color:inherit; }
 .cta { display:inline-flex; align-items:center; gap:10px; background:var(--ink); color:#fff; text-decoration:none; font-weight:500;
   padding:12px 20px; border-radius:8px; }
 .cta:hover { background:#24365e; }
+.free { margin:14px 0 0; font-size:14px; color:var(--ink-2); }
 .cta svg { width:16px; height:16px; fill:var(--time); }
 .art { position:relative; margin:0; }
 .art canvas { display:block; width:100%; aspect-ratio:7/5; background:#f4f6f9; border-radius:12px; }
@@ -72,6 +73,14 @@ section.block > .wrap > p.sub { color:var(--ink-2); margin:0 0 26px; max-width:4
 .card .mini { font-size:13px; color:var(--ink); }
 .card .mini b { font-weight:600; }
 
+.faq { padding-bottom:56px; }
+.qa { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px 18px; align-items:start; }
+.qa details { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:0 18px; }
+.qa summary { cursor:pointer; font-weight:600; padding:14px 0; list-style-position:outside; }
+.qa details[open] summary { border-bottom:1px solid var(--line-2); margin-bottom:10px; }
+.qa p, .qa ol { margin:0 0 12px; color:var(--ink-2); font-size:15px; }
+.qa ol { padding-left:20px; } .qa li { margin:4px 0; }
+.qa code { font-family:var(--cond); background:var(--line-2); padding:1px 5px; border-radius:4px; color:var(--ink); }
 .how { padding:56px 0 64px; }
 .how .wrap { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:28px; }
 .how h3 { font-size:16px; margin:0 0 6px; font-weight:600; }
@@ -87,6 +96,7 @@ footer .wrap { padding-top:20px; padding-bottom:24px; display:flex; flex-wrap:wr
   .row svg.sk { min-height:200px; aspect-ratio:16/9; }
   .small { grid-template-columns:1fr; }
   .how .wrap { grid-template-columns:1fr; }
+  .qa { grid-template-columns:1fr; }
 }
 @media (max-width: 520px) {
   .wrap { padding:0 18px; }
@@ -105,6 +115,7 @@ footer .wrap { padding-top:20px; padding-bottom:24px; display:flex; flex-wrap:wr
       <p class="lede">Livraisons, maintenance, soins à domicile, fibre : de vrais volumes, envoyés tels quels à l'API Scheduler de Nomadia. Chaque plan se rejoue sur la carte, heure par heure.</p>
       <dl class="totals">{{TOTALS}}</dl>
       <a class="cta" href="{{HERO_HREF}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>Rejouer la journée de {{HERO_SHORT}}</a>
+      <p class="free">Gratuit, sans clé ni compte. <a href="#questions">Comment lire ces plans</a></p>
     </div>
     <figure class="art">
       <canvas id="art" width="1400" height="1000" role="img" aria-label="{{HERO_ALT}}"></canvas>
@@ -137,11 +148,38 @@ footer .wrap { padding-top:20px; padding-bottom:24px; display:flex; flex-wrap:wr
   </div>
 </section>
 
-<section class="how">
+<section class="block faq" id="questions">
   <div class="wrap">
-    <div><h3>D'où viennent ces plans</h3><p>Chaque exemple est un fichier JSON du dépôt, envoyé à <code>POST /v1/schedule</code> sur l'environnement de test. La page affiche la réponse telle quelle.</p></div>
-    <div><h3>Ce que montrent les tracés</h3><p>Des lignes droites entre deux arrêts, pas l'itinéraire routier. Les heures, les distances et les retards sont ceux calculés par l'API.</p></div>
-    <div><h3>Essayer avec vos données</h3><p>Le <a href="https://github.com/bicher20/FSM-API-Copilote">copilote d'intégration</a> transforme un fichier Excel ou CSV en requête valide et trace le plan obtenu.</p></div>
+    <h2>Questions fréquentes</h2>
+    <p class="sub">Tout ce qu'il faut savoir pour lire ces plans seul, sans personne à côté.</p>
+    <div class="qa">
+      <details open><summary>Faut-il une clé API pour regarder ces plans ?</summary>
+        <p>Non. Consulter ce site est gratuit et ne demande ni clé, ni compte, ni installation.</p>
+        <p>Une clé n'est utile que pour calculer <em>vos</em> plans avec <em>vos</em> données (voir plus bas). Si une carte affiche « API KEY REQUIRED », ce n'est pas Nomadia : votre navigateur montre une ancienne version de la page, rechargez-la avec Ctrl + Maj + R (Cmd + Maj + R sur Mac).</p></details>
+      <details><summary>Ces plans sont-ils vraiment calculés par l'API ?</summary>
+        <p>Oui, quand le point vert en haut de page l'indique. Chaque exemple est un fichier JSON du dépôt, envoyé tel quel à <code>POST /v1/schedule</code> sur l'environnement de test de Nomadia. La page affiche la réponse sans retouche ; chaque plan donne la date du calcul et un lien vers la requête envoyée.</p>
+        <p>Un point orange et la mention « SIMULATEUR » signalent au contraire un aperçu local, qui ne cherche pas la meilleure solution.</p></details>
+      <details><summary>Les données sont-elles réelles ?</summary>
+        <p>Elles sont fictives mais construites comme celles d'un client : de vraies villes et agences, des adresses réparties autour, des durées, des créneaux promis, des compétences, des pauses et des urgences. Aucune donnée personnelle.</p></details>
+      <details><summary>Comment lire une page de plan ?</summary>
+        <p>Chaque page a un bouton « Comment lire ce plan » qui explique tout. En bref : la carte montre les tournées (une couleur par agence), la frise du bas rejoue la journée, l'onglet Planning montre l'emploi du temps de chaque ressource, l'onglet Analyse les chiffres.</p></details>
+      <details><summary>Pourquoi certaines interventions ne sont pas planifiées ?</summary>
+        <p>L'API donne la raison de chacune : pas assez de temps dans la journée, ressources compétentes déjà pleines, compétence absente, horaires incompatibles. Ce n'est pas une panne, c'est l'information qui dit s'il faut plus de monde, des créneaux plus larges ou une autre répartition. Exemple à Paris : en ville dense, une camionnette fait environ 22 arrêts par jour, donc 40 camionnettes ne livrent pas 800 colis.</p></details>
+      <details><summary>Pourquoi les tournées sont-elles en ligne droite ?</summary>
+        <p>Les traits relient les arrêts dans l'ordre, pour la lisibilité. Ce n'est pas l'itinéraire routier : les heures, les temps de trajet et les distances affichés, eux, viennent de l'API.</p></details>
+      <details><summary>Que sont les crédits affichés ?</summary>
+        <p>Le coût d'un calcul sur le compte : 5 + nombre de ressources × interventions planifiées. Une requête refusée ne coûte rien, et regarder ce site non plus. Les plans d'ici ont été calculés une fois sur le compte de test de Nomadia.</p></details>
+      <details><summary>Comment essayer avec mes propres données ?</summary>
+        <ol>
+          <li>Créez un compte et une clé sur le <a href="https://scheduler-api-test.nomadia-app.com/dashboard/cles-api">portail des clés de l'environnement de test</a>. La clé n'est affichée qu'une fois : gardez-la secrète, ne l'envoyez ni par mail ni par chat.</li>
+          <li>Installez le <a href="https://github.com/bicher20/FSM-API-Copilote">copilote d'intégration</a> (une ligne, voir son README). Sans clé, il fonctionne déjà avec un simulateur local.</li>
+          <li>Remplissez les deux fichiers CSV (interventions et techniciens) : il les convertit en requête, vérifie tout gratuitement, montre le coût, puis trace le plan comme ici.</li>
+        </ol></details>
+      <details><summary>Environnement de test ou de production ?</summary>
+        <p>Tout passe par l'environnement de test (<code>scheduler-api-test.nomadia-app.com</code>) : même moteur, sans risque pour une exploitation réelle. Le passage en production se fait avec Nomadia, le moment venu.</p></details>
+      <details><summary>Qui contacter ?</summary>
+        <p>Marouane Bicher, Nomadia : <a href="mailto:marouane.bicher@nomadia.com">marouane.bicher@nomadia.com</a>, +33 7 80 90 16 25.</p></details>
+    </div>
   </div>
 </section>
 <footer><div class="wrap"><span>Mis à jour le {{DATE}} (UTC). Exemples : <a href="https://github.com/bicher20/FSM-API-Copilote/tree/main/skill/examples">skill/examples</a>.</span>

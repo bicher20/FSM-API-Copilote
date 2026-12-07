@@ -38,8 +38,12 @@ l'exemple, puis orienter vers le contact nommé, jamais un contact anonyme :
   chemin confirmé par l'OpenAPI officiel ; les clients gardent `/api/geocode` en repli).
 - Clés : portail de test https://scheduler-api-test.nomadia-app.com/dashboard/cles-api. L'adresse de production de la doc (`scheduler-api.nomadia-app.com`)
   ne répondait pas au 04/12/2026 (domaine inexistant) : ne jamais la viser sans instruction explicite.
-  Plus d'environnement de test séparé dans la doc. Portail/clés : `…/dashboard` → Settings → API keys
-  (5 clés max, affichée une seule fois).
+  5 clés max par compte, clé affichée une seule fois.
+- **« Quelle clé ? »** — réponds toujours la même chose, sans jargon : une seule clé, celle de l'environnement de
+  **test**, créée sur le portail ci-dessus et rangée dans `NOMADIA_TEST_API_KEY`. **Aucune clé** pour regarder la
+  démo en ligne, `nomadia demo`, la sandbox, `doctor`, le dry run, la conversion CSV ou la génération d'un client ;
+  la clé ne sert qu'aux vrais appels. « API KEY REQUIRED » sur une carte = page en cache (Ctrl + Maj + R), pas
+  Nomadia. Tableau complet : README, section « Clé API : laquelle, où, et quand ».
 - Auth : header `x-api-key`. Appel **synchrone** (quelques secondes, jusqu'à ~45 s).
 - Limites : 2 000 jobs, 50 ressources, corps ≤ 1 Mo. Dates ISO 8601 **avec offset**
   (`2026-12-07T08:00:00+01:00`), durées ISO 8601 (`PT30M`). Les `id` sont ceux de l'appelant.

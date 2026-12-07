@@ -16,6 +16,7 @@
   }
   function hhmm(t) { var m = ((Math.round(t) % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); }
   function hours(min) { return NF1.format(Math.round(min / 6) / 10); }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function plural(n, one, many) { return NF.format(n) + " " + (n > 1 ? many : one); }
 
   var D, S = { t: 0, playing: false, speed: 24, sel: null, hidden: {}, tab: "map" };
@@ -93,6 +94,7 @@
     if (m.goal) f.appendChild(el("span", null, "Objectif : " + m.goal));
     if (m.place) f.appendChild(el("span", null, m.place));
     if (m.payload_url) { var a = el("a", { href: m.payload_url, target: "_blank", rel: "noopener" }, "Requête envoyée (JSON)"); var sp = el("span"); sp.appendChild(a); f.appendChild(sp); }
+    if (m.desc) { $("desc").textContent = m.desc; $("desc").hidden = false; }
     var src = $("source");
     src.appendChild(el("span", { class: "dot" }));
     if (m.source === "sandbox") { src.classList.add("sim"); src.appendChild(document.createTextNode("SIMULATEUR local, pas un vrai calcul d'optimisation")); }
@@ -111,15 +113,20 @@
     var k = D.kpis, box = $("kpis");
     var pct = k.submitted ? Math.round(100 * k.allocated / k.submitted) : 0;
     var items = [
-      { v: k.allocated, f: function (x) { return NF.format(Math.round(x)); }, sub: " / " + NF.format(k.submitted), l: "interventions planifiées (" + pct + " %)" },
-      { v: k.used, f: function (x) { return NF.format(Math.round(x)); }, sub: " / " + NF.format(k.resources), l: "ressources mobilisées" },
-      { v: k.km, f: function (x) { return NF.format(Math.round(x)); }, sub: " km", l: "parcourus au total" },
-      { v: k.travel_h, f: function (x) { return NF1.format(x); }, sub: " h", l: "de trajet, pour " + NF1.format(k.work_h) + " h sur place" },
-      { v: k.late, f: function (x) { return NF.format(Math.round(x)); }, sub: "", l: k.late > 1 ? "arrivées en retard" : "arrivée en retard", alert: k.late > 0 },
-      { v: k.credits, f: function (x) { return x == null ? "–" : NF.format(Math.round(x)); }, sub: "", l: k.plan === "sandbox" ? "crédits (simulés)" : "crédits consommés" }
+      { v: k.allocated, f: function (x) { return NF.format(Math.round(x)); }, sub: " / " + NF.format(k.submitted), l: "interventions planifiées (" + pct + " %)",
+        d: "Interventions placées dans une tournée, sur le total envoyé à l'API. Les autres sont listées avec leur raison dans Analyse." },
+      { v: k.used, f: function (x) { return NF.format(Math.round(x)); }, sub: " / " + NF.format(k.resources), l: "ressources mobilisées",
+        d: "Ressources (techniciens, véhicules…) qui ont au moins une intervention, sur le total disponible." },
+      { v: k.km, f: function (x) { return NF.format(Math.round(x)); }, sub: " km", l: "parcourus au total", d: "Distance totale des trajets, calculée par l'API." },
+      { v: k.travel_h, f: function (x) { return NF1.format(x); }, sub: " h", l: "de trajet, pour " + NF1.format(k.work_h) + " h sur place",
+        d: "Temps passé à rouler, comparé au temps passé chez les clients." },
+      { v: k.late, f: function (x) { return NF.format(Math.round(x)); }, sub: "", l: k.late > 1 ? "arrivées en retard" : "arrivée en retard", alert: k.late > 0,
+        d: "Interventions qui commencent après l'heure limite promise au client." },
+      { v: k.credits, f: function (x) { return x == null ? "–" : NF.format(Math.round(x)); }, sub: "", l: k.plan === "sandbox" ? "crédits (simulés)" : "crédits consommés",
+        d: "Coût de cet appel sur le compte de test : 5 + ressources × interventions planifiées. Consulter cette page ne coûte rien." }
     ];
     items.forEach(function (it) {
-      var d = el("div", { class: "kpi" + (it.alert ? " alert" : "") });
+      var d = el("div", { class: "kpi" + (it.alert ? " alert" : ""), title: it.d });
       var dd = el("dd"), num = el("span");
       dd.appendChild(num); if (it.sub) dd.appendChild(el("small", null, it.sub));
       d.appendChild(dd); d.appendChild(el("dt", null, it.l)); box.appendChild(d);
@@ -517,6 +524,57 @@
     draw();
   }
 
+  /* ---------- aide : tout ce qu'il faut pour lire le plan sans personne à côté ---------- */
+  function help() {
+    var m = D.meta, k = D.kpis, sim = m.source === "sandbox", u = m.units || {};
+    var R = u.resources || "ressources", J = u.jobs || "interventions";
+    var groupTxt = D.color_by === "group" ? "Chaque couleur est une agence (ou un dépôt) : " + D.groups.map(function (g) { return '<span class="sw" style="background:' + g.color + '"></span>' + esc(g.label); }).join(", ") + "."
+      : D.color_by === "resource" ? "Chaque couleur est une ressource." : "Toutes les tournées ont la même couleur ; cliquez sur une tournée pour l'isoler.";
+    var h = [];
+    h.push("<h3>D'où vient ce plan</h3>");
+    if (sim) h.push('<p class="note"><b>Plan du simulateur local, pas de l\'API Nomadia.</b> Il sert à vérifier l\'affichage et les échanges sans clé ni crédit. Il ne cherche pas la meilleure solution : ne jugez pas la qualité du moteur sur cette page.</p>');
+    else h.push("<p>La requête" + (m.payload_url ? ' (<a href="' + esc(m.payload_url) + '" target="_blank" rel="noopener">voir le fichier JSON envoyé</a>)' : "") +
+      " a été envoyée à l'API Scheduler de Nomadia, sur l'environnement de test" + (m.computed_at ? ", le " + esc(m.computed_at) : "") +
+      ". Tout ce que vous voyez (qui fait quoi, dans quel ordre, à quelle heure) est la réponse de l'API, sans retouche. Les clients, adresses et " + esc(R) + " sont fictifs mais réalistes.</p>");
+    h.push("<p>En entrée : " + NF.format(m.volumetry.resources) + " " + esc(R) + " avec leurs horaires et compétences, " + NF.format(m.volumetry.jobs) + " " + esc(J) +
+      " avec leur durée, leur créneau et leur priorité" + (m.goal ? ", et un objectif : " + esc(m.goal).toLowerCase() : "") + ". En sortie : les tournées, et pour chaque intervention non placée, la raison.</p>");
+    h.push("<h3>Faut-il une clé API pour regarder ?</h3>");
+    h.push('<p class="ok">Non. Consulter cette page est gratuit et ne demande aucune clé ni aucun compte.</p>');
+    h.push("<p>Une clé n'est utile que pour calculer <i>vos</i> plans avec <i>vos</i> données : c'est la clé de l'environnement de test, à créer sur le " +
+      '<a href="https://scheduler-api-test.nomadia-app.com/dashboard/cles-api" target="_blank" rel="noopener">portail des clés Nomadia</a>. ' +
+      "Si la carte affiche « API KEY REQUIRED », ce n'est pas Nomadia : votre navigateur montre une ancienne version de la page, rechargez-la (Ctrl + Maj + R, ou Cmd + Maj + R sur Mac).</p>");
+    h.push("<h3>La carte</h3><ul><li>" + groupTxt + "</li>" +
+      "<li>Rond blanc cerclé : intervention à venir. Rond plein : intervention terminée. Contour rouge : arrivée en retard. Rond gris en pointillés : intervention que l'API n'a pas pu placer.</li>" +
+      "<li>Carré foncé : point de départ (agence, dépôt, hub). Point qui se déplace : une ressource, à l'heure affichée en bas ; il pulse quand elle est en intervention.</li>" +
+      "<li>Les traits relient les arrêts dans l'ordre, en ligne droite : ce n'est pas l'itinéraire routier. Les temps et distances, eux, viennent de l'API.</li>" +
+      "<li>Cliquez sur une tournée (ou sur son nom à gauche) pour l'isoler ; cliquez encore pour tout revoir. Les pastilles d'agence masquent ou affichent une agence.</li></ul>");
+    h.push("<h3>La frise du bas</h3><ul><li>▶ rejoue la journée ; trois vitesses. Vous pouvez aussi glisser le curseur, ou appuyer sur Espace.</li>" +
+      "<li>La courbe montre combien de " + esc(R) + " sont en intervention à chaque instant ; la partie ambrée est le temps déjà écoulé.</li>" +
+      (D.days.length > 1 ? "<li>Sur plusieurs jours, la nuit est sautée : on passe directement au matin suivant.</li>" : "") + "</ul>");
+    h.push("<h3>L'onglet Planning</h3><ul><li>Une ligne par ressource, le temps de gauche à droite. Fond gris : ses horaires de travail.</li>" +
+      "<li>Bloc de couleur : une intervention (survolez-le pour le détail). Bordure foncée à gauche : intervention prioritaire. Bloc blanc à contour rouge : arrivée en retard.</li>" +
+      "<li>Trait fin : trajet. Hachures : pause. Trait ambré vertical : l'heure de la frise.</li></ul>");
+    h.push("<h3>L'onglet Analyse</h3><ul><li>Activité au fil de la journée, ponctualité, raisons des interventions non placées et charge de chaque ressource (sur place et en trajet).</li>" +
+      "<li>« Voir les chiffres par ressource » ouvre le tableau complet, triable en cliquant sur les titres de colonnes.</li></ul>");
+    h.push("<h3>Les indicateurs à gauche</h3><dl>" +
+      "<dt>Planifiées</dt><dd>Interventions placées dans une tournée, sur le total demandé.</dd>" +
+      "<dt>Mobilisées</dt><dd>Ressources qui ont au moins une intervention, sur le total disponible.</dd>" +
+      "<dt>Km</dt><dd>Distance totale des trajets, calculée par l'API.</dd>" +
+      "<dt>Heures</dt><dd>Temps de trajet, comparé au temps passé chez les clients.</dd>" +
+      "<dt>Retards</dt><dd>Interventions qui commencent après l'heure limite promise au client.</dd>" +
+      "<dt>Crédits</dt><dd>Ce que l'appel a coûté sur le compte de test : 5 + ressources × interventions planifiées" + (k.credits != null ? " (ici " + NF.format(k.credits) + ")" : "") + ". Une erreur ne coûte rien, et regarder cette page non plus.</dd></dl>");
+    var un = k.submitted - k.allocated;
+    h.push("<h3>Pourquoi certaines interventions ne sont pas planifiées ?</h3>");
+    h.push(un > 0 ? "<p>Ici, " + NF.format(un) + " sur " + NF.format(k.submitted) + ". L'API donne la raison de chacune (onglet Analyse). Le plus souvent : pas assez de temps dans la journée, toutes les ressources compétentes sont déjà pleines, ou aucune n'a la compétence demandée. Ce n'est pas une panne : c'est l'information qui dit s'il faut plus de " + esc(R) + ", des créneaux plus larges ou une autre répartition.</p>"
+      : "<p>Ici, toutes les interventions demandées ont trouvé une place.</p>");
+    h.push("<h3>Essayer avec vos propres données</h3><p>Le <a href=\"https://github.com/bicher20/FSM-API-Copilote\" target=\"_blank\" rel=\"noopener\">copilote d'intégration</a> transforme un fichier Excel ou CSV (interventions et techniciens) en requête valide, montre le coût avant l'appel, puis trace le plan comme ici. Contact : Marouane Bicher, <a href=\"mailto:marouane.bicher@nomadia.com\">marouane.bicher@nomadia.com</a>, +33 7 80 90 16 25.</p>");
+    $("help-body").innerHTML = h.join("");
+    var dlg = $("help");
+    $("help-open").addEventListener("click", function () { pause(); if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", ""); });
+    $("help-close").addEventListener("click", function () { dlg.close ? dlg.close() : dlg.removeAttribute("open"); });
+    dlg.addEventListener("click", function (e) { if (e.target === dlg) dlg.close(); });
+  }
+
   /* ---------- onglets ---------- */
   function tabs() {
     var map_ = { map: "view-map", gantt: "view-gantt", stats: "view-stats" };
@@ -552,7 +610,7 @@
     buildSegments();
     header(); kpis(); groupsUI(); resList();
     if (window.L) buildMap(); else $("map").textContent = "La carte n'a pas pu se charger (Leaflet indisponible).";
-    ribbon(); tabs();
+    ribbon(); tabs(); help();
     setTime(segs[0].a);
     $("app").removeAttribute("aria-busy");
     if (!REDUCED && S.tab === "map") setTimeout(function () { if (!S.playing && timeToPos(S.t) < 0.01) play(); }, 1500);
