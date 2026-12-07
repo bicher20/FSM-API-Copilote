@@ -14,7 +14,7 @@
   {
    "id": "DOMICILE-IDE-2",
    "latitude": 43.26339,
-   "longitude": 5.34513
+   "longitude": 5.37549
   },
   {
    "id": "DOMICILE-IDE-3",
@@ -23,8 +23,8 @@
   },
   {
    "id": "DOMICILE-IDE-4",
-   "latitude": 43.30018,
-   "longitude": 5.36388
+   "latitude": 43.29735,
+   "longitude": 5.36778
   },
   {
    "id": "DOMICILE-IDE-5",
@@ -33,8 +33,8 @@
   },
   {
    "id": "PATIENT-01",
-   "latitude": 43.29812,
-   "longitude": 5.34217
+   "latitude": 43.29353,
+   "longitude": 5.35747
   },
   {
    "id": "PATIENT-02",
@@ -69,12 +69,12 @@
   {
    "id": "PATIENT-08",
    "latitude": 43.25774,
-   "longitude": 5.35228
+   "longitude": 5.37436
   },
   {
    "id": "PATIENT-09",
    "latitude": 43.25767,
-   "longitude": 5.3443
+   "longitude": 5.37466
   },
   {
    "id": "PATIENT-10",
@@ -83,8 +83,8 @@
   },
   {
    "id": "PATIENT-11",
-   "latitude": 43.30745,
-   "longitude": 5.34546
+   "latitude": 43.31357,
+   "longitude": 5.36586
   },
   {
    "id": "PATIENT-12",
@@ -139,7 +139,7 @@
   {
    "id": "PATIENT-22",
    "latitude": 43.26218,
-   "longitude": 5.36545
+   "longitude": 5.37373
   },
   {
    "id": "PATIENT-23",
@@ -168,8 +168,8 @@
   },
   {
    "id": "PATIENT-28",
-   "latitude": 43.27118,
-   "longitude": 5.34909
+   "latitude": 43.27654,
+   "longitude": 5.36694
   },
   {
    "id": "PATIENT-29",

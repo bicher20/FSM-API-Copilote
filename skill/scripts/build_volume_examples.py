@@ -26,8 +26,27 @@ def t(day, h, m=0):
     return f"{day}T{int(h):02d}:{int(m):02d}:00+01:00"
 
 
+try:  # masque terre/mer au km près (outil de développement : pip install global-land-mask)
+    from global_land_mask import globe as _GLOBE
+except ImportError:
+    _GLOBE = None
+
+
+def land_ok(lat, lon):
+    """Vrai si le point est à terre : côtes simplifiées ci-dessous, et masque mondial s'il est installé."""
+    return on_land(lat, lon) and (_GLOBE is None or bool(_GLOBE.is_land(lat, lon)))
+
+
 def around(rng, lat, lng, sigma_km):
-    """Point tiré autour d'un centre (loi normale, rayon en km)."""
+    """Point tiré autour d'un centre (loi normale, rayon en km), jamais en mer."""
+    for _ in range(500):
+        p = _draw(rng, lat, lng, sigma_km)
+        if land_ok(*p):
+            return p
+    return (lat, lng)
+
+
+def _draw(rng, lat, lng, sigma_km):
     r = abs(rng.gauss(0, sigma_km))
     a = rng.uniform(0, 2 * math.pi)
     return (round(lat + r / 111 * math.cos(a), 5),
@@ -68,11 +87,7 @@ def on_land(lat, lon):
 
 
 def around_land(rng, lat, lng, sigma_km):
-    for _ in range(200):
-        p = around(rng, lat, lng, sigma_km)
-        if on_land(*p):
-            return p
-    return (lat, lng)
+    return around(rng, lat, lng, sigma_km)  # garde-fou désormais intégré à around()
 
 
 def iso(minutes):
@@ -632,6 +647,9 @@ SCENARIOS = {"maintenance_grand_ouest": maintenance_grand_ouest, "livraison_pari
 if __name__ == "__main__":
     for _s in (sys.stdin, sys.stdout, sys.stderr):  # Windows : console en UTF-8 (accents, emojis)
         getattr(_s, "reconfigure", lambda **k: None)(encoding="utf-8", errors="replace")
+    if _GLOBE is None:
+        print("[ATTENTION] global-land-mask absent : côtes vérifiées grossièrement seulement "
+              "(pip install global-land-mask avant de régénérer).")
     for name, fn in SCENARIOS.items():
         write(name, fn())
     for name, fn in METIERS.items():

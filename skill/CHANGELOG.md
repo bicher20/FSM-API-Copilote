@@ -19,6 +19,9 @@
   traduits, raisons des non-planifiés traduites depuis leur code), `README.en.md` complet, `nomadia map … --lang en`.
 - **Adresse de contact hors du dépôt** : le site la lit dans la variable `NOMADIA_CONTACT_EMAIL` (variable du dépôt
   GitHub) ; sans elle, seul le téléphone est affiché.
+- **Plus aucune adresse en mer** : le générateur d'exemples vérifie chaque point avec un masque terre/mer mondial
+  (`global-land-mask`, outil de développement) ; 100 points corrigés (Côte d'Azur, Marseille, Bretagne, baie de
+  Bourgneuf).
 - **Kit pilote** (`pilote/`) : invitations, grille de suivi, bilan ; formulaire de retour aligné sur les 6 étapes
   de `nomadia essai` ; `nomadia adoption` résume l'usage du dépôt et les retours, sans aucun pistage.
 - **Passage chez Nomadia préparé** : `PASSAGE-CHEZ-NOMADIA.md`, `move_repo.py` (réécrit toutes les adresses après
