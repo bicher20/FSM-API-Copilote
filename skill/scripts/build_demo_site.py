@@ -570,9 +570,10 @@ def build(out, sandbox=False, refresh_volume=False, roads=None):
                     print(f"  {name} : {n_ok} trajets tracés par la route" + (f", {n_line} en ligne droite" if n_line else ""), flush=True)
             sea = road_routes.sea_audit(vm)
             if sea:
-                warn(f"{name} : tracé en pleine mer pour {', '.join(f'{k} ({v})' for k, v in sorted(sea.items()))}")
+                warn(f"{name} : ligne droite en pleine mer pour {', '.join(f'{k} ({v})' for k, v in sorted(sea.items()))}")
             elif sea is not None:
-                print(f"  {name} : aucun tracé en mer")
+                water = road_routes.sea_audit(vm, roads_too=True)
+                print(f"  {name} : aucun tracé en mer" + (f" (routes au-dessus de l'eau : ponts ou bord de mer, {sum(water.values())} pts)" if water else ""))
             with open(os.path.join(out, "data", name + ".json"), "w", encoding="utf-8") as f:
                 json.dump(vm, f, ensure_ascii=False, separators=(",", ":"))
             # même données, mêmes assets : la page anglaise vit dans en/ et pointe vers ../data et ../assets

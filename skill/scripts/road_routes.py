@@ -174,24 +174,28 @@ def add_roads(vm, pause=1.1, log=print):
     return done, straight
 
 
-def drawn_lines(vm):
+def drawn_lines(vm, with_kind=False):
     """Ce que la carte dessine, tournée par tournée : tracés routiers s'ils existent, sinon lignes droites."""
     for r in vm.get("resources", []):
         roads = r.get("roads", {})
         seq = tour_points(r)
         for a, b in zip(seq, seq[1:]):
-            yield r["id"], roads.get(key(a, b)) or [a, b]
+            g = roads.get(key(a, b))
+            yield (r["id"], g or [a, b], bool(g)) if with_kind else (r["id"], g or [a, b])
 
 
-def sea_audit(vm, step=0.003, margin=0.009):
-    """Nombre de points de tracé en pleine mer (point et ses 4 voisins à ~1 km en mer). None sans masque."""
+def sea_audit(vm, step=0.003, margin=0.009, roads_too=False):
+    """Points de LIGNE DROITE en pleine mer (point et ses 4 voisins à ~1 km en mer), par tournée. None sans masque.
+    Un tracé routier au-dessus de l'eau est un pont ou une route du bord de mer : compté seulement si roads_too."""
     try:
         from global_land_mask import globe
     except ImportError:
         return None
     land = globe.is_land
     bad = {}
-    for rid, line in drawn_lines(vm):
+    for rid, line, is_road in drawn_lines(vm, with_kind=True):
+        if is_road and not roads_too:
+            continue
         for (a, b), (c, d) in zip(line, line[1:]):
             n = max(1, int(math.hypot(c - a, d - b) / step))
             for k in range(n + 1):
