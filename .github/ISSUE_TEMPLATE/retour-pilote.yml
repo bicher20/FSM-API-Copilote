@@ -1,35 +1,139 @@
 name: Retour d'essai pilote
-description: 5 minutes pour nous dire comment s'est passé votre essai (ESSAI-PILOTE.md)
+description: 5 minutes pour nous dire comment s'est passé votre essai (ESSAI-PILOTE.md, commande nomadia essai)
 title: "Retour pilote : "
 labels: [retour-pilote]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        Merci ! Ce formulaire est **public**. Ne collez **JAMAIS** de clé API ni de données clients
+        (noms, adresses, téléphones). Un code suffit pour vous identifier (ex. P1).
+        Une clé qui a circulé en clair doit être supprimée sur le portail de test et remplacée.
+        Vous préférez la discrétion ? Envoyez les mêmes réponses à marouane.bicher@nomadia.com.
+  - type: input
+    id: prospect
+    attributes:
+      label: Code prospect
+      description: Le code donné dans l'invitation (pas de nom d'entreprise nécessaire)
+      placeholder: "P1"
   - type: dropdown
     id: role
     attributes:
       label: Vous êtes
-      options: ["Développeur", "Intégrateur / ESN", "Décideur (DSI, opérations)", "Autre"]
+      options:
+        - "Développeur"
+        - "Intégrateur / ESN"
+        - "Décideur (DSI, opérations)"
+        - "Autre"
     validations: {required: true}
   - type: dropdown
-    id: etape
+    id: mode
     attributes:
       label: Jusqu'où êtes-vous allé ?
-      options: ["1. Test d'adéquation", "2. Installation", "3. Démo", "4. Mes données validées", "5. Vrai appel sur mes données", "6. Branché dans mon code"]
+      options:
+        - "Pas lancé (installation ou clé)"
+        - "Plan simulé (--demo)"
+        - "Plan réel (--yes, clé de test)"
     validations: {required: true}
   - type: input
-    id: temps
-    attributes: {label: "Temps jusqu'au premier plan sur vos données", placeholder: "ex. 25 minutes"}
+    id: temps_simule
+    attributes:
+      label: Temps jusqu'au premier plan simulé (minutes)
+      description: Temps de travail effectif, du début de l'installation à l'ouverture de plan.html en --demo
+      placeholder: "ex. 8"
+  - type: input
+    id: temps_reel
+    attributes:
+      label: Temps jusqu'au premier plan réel (minutes)
+      description: Même mesure, jusqu'au plan.html obtenu avec --yes (création de la clé comprise)
+      placeholder: "ex. 20"
+  - type: textarea
+    id: temps_etapes
+    attributes:
+      label: Temps par étape affiché par nomadia essai
+      description: Copiez les lignes de temps affichées à la fin (sans clé ni adresse)
+      placeholder: |
+        1 lecture et géocodage : 12 s
+        2 conversion : 1 s
+        3 vérification : 1 s
+        4 coût : 1 s
+        5 calcul du plan : 18 s
+        6 carte : 1 s
+  - type: dropdown
+    id: etape_blocage
+    attributes:
+      label: Étape de blocage
+      description: La première étape où vous vous êtes arrêté plus de 10 minutes ou avez dû demander de l'aide
+      options:
+        - "Aucun blocage"
+        - "0. Avant le parcours (Python, installation, clé de test)"
+        - "1. Lecture et géocodage"
+        - "2. Conversion"
+        - "3. Vérification"
+        - "4. Coût"
+        - "5. Calcul du plan"
+        - "6. Carte"
+    validations: {required: true}
   - type: textarea
     id: blocage
-    attributes: {label: "Premier blocage rencontré", description: "Commande, message d'erreur (sans jamais coller de clé API)"}
+    attributes:
+      label: Le blocage en détail
+      description: Commande lancée et message obtenu. JAMAIS de clé API ni de données clients.
   - type: input
+    id: credits
+    attributes:
+      label: Crédits consommés
+      description: Affichés par nomadia essai ou sur votre portail de test
+      placeholder: "ex. 12"
+  - type: dropdown
     id: langage
-    attributes: {label: "Votre langage et votre outil actuel", placeholder: "ex. Java + Excel, C# + logiciel FSM maison"}
+    attributes:
+      label: Langage utilisé dans votre projet
+      options:
+        - "Python"
+        - "JavaScript / TypeScript"
+        - "Java"
+        - "C# / .NET"
+        - "PHP"
+        - "Go"
+        - "Ruby"
+        - "Shell / PowerShell"
+        - "Pas de code (outil, Excel, agent IA)"
+        - "Autre"
+  - type: input
+    id: outil
+    attributes:
+      label: Votre outil de planification actuel
+      placeholder: "ex. Excel, logiciel FSM, développement maison"
+  - type: dropdown
+    id: satisfaction
+    attributes:
+      label: Satisfaction
+      options:
+        - "5 - Je le montre à mon équipe"
+        - "4 - Convaincant"
+        - "3 - Intéressant, pas encore utilisable"
+        - "2 - Décevant"
+        - "1 - Inutilisable"
+    validations: {required: true}
   - type: dropdown
     id: decision
     attributes:
       label: Votre décision aujourd'hui
-      options: ["Je continue", "J'attends quelque chose (précisez)", "Ce n'est pas pour moi"]
+      options:
+        - "Je continue"
+        - "J'attends quelque chose (précisez)"
+        - "Ce n'est pas pour moi"
     validations: {required: true}
   - type: textarea
-    id: pourquoi
-    attributes: {label: "Pourquoi ? Et la chose qui vous ferait passer à l'étape suivante"}
+    id: verbatim
+    attributes:
+      label: En une ou deux phrases, votre avis franc
+      description: Pourquoi cette décision ? Qu'est-ce qui vous ferait passer à l'étape suivante ?
+  - type: checkboxes
+    id: confidentialite
+    attributes:
+      label: Confidentialité
+      options:
+        - label: Je n'ai collé ni clé API ni données clients dans ce formulaire.
+          required: true

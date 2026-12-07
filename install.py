@@ -21,7 +21,7 @@ SKILL = ROOT / "skill"
 
 def check():
     ok = True
-    for test in ("test_validate_payload.py", "test_interview_state.py", "test_match_data_model.py", "test_tools.py", "test_integration_mode.py", "test_openapi.py", "test_esn_tools.py", "test_doc_watch.py", "test_mcp_server.py", "test_plan_map.py", "test_languages.py", "test_snippets.py", "test_essai.py"):
+    for test in ("test_validate_payload.py", "test_interview_state.py", "test_match_data_model.py", "test_tools.py", "test_integration_mode.py", "test_openapi.py", "test_esn_tools.py", "test_doc_watch.py", "test_mcp_server.py", "test_plan_map.py", "test_languages.py", "test_snippets.py", "test_essai.py", "test_adoption_report.py", "test_move_repo.py"):
         p = subprocess.run([sys.executable, "-I", str(SKILL / "scripts" / test)], capture_output=True, text=True, encoding="utf-8", errors="replace",
                            env={**os.environ, "PYTHONIOENCODING": "utf-8"})
         tail = (p.stdout.strip().splitlines() or ["(aucune sortie)"])[-1]
