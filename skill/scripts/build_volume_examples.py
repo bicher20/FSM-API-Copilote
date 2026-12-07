@@ -34,6 +34,47 @@ def around(rng, lat, lng, sigma_km):
             round(lng + r / (111 * math.cos(math.radians(lat))) * math.sin(a), 5))
 
 
+# Côtes simplifiées (longitude, latitude) : un client n'habite pas en mer. Suffisant pour les zones des exemples.
+_MED = [(3.0, 42.9), (3.5, 43.27), (3.9, 43.52), (4.2, 43.45), (4.8, 43.38), (5.0, 43.33), (5.3, 43.21), (5.6, 43.16),
+        (5.9, 43.10), (6.2, 43.11), (6.6, 43.17), (6.9, 43.42), (7.1, 43.55), (7.3, 43.68), (7.5, 43.76)]
+_MANCHE = [(-1.2, 49.36), (-0.6, 49.34), (-0.25, 49.29), (0.0, 49.325), (0.07, 49.365), (0.23, 49.425), (0.4, 49.44)]
+_BRETAGNE_SUD = [(-4.5, 47.8), (-4.1, 47.87), (-3.5, 47.76), (-3.0, 47.55), (-2.55, 47.48), (-2.45, 47.28)]
+
+
+def _interp(line, x):
+    for (x0, y0), (x1, y1) in zip(line, line[1:]):
+        if x0 <= x <= x1:
+            return y0 + (y1 - y0) * (x - x0) / (x1 - x0)
+    return None
+
+
+def on_land(lat, lon):
+    y = _interp(_MED, lon)
+    if y is not None and lat < y and lat < 44:
+        return False
+    y = _interp(_MANCHE, lon)
+    if y is not None and lat > y and lat < 49.6:
+        return False
+    y = _interp(_BRETAGNE_SUD, lon)
+    if y is not None and lat < y and lat < 48:
+        return False
+    if lon < -4.75 and 47.9 < lat < 48.7:  # pointe du Finistère
+        return False
+    if lon < -3.9 and lat > 48.62:  # côte nord du Finistère
+        return False
+    if (lat - 48.315) ** 2 + ((lon + 4.42) * 0.66) ** 2 < 0.06 ** 2:  # rade de Brest
+        return False
+    return True
+
+
+def around_land(rng, lat, lng, sigma_km):
+    for _ in range(200):
+        p = around(rng, lat, lng, sigma_km)
+        if on_land(*p):
+            return p
+    return (lat, lng)
+
+
 def iso(minutes):
     h, m = divmod(int(minutes), 60)
     return "PT" + (f"{h}H" if h else "") + (f"{m}M" if m else "")
@@ -277,7 +318,7 @@ def merchandising_paca():
     jobs = []
     for k in range(170):
         s_ = rng.choice(list(secteurs))
-        la, lo = around(rng, *secteurs[s_], 14)
+        la, lo = around_land(rng, *secteurs[s_], 14)
         lid = f"MAG-{k + 1:04d}"
         locs.append({"id": lid, "latitude": la, "longitude": lo})
         lib, du, pr, _ = rng.choices(formats, [f[3] for f in formats])[0]
@@ -300,7 +341,7 @@ def solaire_occitanie():
     jobs = []
     for k in range(30):
         d = rng.choice(list(depots))
-        la, lo = around(rng, *depots[d], 22)
+        la, lo = around_land(rng, *depots[d], 22)
         lid = f"MAISON-{k + 1:03d}"
         locs.append({"id": lid, "latitude": la, "longitude": lo})
         jobs.append({"id": f"POSE-{k + 1:03d}", "location_id": lid, "duration": rng.choice(["PT3H", "PT4H", "PT5H"]),
@@ -349,7 +390,7 @@ def _team(rng, sites, per_site, prefix, shifts, skills=lambda i: None, home=Fals
         for i in range(per_site):
             sid = f"SITE-{s_}"
             if home:
-                hla, hlo = around(rng, la, lo, 8)
+                hla, hlo = around_land(rng, la, lo, 8)
                 sid = f"DOM-{prefix}-{s_[:3]}{i + 1:02d}"
                 locs.append({"id": sid, "latitude": hla, "longitude": hlo})
             r = {"id": f"{s_[:3]}-{prefix}{i + 1:02d}", "start_location_id": sid, "end_location_id": sid, "shifts": shifts}
@@ -366,7 +407,7 @@ def _sites(sites):
 
 def _job(rng, jobs, locs, sites, sigma, jid, **fields):
     s_ = rng.choice(list(sites))
-    la, lo = around(rng, *sites[s_], sigma)
+    la, lo = around_land(rng, *sites[s_], sigma)
     lid = f"L-{jid}"
     locs.append({"id": lid, "latitude": la, "longitude": lo})
     jobs.append({"id": jid, "location_id": lid, **fields})
@@ -560,7 +601,7 @@ def toilettage_canin_cote_azur():
 def veterinaire_equin_normandie():
     """Vétérinaires équins : tournée des haras, échographies par les spécialistes, coliques à voir dans l'heure."""
     rng = random.Random(110)
-    sites = {"CAEN": (49.1829, -0.3707), "DEAUVILLE": (49.3600, 0.0750)}
+    sites = {"CAEN": (49.1829, -0.3707), "DEAUVILLE": (49.3450, 0.0850)}
     locs = _sites(sites)
     res = _team(rng, sites, 3, "E", [_day(D1, (8, 0), (19, 0))], lambda i: ["Reproduction"] if i == 0 else None)
     jobs = []
