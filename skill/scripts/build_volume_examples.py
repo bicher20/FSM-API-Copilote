@@ -6,7 +6,7 @@ Déterministe (graine fixe) : relancer le script redonne exactement les mêmes f
 
     python3 build_volume_examples.py          # (ré)écrit les 4 fichiers et les valide
 
-Coût d'un appel réel = 5 + ressources × jobs planifiés crédits (ex. 40 × 1 200 ≈ 48 000).
+Coût d'un appel réel = 5 + ressources × jobs planifiés crédits (ex. 50 × 1 000 ≈ 50 000).
 """
 import json
 import math
@@ -98,9 +98,12 @@ def maintenance_grand_ouest():
 
 
 def livraison_paris():
-    """Livraison du dernier kilomètre : 2 hubs, 40 camionnettes, 1 200 colis sur créneaux de 2 h.
-    Comme chez un vrai transporteur, les adresses sont groupées par arrondissement (60 colis chacun) : une
-    camionnette peut tenir un secteur toute la journée au lieu de traverser Paris à chaque créneau."""
+    """Livraison du dernier kilomètre : 2 hubs, 50 camionnettes, 1 000 colis sur créneaux de 2 h.
+    Comme chez un vrai transporteur, les adresses sont groupées par arrondissement (50 colis chacun) : une
+    camionnette peut tenir un secteur toute la journée au lieu de traverser Paris à chaque créneau.
+    Dimensionnement mesuré sur l'API réelle : ~16 min entre deux adresses voisines (circulation +35 %) et ~1 h pour
+    sortir du hub, soit ~22 colis par camionnette et par jour (40 camionnettes plaçaient 755 colis sur 1 200). L'API accepte
+    50 ressources au plus par requête."""
     rng = random.Random(22)
     hubs = {"GENNEVILLIERS": (48.9336, 2.3022), "RUNGIS": (48.7468, 2.3517)}
     locs = [{"id": f"HUB-{h}", "latitude": la, "longitude": lo} for h, (la, lo) in hubs.items()]
@@ -112,12 +115,12 @@ def livraison_paris():
     for h in hubs:
         rtypes.append({"id": f"van-{h.lower()}", "start_location_id": f"HUB-{h}", "end_location_id": f"HUB-{h}",
                        "max_jobs_per_shift": 42, "travel_time_multiplier": 1.35, "cost_per_kilometre": 0.45})
-        for i in range(20):
+        for i in range(25):
             res.append({"id": f"{h[:3]}-V{i + 1:02d}", "cost_level": f"van-{h.lower()}",
                         "shifts": [{"start": t(D1, 7), "end": t(D1, 19),
                                     "breaks": [{"earliest_start": t(D1, 11, 30), "latest_start": t(D1, 14), "duration": "PT45M"}]}]})
     jobs = []
-    for k in range(1200):
+    for k in range(1000):
         n = k % 20
         la, lo = around(rng, *arrondissements[n], 0.7 if n < 11 else 1.0)
         lid = f"ADR-{k + 1:05d}"
@@ -193,7 +196,7 @@ def fibre_hauts_de_france():
     return {"optimization_goal": "balance_workload", "locations": locs, "resources": res, "jobs": jobs}
 
 
-SCENARIOS = {"maintenance_grand_ouest": maintenance_grand_ouest, "livraison_paris_1200": livraison_paris,
+SCENARIOS = {"maintenance_grand_ouest": maintenance_grand_ouest, "livraison_paris_1000": livraison_paris,
              "soins_domicile_lyon": soins_lyon, "fibre_hauts_de_france": fibre_hauts_de_france}
 
 if __name__ == "__main__":

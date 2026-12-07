@@ -3,7 +3,7 @@ name: Démo en ligne
 # Site de démo (GitHub Pages) : des exemples planifiés par l'API RÉELLE (environnement de test), une page d'accueil
 # animée et un visualiseur par exemple. Reconstruit chaque lundi, à la demande, et quand les exemples ou le
 # visualiseur changent. Prérequis (une fois) : Settings → Pages → Source : « GitHub Actions ».
-# Coût : ~600 crédits par construction ; les 4 grands exemples (~89 000 crédits) ne sont recalculés que si leur
+# Coût : ~600 crédits par construction ; les 4 grands exemples (~110 000 crédits) ne sont recalculés que si leur
 # fichier a changé, ou à la demande (case « refresh_volume » au lancement manuel).
 on:
   schedule:
@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       refresh_volume:
-        description: "Recalculer aussi les grands exemples (~89 000 crédits)"
+        description: "Recalculer aussi les grands exemples (~110 000 crédits)"
         type: boolean
         default: false
   push:

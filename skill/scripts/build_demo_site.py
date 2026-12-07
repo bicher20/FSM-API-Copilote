@@ -5,7 +5,7 @@ une page d'accueil animée et, pour chaque exemple, le visualiseur (carte rejoua
 Lancé par .github/workflows/pages.yml.
 
 Coût : les 4 petits exemples par métier sont recalculés à chaque construction (~600 crédits). Les 4 exemples
-à grand volume (~89 000 crédits ensemble) ne sont recalculés que si leur fichier a changé ou si on le demande
+à grand volume (~110 000 crédits ensemble) ne sont recalculés que si leur fichier a changé ou si on le demande
 (--refresh-volume) : sinon on reprend le plan déjà publié sur le site, s'il a été calculé pour le même fichier.
 
 Usage :
@@ -36,10 +36,10 @@ SITE_URL = os.environ.get("NOMADIA_DEMO_URL", "https://bicher20.github.io/FSM-AP
 
 # (fichier, titre, lieu, description, unités) — les unités nomment les ressources et les jobs dans le métier.
 VOLUME = [
-    ("livraison_paris_1200", "Livraison urbaine : 1 200 colis en une journée", "Paris, 20 arrondissements",
-     "40 camionnettes au départ de Gennevilliers et de Rungis, 60 colis par arrondissement, des créneaux de deux "
+    ("livraison_paris_1000", "Livraison urbaine : 1 000 colis en une journée", "Paris, 20 arrondissements",
+     "50 camionnettes au départ de Gennevilliers et de Rungis, 50 colis par arrondissement, des créneaux de deux "
      "heures et une circulation dense (temps de trajet majorés de 35 %).",
-     {"resources": "camionnettes", "jobs": "livraisons", "groups": "Hubs", "short": "1 200 livraisons à Paris"}),
+     {"resources": "camionnettes", "jobs": "livraisons", "groups": "Hubs", "short": "1 000 livraisons à Paris"}),
     ("maintenance_grand_ouest", "Maintenance multi-agences sur deux jours", "Nantes, Rennes, Angers et Le Mans",
      "48 techniciens répartis dans 4 agences, 7 types de prestation qui demandent chacun leurs compétences, "
      "des urgences à traiter le matin et la pause déjeuner.",
@@ -229,7 +229,7 @@ def build(out, sandbox=False, refresh_volume=False):
                      f'<p>{html.escape(place)}. {html.escape(desc)}</p><span class="mini"><b>{k["allocated"]}/{k["submitted"]}</b> planifiées, '
                      f'<b>{NF(k["km"])} km</b>, <b>{k["late"] or 0}</b> retard{"s" if (k["late"] or 0) > 1 else ""}</span></div></a>')
 
-    hero_name = "livraison_paris_1200" if "livraison_paris_1200" in done else max(done, key=lambda n: done[n]["kpis"]["submitted"])
+    hero_name = "livraison_paris_1000" if "livraison_paris_1000" in done else max(done, key=lambda n: done[n]["kpis"]["submitted"])
     hv = done[hero_name]
     hk = hv["kpis"]
     totals = [(NF(sum(v["kpis"]["allocated"] for v in done.values())), "interventions planifiées dans ces exemples"),
@@ -266,7 +266,7 @@ def main():
     ap.add_argument("-o", "--out", default="site")
     ap.add_argument("--sandbox", action="store_true", help="plans du simulateur local (aperçu, sans clé)")
     ap.add_argument("--refresh-volume", action="store_true",
-                    help="recalcule aussi les grands exemples (~89 000 crédits) même si leur fichier n'a pas changé")
+                    help="recalcule aussi les grands exemples (~110 000 crédits) même si leur fichier n'a pas changé")
     a = ap.parse_args()
     if not a.sandbox and not os.environ.get("NOMADIA_TEST_API_KEY"):
         print("NOMADIA_TEST_API_KEY absente : utiliser --sandbox pour un aperçu local.")

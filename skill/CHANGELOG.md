@@ -9,7 +9,7 @@
     tableau triable ;
   - une couleur par agence (2 à 8) ou par ressource, filtres et isolement d'une tournée ; mouvement réduit respecté,
     utilisable au clavier et sur mobile.
-- **4 exemples à grand volume** (`examples/volumetrie/`, générés par `build_volume_examples.py`) : 1 200 livraisons
+- **4 exemples à grand volume** (`examples/volumetrie/`, générés par `build_volume_examples.py`) : 1 000 livraisons
   à Paris, 48 techniciens sur 4 agences et 2 jours, 30 infirmières à Lyon, 230 raccordements fibre.
 - **Site de démo refait** : page d'accueil avec les tournées de Paris qui se dessinent, grands volumes et exemples
   par métier. Les grands plans ne sont recalculés que si leur fichier change ou à la demande (`--refresh-volume`,
