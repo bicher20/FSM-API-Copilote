@@ -4,8 +4,8 @@ Construit le site de démo (GitHub Pages) : des exemples planifiés par l'API R�
 une page d'accueil animée et, pour chaque exemple, le visualiseur (carte rejouable, planning, analyse).
 Lancé par .github/workflows/pages.yml.
 
-Coût : les 4 petits exemples par métier sont recalculés à chaque construction (~600 crédits). Les 4 exemples
-à grand volume (~110 000 crédits ensemble) ne sont recalculés que si leur fichier a changé ou si on le demande
+Coût : les 4 petits exemples par métier sont recalculés à chaque construction (~600 crédits). Les 9 exemples
+à grand ou moyen volume (~110 000 crédits ensemble) ne sont recalculés que si leur fichier a changé ou si on le demande
 (--refresh-volume) : sinon on reprend le plan déjà publié sur le site, s'il a été calculé pour le même fichier.
 
 Usage :
@@ -36,10 +36,10 @@ SITE_URL = os.environ.get("NOMADIA_DEMO_URL", "https://bicher20.github.io/FSM-AP
 
 # (fichier, titre, lieu, description, unités) — les unités nomment les ressources et les jobs dans le métier.
 VOLUME = [
-    ("livraison_paris_1000", "Livraison urbaine : 1 000 colis en une journée", "Paris, 20 arrondissements",
-     "50 camionnettes au départ de Gennevilliers et de Rungis, 50 colis par arrondissement, des créneaux de deux "
+    ("livraison_paris_800", "Livraison urbaine : 800 colis en une journée", "Paris, 20 arrondissements",
+     "40 camionnettes au départ de Gennevilliers et de Rungis, 40 colis par arrondissement, des créneaux de deux "
      "heures et une circulation dense (temps de trajet majorés de 35 %).",
-     {"resources": "camionnettes", "jobs": "livraisons", "groups": "Hubs", "short": "1 000 livraisons à Paris"}),
+     {"resources": "camionnettes", "jobs": "livraisons", "groups": "Hubs", "short": "800 livraisons à Paris"}),
     ("maintenance_grand_ouest", "Maintenance multi-agences sur deux jours", "Nantes, Rennes, Angers et Le Mans",
      "48 techniciens répartis dans 4 agences, 7 types de prestation qui demandent chacun leurs compétences, "
      "des urgences à traiter le matin et la pause déjeuner.",
@@ -52,6 +52,23 @@ VOLUME = [
      "36 techniciens, dont certains équipés d'une nacelle, des interventions de 1 h 30 à 3 h sur deux jours et "
      "une charge répartie équitablement entre eux.",
      {"resources": "techniciens", "jobs": "raccordements", "groups": "Dépôts"}),
+]
+METIERS = [
+    ("sav_electromenager_toulouse", "Service après-vente électroménager", "Toulouse",
+     "18 techniciens qui partent de chez eux, 120 pannes, un créneau matin ou après-midi promis au client, "
+     "les frigos en priorité.", {"resources": "techniciens", "jobs": "dépannages"}),
+    ("ascenseurs_idf", "Maintenance d'ascenseurs", "Saint-Denis et Ivry",
+     "24 techniciens, 200 visites préventives sur deux jours et 12 personnes bloquées à secourir en moins de 45 min.",
+     {"resources": "techniciens", "jobs": "visites", "groups": "Agences"}),
+    ("merchandising_paca", "Merchandising en magasin", "Marseille, Toulon et Nice",
+     "15 merchandisers, 170 magasins sur deux jours, hypermarchés en priorité, le moins de personnes possible.",
+     {"resources": "merchandisers", "jobs": "magasins", "groups": "Secteurs"}),
+    ("solaire_occitanie", "Pose de panneaux solaires", "Montpellier et Nîmes",
+     "10 équipes, chantiers de 3 à 5 h, mise en service par un électricien habilité, charge équilibrée.",
+     {"resources": "équipes", "jobs": "chantiers", "groups": "Dépôts"}),
+    ("proprete_bureaux_lille", "Propreté de bureaux en soirée", "Lille",
+     "28 agents de 17 h 30 à 23 h, 110 bureaux à nettoyer après le départ des salariés, vitrerie par des agents formés.",
+     {"resources": "agents", "jobs": "bureaux"}),
 ]
 SECTORS = [
     ("maintenance_cvc_lyon", "Maintenance chauffage et climatisation", "Lyon",
@@ -194,7 +211,8 @@ def build(out, sandbox=False, refresh_volume=False):
     for f in ("viewer.css", "viewer.js"):
         shutil.copy(os.path.join(VIEWER, f), os.path.join(out, "assets", f))
     done = {}
-    for kind, folder, items in (("volume", "volumetrie", VOLUME), ("secteur", "secteurs", SECTORS)):
+    for kind, folder, items in (("volume", "volumetrie", VOLUME), ("volume", "metiers", METIERS),
+                                ("secteur", "secteurs", SECTORS)):
         for name, title, place, desc, units in items:
             vm, how = plan_for(name, folder, title, place, desc, units, kind, sandbox, refresh_volume)
             if vm is None:
@@ -219,6 +237,15 @@ def build(out, sandbox=False, refresh_volume=False):
         big.append(f'<a class="row" href="{name}.html">{sketch(vm, 400, 260)}<div class="txt">'
                    f'<h3>{html.escape(title)}</h3><p class="place">{html.escape(place)}</p><p class="desc">{html.escape(desc)}</p>'
                    f'<dl class="kp">{kpi_block(vm)}</dl><span class="open">Rejouer la journée</span></div></a>')
+    def card(name, title, place, desc):
+        vm = done[name]
+        k = vm["kpis"]
+        u = vm["meta"].get("units", {})
+        return (f'<a class="card" href="{name}.html">{sketch(vm, 150, 110, pad=10)}<div><h3>{html.escape(title)}</h3>'
+                f'<p>{html.escape(place)}. {html.escape(desc)}</p><span class="mini">{html.escape(u.get("jobs", "interventions")).capitalize()} '
+                f'dans le plan : <b>{NF(k["allocated"])}/{NF(k["submitted"])}</b>, <b>{NF(k["km"])} km</b>, <b>{k["late"] or 0}</b> '
+                f'retard{"s" if (k["late"] or 0) > 1 else ""}</span></div></a>')
+    more = [card(n, t, p, d) for n, t, p, d, _u in METIERS if n in done]
     small = []
     for name, title, place, desc, units in SECTORS:
         vm = done.get(name)
@@ -229,7 +256,7 @@ def build(out, sandbox=False, refresh_volume=False):
                      f'<p>{html.escape(place)}. {html.escape(desc)}</p><span class="mini"><b>{k["allocated"]}/{k["submitted"]}</b> planifiées, '
                      f'<b>{NF(k["km"])} km</b>, <b>{k["late"] or 0}</b> retard{"s" if (k["late"] or 0) > 1 else ""}</span></div></a>')
 
-    hero_name = "livraison_paris_1000" if "livraison_paris_1000" in done else max(done, key=lambda n: done[n]["kpis"]["submitted"])
+    hero_name = "livraison_paris_800" if "livraison_paris_800" in done else max(done, key=lambda n: done[n]["kpis"]["submitted"])
     hv = done[hero_name]
     hk = hv["kpis"]
     totals = [(NF(sum(v["kpis"]["allocated"] for v in done.values())), "interventions planifiées dans ces exemples"),
@@ -249,7 +276,7 @@ def build(out, sandbox=False, refresh_volume=False):
         "{{HERO_SHORT}}": html.escape(hu.get("short") or hv["meta"]["title"].lower()),
         "{{HERO_ALT}}": html.escape(f'{hk["used"]} tournées tracées sur un fond clair, une couleur par dépôt'),
         "{{HERO_CAPTION}}": caption,
-        "{{BIG}}": "".join(big), "{{SMALL}}": "".join(small),
+        "{{BIG}}": "".join(big), "{{SMALL}}": "".join(small), "{{MORE}}": "".join(more),
         "{{DATE}}": datetime.now(timezone.utc).strftime("%d/%m/%Y à %H:%M"),
         "{{HERO_DATA}}": json.dumps(hero_data(hv), separators=(",", ":")),
     }

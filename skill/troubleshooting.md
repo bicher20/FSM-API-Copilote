@@ -126,3 +126,14 @@ n'en envoient pas par défaut. Ajouter par exemple `User-Agent: mon-application/
 comme les durées du payload. `distance_in_metres` et les crédits (`usage.*`) sont des nombres décimaux, `visit_id`
 un entier. Un client typé (Go, C#, Java, TypeScript) doit les déclarer ainsi.
 
+
+## Très gros volumes : 400 `too_many_resources`, 504 `engine_timeout`, beaucoup de jobs non planifiés
+Constaté sur l'environnement de test (décembre 2026) :
+- **50 ressources au plus par requête** : au-delà, 400 `too_many_resources` (`validate_payload.py` le signale avant l'envoi).
+- **Temps de calcul** : 40 ressources × 1 200 jobs passe, 50 × 1 000 a dépassé le temps du moteur (504
+  `engine_timeout`). Pour aller au-delà, **découper par dépôt ou par zone** (une requête par agence) : chaque plan
+  reste cohérent et les appels peuvent partir en parallèle.
+- **Capacité réelle** : en ville dense, compter ~15 min entre deux adresses voisines et ~1 h pour sortir d'un hub de
+  périphérie. Une camionnette fait alors ~22 arrêts par jour ; 40 camionnettes pour 1 200 colis en laissent ~450 de
+  côté (`AvailableResourcesLittleTime`, `AllPossibleResourcesFull`). Ce n'est pas une erreur : c'est le
+  dimensionnement de la flotte qui est en cause. `estimate_cost.py` et `explain_plan.py` aident à le montrer.

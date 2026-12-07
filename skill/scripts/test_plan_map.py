@@ -84,7 +84,7 @@ class DemoSite(unittest.TestCase):
             idx = open(os.path.join(d, "index.html"), encoding="utf-8").read()
             self.assertIn("SIMULATEUR", idx)
             self.assertNotIn("{{", idx)
-            for name, *_ in build_demo_site.VOLUME + build_demo_site.SECTORS:
+            for name, *_ in build_demo_site.VOLUME + build_demo_site.METIERS + build_demo_site.SECTORS:
                 self.assertIn(f'href="{name}.html"', idx)
                 vm = json.load(open(os.path.join(d, "data", name + ".json"), encoding="utf-8"))
                 self.assertEqual(vm["meta"]["source"], "sandbox")
