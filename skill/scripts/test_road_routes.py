@@ -28,6 +28,9 @@ def res(points, rid="R1"):
 
 
 class RoadRoutes(unittest.TestCase):
+    def setUp(self):
+        rr._STATE.update(fails=0, t0=None)
+
     def test_un_trace_par_trajet(self):
         vm = {"resources": [res([A, B, C])], "meta": {}}
         with mock.patch.object(rr, "_request", side_effect=fake_osrm), mock.patch.object(rr.time, "sleep"):

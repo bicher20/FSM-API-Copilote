@@ -567,7 +567,7 @@ def build(out, sandbox=False, refresh_volume=False, roads=None):
             if roads:  # tracés routiers (gratuits, OSRM) : la carte suit les routes au lieu de couper par la mer
                 n_ok, n_line = road_routes.add_roads(vm)
                 if n_ok or n_line:
-                    print(f"  {name} : {n_ok} trajets tracés par la route" + (f", {n_line} en ligne droite" if n_line else ""))
+                    print(f"  {name} : {n_ok} trajets tracés par la route" + (f", {n_line} en ligne droite" if n_line else ""), flush=True)
             sea = road_routes.sea_audit(vm)
             if sea:
                 warn(f"{name} : tracé en pleine mer pour {', '.join(f'{k} ({v})' for k, v in sorted(sea.items()))}")

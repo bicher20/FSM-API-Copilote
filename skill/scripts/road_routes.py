@@ -21,6 +21,8 @@ import urllib.request
 OSRM = os.environ.get("OSRM_URL", "https://router.project-osrm.org")
 UA = "FSM-API-Copilote/demo (+https://github.com/bicher20/FSM-API-Copilote)"
 MAX_WP = 90  # points de passage par appel
+BUDGET_S = float(os.environ.get("ROADS_BUDGET_S", "1500"))  # temps total accordé au tracé des routes par construction
+_STATE = {"fails": 0, "t0": None}  # coupe-circuit partagé : service muet = on n'insiste pas
 
 
 def key(a, b):
@@ -51,7 +53,7 @@ def _simplify(pts, tol=0.00012):
     return [p for p, k in zip(pts, keep) if k]
 
 
-def _request(points, timeout=40):
+def _request(points, timeout=20):
     coords = ";".join(f"{lon:.5f},{lat:.5f}" for lat, lon in points)
     url = f"{OSRM}/route/v1/driving/{coords}?overview=full&geometries=geojson&steps=false&exclude=ferry"
     req = urllib.request.Request(url, headers={"User-Agent": UA})
@@ -100,6 +102,7 @@ def tour_points(r):
 def add_roads(vm, pause=1.1, log=print):
     """Ajoute les tracés manquants ; renvoie (trajets tracés, trajets restés en ligne droite)."""
     done = straight = 0
+    t_plan = time.monotonic()
     for r in vm.get("resources", []):
         seq = tour_points(r)
         if len(seq) < 2:
@@ -110,15 +113,21 @@ def add_roads(vm, pause=1.1, log=print):
         for i in range(0, len(seq) - 1, MAX_WP - 1):
             chunk = seq[i:i + MAX_WP]
             legs = None
-            for attempt in range(3):
+            _STATE["t0"] = _STATE["t0"] or time.monotonic()
+            if _STATE["fails"] >= 5 or time.monotonic() - _STATE["t0"] > BUDGET_S:
+                straight += len(chunk) - 1
+                continue
+            for attempt in range(2):
                 try:
                     legs = _split(chunk, _request(chunk))
+                    _STATE["fails"] = 0
                     break
                 except Exception as e:  # réseau, quota, point hors réseau routier
                     err = e
-                    time.sleep(pause * (attempt + 2))
+                    time.sleep(pause * 2)
             time.sleep(pause)
             if legs is None:
+                _STATE["fails"] += 1
                 log(f"  tracé routier indisponible pour {r['id']} ({err}) : lignes droites")
                 straight += len(chunk) - 1
                 continue
@@ -127,6 +136,8 @@ def add_roads(vm, pause=1.1, log=print):
                 done += 1
     if done:
         vm.setdefault("meta", {})["roads"] = "osrm"
+    if done or straight:
+        log(f"    ({time.monotonic() - t_plan:.0f} s)", flush=True) if log is print else None
     return done, straight
 
 
