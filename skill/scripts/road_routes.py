@@ -19,7 +19,11 @@ import time
 import urllib.error
 import urllib.request
 
-OSRM = os.environ.get("OSRM_URL", "https://router.project-osrm.org")
+# Serveurs OSRM gratuits, essayés dans l'ordre : si le premier est en panne, le suivant prend le relais.
+# OSRM_URL (facultatif) passe en tête, par exemple un serveur hébergé par Nomadia.
+SERVERS = [u for u in (os.environ.get("OSRM_URL"), "https://router.project-osrm.org",
+                       "https://routing.openstreetmap.de/routed-car") if u]
+OSRM = SERVERS[0]
 UA = "FSM-API-Copilote/demo (+https://github.com/bicher20/FSM-API-Copilote)"
 MAX_WP = 90  # points de passage par appel
 BUDGET_S = float(os.environ.get("ROADS_BUDGET_S", "1500"))  # temps total accordé au tracé des routes par construction
@@ -55,8 +59,21 @@ def _simplify(pts, tol=0.00012):
 
 
 def _request(points, timeout=20):
+    """Premier serveur qui répond ; un refus (4xx) est définitif, une panne fait passer au serveur suivant."""
+    last = None
+    for base in SERVERS:
+        try:
+            return _request_one(base, points, timeout)
+        except RefusedError:
+            raise
+        except Exception as e:
+            last = e
+    raise RuntimeError(f"aucun serveur de routage disponible ({last})")
+
+
+def _request_one(base, points, timeout):
     coords = ";".join(f"{lon:.5f},{lat:.5f}" for lat, lon in points)
-    url = f"{OSRM}/route/v1/driving/{coords}?overview=full&geometries=geojson&steps=false"
+    url = f"{base}/route/v1/driving/{coords}?overview=full&geometries=geojson&steps=false"
     req = urllib.request.Request(url, headers={"User-Agent": UA})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:

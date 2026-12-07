@@ -64,6 +64,22 @@ class RoadRoutes(unittest.TestCase):
         self.assertEqual((ok, straight), (1, 1))  # A→B par la route, B→C en ligne droite
         self.assertEqual(rr._STATE["fails"], 0)  # un refus n'est pas une panne
 
+    def test_serveur_de_secours(self):
+        calls = []
+        def one(base, points, timeout):
+            calls.append(base)
+            if base == rr.SERVERS[0]:
+                raise OSError("panne")
+            return fake_osrm(points)
+        with mock.patch.object(rr, "_request_one", side_effect=one):
+            data = rr._request([A, B])
+        self.assertEqual(data["code"], "Ok")
+        self.assertEqual(calls, rr.SERVERS[:2])
+        with mock.patch.object(rr, "_request_one", side_effect=rr.RefusedError("HTTP 400")) as m:
+            with self.assertRaises(rr.RefusedError):
+                rr._request([A, B])
+            self.assertEqual(m.call_count, 1)  # un refus ne se retente pas ailleurs
+
     def test_traces_existants_gardes(self):
         r = res([A, B])
         r["roads"] = {rr.key(A, B): [A, [43.69, 7.25], B]}
