@@ -93,6 +93,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .lg-late { border: 2px solid var(--late); background: #fff; }
 .lg-un { border: 2px dashed var(--un); background: #fff; }
 .leaflet-container { font-family: var(--font); }
+/* Fond OpenStreetMap adouci : gris clair, pour que les tournées colorées ressortent. */
+.basemap { filter: grayscale(1) contrast(.82) brightness(1.08); }
 .route-path { transition: opacity .2s; }
 .veh { display: block; width: 14px; height: 14px; border-radius: 50%; background: var(--c); border: 2px solid #fff; box-shadow: 0 1px 3px rgba(20,33,61,.45); }
 .veh.on-visit::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; border: 2px solid var(--c); animation: ring 1.6s ease-out infinite; }

@@ -171,10 +171,10 @@
   }
   function buildMap() {
     canvasR = L.canvas({ padding: 0.3 });
-    map = L.map("map", { zoomControl: true, preferCanvas: false, attributionControl: true });
-    L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
-      maxZoom: 18, subdomains: "abcd",
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
+    map = L.map("map", { zoomControl: true, preferCanvas: false, attributionControl: true, zoomSnap: 0.25 });
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19, className: "basemap",
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">les contributeurs d\'OpenStreetMap</a>'
     }).addTo(map);
     var bounds = L.latLngBounds([]);
     D.resources.forEach(function (r) {
@@ -222,7 +222,7 @@
       mk.on("click", function () { select(S.sel === r.id ? null : r.id); });
       mk.addTo(map); vehicles[r.id] = { m: mk, r: r, mode: "" };
     });
-    var fit = function () { if (bounds.isValid()) map.fitBounds(bounds, { padding: [24, 24] }); else map.setView([46.6, 2.4], 6); };
+    var fit = function () { if (bounds.isValid()) map.fitBounds(bounds, { padding: [28, 28] }); else map.setView([46.6, 2.4], 6); };
     fit(); setTimeout(function () { map.invalidateSize(); fit(); }, 60);
     drawRoutes();
   }
