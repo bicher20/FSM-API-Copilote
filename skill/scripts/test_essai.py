@@ -315,6 +315,17 @@ class Essai(unittest.TestCase):
             self.assertTrue((Path(t) / "x" / "plan.html").exists())
 
 
+class MessagesAccueil(unittest.TestCase):
+    def test_aucune_accolade_non_remplacee(self):
+        """Le premier passage explique quoi remplir : aucun « {variable} » laissé tel quel, une vraie date."""
+        with tempfile.TemporaryDirectory() as d:
+            r = subprocess.run([sys.executable, os.path.join(HERE, "nomadia.py"), "essai", os.path.join(d, "x")],
+                               capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertNotRegex(r.stdout, r"\{[a-z_.()]+\}")
+        self.assertIn(c2p.next_workday(), r.stdout)
+
+
 if __name__ == "__main__":
     for _s in (sys.stdin, sys.stdout, sys.stderr):  # Windows : console en UTF-8 (accents, emojis)
         getattr(_s, "reconfigure", lambda **k: None)(encoding="utf-8", errors="replace")

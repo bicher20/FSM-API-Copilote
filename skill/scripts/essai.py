@@ -149,8 +149,8 @@ def main(argv=None, out=None):
             s.say(f"  créé : {f}")
         s.say("\nÀ faire maintenant (5 minutes) — ouvre les deux fichiers dans Excel ou un éditeur, séparateur « ; » :\n"
               "  • jobs.csv : une ligne par intervention chez un client\n"
-              f"      id, adresse (« 26 avenue André Morizet, 92100 Boulogne-Billancourt »), duree_min,\n"
-              "      fenetre_debut / fenetre_fin (« {c2p.next_workday()} 08:00 ») ; le reste est facultatif\n"
+              "      id, adresse (« 26 avenue André Morizet, 92100 Boulogne-Billancourt »), duree_min,\n"
+              f"      fenetre_debut / fenetre_fin (« {c2p.next_workday()} 08:00 ») ; le reste est facultatif\n"
               "  • resources.csv : une ligne par technicien\n"
               "      id, depart_adresse (dépôt ou domicile), debut_shift / fin_shift ; le reste est facultatif\n"
               "  Tu as déjà des coordonnées GPS ? Colonnes latitude/longitude à la place de l'adresse.\n"
