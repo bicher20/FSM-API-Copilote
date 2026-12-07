@@ -16,7 +16,7 @@
       tabs: "Vues du plan", tab_map: "Carte", tab_gantt: "Planning", tab_stats: "Analyse",
       side: "Indicateurs et ressources", groups: "Agences", routes: "Tournées", routes_hint: "cliquer pour isoler",
       map_aria: "Carte des tournées",
-      lg_todo: "à venir", lg_done: "terminée", lg_late: "en retard", lg_un: "non planifiée",
+      lg_todo: "à venir", lg_done: "terminée", lg_late: "en retard", lg_un: "non planifiée", lg_veh: "véhicule en tournée",
       gl_visit: "intervention", gl_prio: "prioritaire", gl_late: "en retard", gl_travel: "trajet", gl_break: "pause", gl_shift: "horaires de travail",
       fig_activity: "Ressources en intervention, au fil de la journée", fig_punct: "Ponctualité des interventions",
       fig_reasons: "Pourquoi certaines ne sont pas planifiées", fig_load: "Charge de chaque ressource (heures)",
@@ -73,7 +73,7 @@
           "Si la carte affiche « API KEY REQUIRED », ce n'est pas Nomadia : votre navigateur montre une ancienne version de la page, rechargez-la (Ctrl + Maj + R, ou Cmd + Maj + R sur Mac).</p>");
         h.push("<h3>La carte</h3><ul><li>" + groupTxt + "</li>" +
           "<li>Rond blanc cerclé : intervention à venir. Rond plein : intervention terminée. Contour rouge : arrivée en retard. Rond gris en pointillés : intervention que l'API n'a pas pu placer.</li>" +
-          "<li>Carré foncé : point de départ (agence, dépôt, hub). Point qui se déplace : une ressource, à l'heure affichée en bas ; il pulse quand elle est en intervention.</li>" +
+          "<li>Carré foncé : point de départ (agence, dépôt, hub). Petit véhicule : une ressource, à l'heure affichée en bas ; il avance dans le sens de la route, et un cercle pulse autour quand elle est en intervention.</li>" +
           "<li>Les traits relient les arrêts dans l'ordre, en ligne droite : ce n'est pas l'itinéraire routier. Les temps et distances, eux, viennent de l'API.</li>" +
           "<li>Cliquez sur une tournée (ou sur son nom à gauche) pour l'isoler ; cliquez encore pour tout revoir. Les pastilles d'agence masquent ou affichent une agence.</li></ul>");
         h.push("<h3>La frise du bas</h3><ul><li>▶ rejoue la journée ; trois vitesses. Vous pouvez aussi glisser le curseur, ou appuyer sur Espace.</li>" +
@@ -105,7 +105,7 @@
       tabs: "Plan views", tab_map: "Map", tab_gantt: "Schedule", tab_stats: "Analysis",
       side: "Key figures and resources", groups: "Branches", routes: "Routes", routes_hint: "click to isolate",
       map_aria: "Route map",
-      lg_todo: "upcoming", lg_done: "done", lg_late: "late", lg_un: "unscheduled",
+      lg_todo: "upcoming", lg_done: "done", lg_late: "late", lg_un: "unscheduled", lg_veh: "vehicle on its route",
       gl_visit: "job", gl_prio: "priority", gl_late: "late", gl_travel: "travel", gl_break: "break", gl_shift: "working hours",
       fig_activity: "Resources on a job, throughout the day", fig_punct: "Punctuality",
       fig_reasons: "Why some jobs are unscheduled", fig_load: "Workload per resource (hours)",
@@ -173,7 +173,7 @@
           "If the map shows “API KEY REQUIRED”, that is not Nomadia: your browser is showing an old version of the page. Reload it (Ctrl + Shift + R, or Cmd + Shift + R on a Mac).</p>");
         h.push("<h3>The map</h3><ul><li>" + groupTxt + "</li>" +
           "<li>White circle with a coloured outline: upcoming job. Solid circle: completed job. Red outline: late arrival. Grey dashed circle: a job the API could not place.</li>" +
-          "<li>Dark square: starting point (branch, depot, hub). Moving dot: a resource, at the time shown at the bottom; it pulses while the resource is on a job.</li>" +
+          "<li>Dark square: starting point (branch, depot, hub). Small vehicle: a resource, at the time shown at the bottom; it points the way it is driving, and a ring pulses around it while the resource is on a job.</li>" +
           "<li>Lines join the stops in order, as straight lines: they are not the road route. Times and distances, however, come from the API.</li>" +
           "<li>Click a route (or its name on the left) to isolate it; click again to see everything. The branch chips show or hide a branch.</li></ul>");
         h.push("<h3>The timeline at the bottom</h3><ul><li>▶ replays the day, at three speeds. You can also drag the cursor or press Space.</li>" +
@@ -328,7 +328,7 @@
       if (t <= s[2]) {
         if (s[0] === "t" && s[3] && s[4]) {
           var k = s[2] > s[1] ? (t - s[1]) / (s[2] - s[1]) : 1;
-          return { p: [s[3][0] + (s[4][0] - s[3][0]) * k, s[3][1] + (s[4][1] - s[3][1]) * k], mode: "travel" };
+          return { p: [s[3][0] + (s[4][0] - s[3][0]) * k, s[3][1] + (s[4][1] - s[3][1]) * k], mode: "travel", h: heading(s[3], s[4]) };
         }
         return { p: s[3] || last, mode: s[0] === "v" ? "visit" : s[0] === "b" ? "break" : "travel", job: s[4] };
       }
@@ -336,6 +336,36 @@
     }
     return { p: r.path.length ? r.path[r.path.length - 1] : last, mode: "idle" };
   }
+  /* cap en degrés (0 = nord, sens horaire), pour orienter le véhicule sur la carte */
+  function heading(a, b) {
+    var dx = (b[1] - a[1]) * Math.cos(a[0] * Math.PI / 180), dy = b[0] - a[0];
+    return (dx || dy) ? Math.atan2(dx, dy) * 180 / Math.PI : null;
+  }
+
+  /* ---------- petits véhicules vus du dessus (camionnette pour la livraison, voiture sinon), pointant vers le nord ---------- */
+  var VAN_RE = /camion|camionnette|livreur|chauffeur|van|truck|driver|courier/i;
+  function vehicleSvg(kind) {
+    var glass = 'fill="#e3ecf7"', dark = 'fill="rgba(20,33,61,.22)"';
+    if (kind === "van") return '<svg class="car" viewBox="0 0 24 24" aria-hidden="true">' +
+      '<ellipse cx="12.6" cy="13" rx="6.4" ry="10.4" fill="rgba(20,33,61,.25)"/>' +
+      '<rect x="6.5" y="1.6" width="11" height="20.8" rx="2.6" fill="var(--c)" stroke="#fff" stroke-width="1.3"/>' +
+      '<rect x="7.9" y="4.2" width="8.2" height="3.4" rx="1" ' + glass + '/>' +
+      '<rect x="7.4" y="8.6" width="9.2" height="12.4" rx="1" ' + dark + '/>' +
+      '<rect x="11.4" y="9.4" width="1.2" height="10.8" fill="rgba(255,255,255,.55)"/>' +
+      '<rect x="7.6" y="1.9" width="2.2" height="1.1" rx=".5" fill="#ffe08a"/><rect x="14.2" y="1.9" width="2.2" height="1.1" rx=".5" fill="#ffe08a"/></svg>';
+    return '<svg class="car" viewBox="0 0 24 24" aria-hidden="true">' +
+      '<ellipse cx="12.5" cy="12.8" rx="5.6" ry="9.4" fill="rgba(20,33,61,.25)"/>' +
+      '<rect x="7" y="3" width="10" height="18" rx="4.2" fill="var(--c)" stroke="#fff" stroke-width="1.3"/>' +
+      '<path d="M8.6 7.6 Q12 6.2 15.4 7.6 L14.8 10.2 H9.2 Z" ' + glass + '/>' +
+      '<rect x="9" y="10.4" width="6" height="5" rx="1" ' + dark + '/>' +
+      '<path d="M9.2 15.8 H14.8 L15.2 17.8 Q12 18.8 8.8 17.8 Z" ' + glass + ' opacity=".8"/>' +
+      '<rect x="8" y="3.4" width="2" height="1.1" rx=".5" fill="#ffe08a"/><rect x="14" y="3.4" width="2" height="1.1" rx=".5" fill="#ffe08a"/></svg>';
+  }
+  /* couleur du véhicule : celle de sa tournée ; si toutes les tournées partagent la même couleur, une teinte par véhicule */
+  function vehicleColor(r, i) {
+    return D.color_by === "none" ? "hsl(" + Math.round((i * 137.508) % 360) + ",62%,44%)" : r.color;
+  }
+
   function activityAt(t) {
     var n = 0;
     D.resources.forEach(function (r) {
@@ -504,12 +534,13 @@
       if (D.color_by === "group" && g) mk.bindTooltip("<b>" + esc(g.label) + "</b><br>" + t("depot"));
       mk.addTo(map); depotMarks.push({ m: mk, group: r.group }); bounds.extend(r.depot);
     });
-    D.resources.forEach(function (r) {
+    var kind = VAN_RE.test(((D.meta.units || {}).resources || "") + " " + ((((D.meta.i18n || {}).en || {}).units || {}).resources || "")) ? "van" : "car";
+    D.resources.forEach(function (r, i) {
       if (!r.jobs) return;
-      var mk = L.marker(r.depot || r.path[0], { icon: L.divIcon({ className: "", html: '<span class="veh" style="--c:' + r.color + '"></span>', iconSize: [14, 14] }), keyboard: false, zIndexOffset: 1000 });
+      var mk = L.marker(r.depot || r.path[0], { icon: L.divIcon({ className: "", html: '<span class="veh" style="--c:' + vehicleColor(r, i) + '">' + vehicleSvg(kind) + "</span>", iconSize: [24, 24] }), keyboard: false, zIndexOffset: 1000 });
       mk.bindTooltip(function () { var w = where(r, S.t); return "<b>" + esc(r.id) + "</b><br>" + TX.mode[w.mode] + (w.mode === "visit" && w.job ? " (" + esc(w.job) + ")" : ""); });
       mk.on("click", function () { select(S.sel === r.id ? null : r.id); });
-      mk.addTo(map); vehicles[r.id] = { m: mk, r: r, mode: "" };
+      mk.addTo(map); vehicles[r.id] = { m: mk, r: r, mode: "", h: null };
     });
     var fit = function () { if (bounds.isValid()) map.fitBounds(bounds, { padding: [28, 28] }); else map.setView([46.6, 2.4], 6); };
     fit(); setTimeout(function () { map.invalidateSize(); fit(); }, 60);
@@ -567,7 +598,11 @@
     Object.keys(vehicles).forEach(function (k) {
       var V = vehicles[k], w = where(V.r, t);
       if (w.p) V.m.setLatLng(w.p);
-      if (w.mode !== V.mode) { V.mode = w.mode; var n = V.m.getElement(); if (n) n.firstChild.classList.toggle("on-visit", w.mode === "visit"); }
+      var n = V.m.getElement();
+      if (w.mode !== V.mode) { V.mode = w.mode; if (n) n.firstChild.classList.toggle("on-visit", w.mode === "visit"); }
+      if (w.h != null && n && (V.h == null || Math.abs(w.h - V.h) > 1)) {  // garde le dernier cap à l'arrêt
+        V.h = w.h; var car = n.querySelector(".car"); if (car) car.style.transform = "rotate(" + w.h.toFixed(0) + "deg)";
+      }
     });
   }
 
