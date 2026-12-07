@@ -41,17 +41,32 @@ def _post(base, path, key, body, timeout=120):
 
 
 class Steps:
+    NAMES = {1: "lecture et géocodage", 2: "conversion", 3: "vérification", 4: "coût", 5: "calcul du plan", 6: "carte"}
+
     def __init__(self, out=None):
         self.t0 = time.monotonic()
         self.out = out or sys.stdout
+        self.marks = []  # (n° d'étape, instant de début)
 
     def say(self, msg=""):
         print(msg, file=self.out, flush=True)
 
     def step(self, n, title):
+        self.marks.append((n, time.monotonic()))
         el = time.monotonic() - self.t0
         stamp = f"{int(el // 60)} min {int(el % 60):02d} s" if el >= 60 else f"{el:.1f} s".replace(".", ",")
         self.say(f"\n[{stamp}] Étape {n}/6 — {title}")
+
+
+    def timings(self):
+        """Durée de chaque étape, au format lu par le formulaire « retour pilote » et adoption_report.py."""
+        end = time.monotonic()
+        out = ["", "Temps par étape (à copier dans le formulaire de retour pilote) :"]
+        for i, (n, t) in enumerate(self.marks):
+            nxt = self.marks[i + 1][1] if i + 1 < len(self.marks) else end
+            out.append(f"   {n} {self.NAMES.get(n, '')} : {nxt - t:.1f} s".replace(".", ","))
+        out.append(f"   total : {end - self.t0:.1f} s".replace(".", ","))
+        return out
 
 
 def _confirm_factory(yes, s):
@@ -265,6 +280,8 @@ def main(argv=None, out=None):
     else:
         s.say(f"\n✅ Plan calculé par l'API Nomadia (environnement de test). Tout est dans {d} : "
               "payload.json, payload.response.json, plan.html.")
+    for line in s.timings():
+        s.say(line)
     return 0
 
 
