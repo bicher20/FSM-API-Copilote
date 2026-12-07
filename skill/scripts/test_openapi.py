@@ -53,8 +53,9 @@ class OpenApi(unittest.TestCase):
             self.assertEqual(r.returncode, 0, r.stderr)
             self.assertTrue(all(os.path.exists(os.path.join(t, f)) for f in ("jobs.csv", "resources.csv", ".env.example")))
             c = subprocess.run([sys.executable, os.path.join(HERE, "nomadia.py"), "convert", os.path.join(t, "jobs.csv"),
-                                os.path.join(t, "resources.csv"), "-o", os.path.join(t, "payload.json")], capture_output=True, text=True, encoding="utf-8", errors="replace")
-            self.assertEqual(c.returncode, 0, c.stdout + c.stderr)
+                                os.path.join(t, "resources.csv"), "-o", os.path.join(t, "payload.json"), "--demo"], capture_output=True, text=True, encoding="utf-8", errors="replace")
+            self.assertEqual(c.returncode, 0, c.stdout + c.stderr)  # modèle = adresses : --demo, jamais d'appel réseau
+            self.assertIn("FICTIVES", c.stderr)
             doc = subprocess.run([sys.executable, os.path.join(HERE, "nomadia.py"), "doctor", os.path.join(t, "payload.json")],
                                  capture_output=True, text=True, encoding="utf-8", errors="replace")
             self.assertEqual(doc.returncode, 0, doc.stdout[-800:])

@@ -2,6 +2,7 @@
 """
 nomadia — point d'entrée unique du skill (Python 3, stdlib uniquement).
 
+    python scripts/nomadia.py essai mon-essai       # TON fichier d'adresses -> ton plan sur une carte (parcours complet)
     python scripts/nomadia.py demo                  # un premier plan en 10 secondes : sans clé, sans réseau
     python scripts/nomadia.py init mon-projet       # dossier de départ : jobs.csv, resources.csv, .env.example
     python scripts/nomadia.py convert jobs.csv resources.csv -o payload.json   # CSV -> payload
@@ -30,7 +31,8 @@ import urllib.request
 HERE = os.path.dirname(os.path.abspath(__file__))
 SKILL = os.path.dirname(HERE)
 COMMANDS = {  # commande -> (script, description)
-    "convert": ("csv_to_payload.py", "jobs.csv resources.csv -o payload.json (--template DOSSIER : modèles)"),
+    "essai": ("essai.py", "DOSSIER : tes CSV (adresses) -> géocodage -> plan -> carte, en une commande (--demo sans clé)"),
+    "convert": ("csv_to_payload.py", "jobs.csv resources.csv -o payload.json (géocode les adresses ; --template DOSSIER)"),
     "doctor": ("doctor.py", "valide un payload puis recommande des améliorations (gratuit)"),
     "validate": ("validate_payload.py", "validation seule du payload (gratuit)"),
     "recommend": ("recommend_improvements.py", "recommandations seules (payload ou réponse)"),
@@ -92,7 +94,7 @@ def demo():
     for u in d["unallocated_job_reasons"]:
         print(f"  non planifié : {u['job_id']} ({u['unallocated_reason']})")
     print(f"\n  crédits simulés consommés : {d['usage']['credits_consumed']}")
-    print("\nSuite : `nomadia.py init mon-projet`, puis tes données → `convert` → `doctor` → `run`.")
+    print("\nSuite : `nomadia.py essai mon-essai` : ton fichier d'adresses → ton plan sur une carte.")
     print("Premier vrai appel : clé de ton compte TEST (jamais la production) dans NOMADIA_TEST_API_KEY.")
 
 
@@ -139,7 +141,8 @@ def init(target):
         with open(env, "w", encoding="utf-8") as f:
             f.write("# Copie en .env (jamais versionné). Clé du compte TEST uniquement.\nNOMADIA_TEST_API_KEY=\n"
                     "# Sandbox locale (sans clé) : NOMADIA_BASE_URL=http://127.0.0.1:8787/api\n")
-    print(f"\nProjet créé : {target}\n  1. Remplis jobs.csv et resources.csv avec tes données\n"
+    print(f"\nProjet créé : {target}\n  0. Le plus court : nomadia.py essai {target}   (tout le parcours, carte comprise)\n"
+          f"  1. Remplis jobs.csv et resources.csv avec tes données (adresses postales ou latitude/longitude)\n"
           f"  2. nomadia.py convert {target}/jobs.csv {target}/resources.csv -o {target}/payload.json\n  3. nomadia.py doctor {target}/payload.json\n"
           f"  4. nomadia.py run {target}/payload.json     (dry run ; --yes pour l'appel réel)")
 

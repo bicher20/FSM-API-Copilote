@@ -11,6 +11,9 @@ skill/output/*
 # Secrets locaux (clé API Nomadia, etc.) — jamais à committer.
 .env
 
+# Cache de géocodage (adresses de clients) écrit par `nomadia convert` / `nomadia essai`.
+.geocache.json
+
 # Matériel commercial interne : ne jamais versionner ici (dépôt public)
 internal/
 

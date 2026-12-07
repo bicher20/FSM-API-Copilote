@@ -84,10 +84,13 @@ jobs:
           "$V/nomadia-mcp" --self-test | grep -q "nomadia_code_snippet"
           echo '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | "$V/nomadia-mcp" | grep -q nomadia_schedule
           "$V/nomadia" init projet > /dev/null
-          "$V/nomadia" convert projet/jobs.csv projet/resources.csv -o projet/payload.json
+          "$V/nomadia" convert projet/jobs.csv projet/resources.csv -o projet/payload.json --demo
           "$V/nomadia" doctor projet/payload.json > /dev/null
           "$V/nomadia" run projet/payload.json | grep -q "Dry run"
           "$V/nomadia" snippet --lang java --out client-java > /dev/null && test -f client-java/NomadiaClient.java
           "$V/nomadia" map projet/payload.json --demo -o plan.html && test -s plan.html
+          "$V/nomadia" essai essai-ci > essai-1.txt && grep -q "jobs.csv" essai-1.txt
+          "$V/nomadia" essai essai-ci --demo > essai-2.txt && grep -q "6/6" essai-2.txt && grep -q "FICTIVES" essai-2.txt
+          test -s essai-ci/plan.html && test -s essai-ci/payload.response.json
           echo "paquet OK"
 

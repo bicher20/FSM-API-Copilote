@@ -21,7 +21,7 @@ SKILL = ROOT / "skill"
 
 def check():
     ok = True
-    for test in ("test_validate_payload.py", "test_interview_state.py", "test_match_data_model.py", "test_tools.py", "test_integration_mode.py", "test_openapi.py", "test_esn_tools.py", "test_doc_watch.py", "test_mcp_server.py", "test_plan_map.py", "test_languages.py", "test_snippets.py"):
+    for test in ("test_validate_payload.py", "test_interview_state.py", "test_match_data_model.py", "test_tools.py", "test_integration_mode.py", "test_openapi.py", "test_esn_tools.py", "test_doc_watch.py", "test_mcp_server.py", "test_plan_map.py", "test_languages.py", "test_snippets.py", "test_essai.py"):
         p = subprocess.run([sys.executable, "-I", str(SKILL / "scripts" / test)], capture_output=True, text=True, encoding="utf-8", errors="replace",
                            env={**os.environ, "PYTHONIOENCODING": "utf-8"})
         tail = (p.stdout.strip().splitlines() or ["(aucune sortie)"])[-1]
@@ -33,7 +33,19 @@ def check():
     p = subprocess.run([sys.executable, "-I", str(SKILL / "scripts" / "doctor.py"), str(SKILL / "examples" / "01_minimal.json")],
                        capture_output=True, text=True, encoding="utf-8", errors="replace")
     print(f"{'OK  ' if p.returncode == 0 else 'ÉCHEC'} doctor.py sur l'exemple minimal")
-    return ok and p.returncode == 0
+    ok &= p.returncode == 0
+    import tempfile  # parcours complet `nomadia essai --demo` : local, sans clé ni réseau
+    with tempfile.TemporaryDirectory() as tmp:
+        env = {k: v for k, v in os.environ.items() if not k.startswith("NOMADIA_")}
+        env["PYTHONIOENCODING"] = "utf-8"
+        cmd = [sys.executable, "-I", str(SKILL / "scripts" / "nomadia.py"), "essai", str(Path(tmp) / "essai")]
+        subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", env=env)
+        p = subprocess.run(cmd + ["--demo"], capture_output=True, text=True, encoding="utf-8", errors="replace", env=env)
+        good = p.returncode == 0 and (Path(tmp) / "essai" / "plan.html").exists()
+        print(f"{'OK  ' if good else 'ÉCHEC'} nomadia essai --demo (CSV d'adresses -> carte, simulateur local)")
+        if not good:
+            print("\n".join("      " + line for line in (p.stdout + "\n" + p.stderr).strip().splitlines()[-15:]))
+    return ok and good
 
 
 def main():
@@ -55,7 +67,7 @@ def main():
     print(f"✅ Skill installé dans {dest}")
     print("→ Relance ton agent (Claude Code, Cursor…), puis dis-lui par exemple :")
     print('   « Utilise le skill nomadia : j\'ai un fichier d\'interventions, planifie mes tournées. »')
-    print(f"→ Sans agent : python {dest / 'scripts' / 'csv_to_payload.py'} --template ./mon-projet")
+    print(f"→ Sans agent : python {dest / 'scripts' / 'nomadia.py'} essai ./mon-essai   (ton fichier d'adresses -> ton plan sur une carte)")
     print("→ Clé API (environnement de test) : https://scheduler-api-test.nomadia-app.com/dashboard/cles-api")
 
 
