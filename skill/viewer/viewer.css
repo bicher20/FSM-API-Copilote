@@ -58,6 +58,15 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .help-btn::before { content: "?"; display: inline-grid; place-items: center; width: 16px; height: 16px; margin-right: 6px; border-radius: 50%;
   background: var(--ink); color: #fff; font-size: 11px; font-weight: 700; }
 .help-btn:hover { border-color: var(--ink-3); }
+/* Sélecteur de langue FR | EN */
+.lang-switch { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; letter-spacing: .04em; color: var(--ink-3); }
+.lang-switch a { color: var(--ink-2); text-decoration: none; padding: 2px 3px; border-radius: 4px; }
+.lang-switch a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.lang-switch [aria-current] { color: var(--ink); padding: 2px 3px; }
+.lang-switch .sep { color: var(--line); font-weight: 400; }
+/* Page dans une autre langue que le HTML : masquée le temps de la traduction (repli : visible après 2,5 s quoi qu'il arrive). */
+html[data-i18n-pending] .app { visibility: hidden; animation: i18n-reveal 0s linear 2.5s forwards; }
+@keyframes i18n-reveal { to { visibility: visible; } }
 .help { width: min(760px, calc(100vw - 32px)); max-height: calc(100vh - 48px); padding: 0; border: 0; border-radius: 12px;
   box-shadow: 0 20px 60px rgba(20,33,61,.35); color: var(--ink); }
 .help::backdrop { background: rgba(20,33,61,.45); }
@@ -147,6 +156,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .g-day { position: absolute; top: 0; font-size: 11px; font-weight: 600; color: var(--ink); padding: 2px 4px; }
 .g-row { position: relative; height: 30px; border-bottom: 1px solid var(--line-2); }
 .g-row .lab { position: absolute; top: 0; height: 100%; display: flex; align-items: center; gap: 8px; padding: 0 10px; font-family: var(--cond); font-size: 13px; cursor: pointer; }
+.g-row .lab { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .g-row .lab i { width: 8px; height: 8px; border-radius: 2px; background: var(--c); flex: none; }
 .g-row.sel { background: #eef3fd; }
 .g-row.dim { opacity: .35; }

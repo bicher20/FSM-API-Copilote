@@ -11,6 +11,7 @@ Les tracés sont des lignes droites entre deux arrêts (pas l'itinéraire routie
 Usage :
     python3 plan_map.py payload.json payload.response.json -o plan.html
     python3 plan_map.py payload.json --demo -o plan.html     # plan du simulateur local (signalé comme tel)
+    python3 plan_map.py payload.json --demo --lang en -o plan.html   # interface en anglais
 Le même visualiseur sert au site de démo (build_demo_site.py). Fichiers : skill/viewer/.
 """
 import argparse
@@ -167,6 +168,7 @@ def viewmodel(payload, resp, meta=None):
     horizon = [min(shift_mins), max(shift_mins)]
     ndays = int(horizon[1] // 1440) + 1
     days = [{"label": f"{DAYS[(t0 + timedelta(days=i)).weekday()]} {(t0 + timedelta(days=i)).strftime('%d/%m')}",
+             "date": (t0 + timedelta(days=i)).strftime("%Y-%m-%d"),  # le visualiseur en tire le libellé anglais
              "start": i * 1440} for i in range(ndays)]
     s = resp.get("summary", {})
     usage = resp.get("usage") or {}
@@ -179,7 +181,8 @@ def viewmodel(payload, resp, meta=None):
             "credits": usage.get("credits_consumed"), "plan": usage.get("plan")}
     meta.setdefault("title", "Plan de tournées")
     meta.setdefault("source", "sandbox" if usage.get("plan") == "sandbox" else "api")
-    meta["goal"] = GOALS.get(payload.get("optimization_goal", "minimize_travel"), payload.get("optimization_goal"))
+    meta["goal_code"] = payload.get("optimization_goal", "minimize_travel")  # traduit côté navigateur
+    meta["goal"] = GOALS.get(meta["goal_code"], meta["goal_code"])
     meta["volumetry"] = {"resources": len(payload["resources"]), "jobs": len(payload["jobs"]), "days": ndays}
     meta["payload_hash"] = payload_hash(payload)
     return {"v": 2, "meta": meta, "kpis": kpis, "groups": groups, "color_by": color_by, "days": days,
@@ -195,9 +198,18 @@ def _json_for_script(data):
     return json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
 
 
-def page(title, data=None, data_url=None, assets_prefix=None, back_href=None):
-    """Page du visualiseur. Autonome (CSS, JS et données en ligne) si assets_prefix est None."""
+BACK = {"fr": "Tous les exemples", "en": "All examples"}
+DEFAULT_TITLE = {"fr": "Plan de tournées Nomadia", "en": "Nomadia route plan"}
+
+
+def page(title, data=None, data_url=None, assets_prefix=None, back_href=None, lang="fr", alt_href=None):
+    """Page du visualiseur. Autonome (CSS, JS et données en ligne) si assets_prefix est None.
+
+    lang : langue de l'interface ("fr" ou "en" ; ?lang= dans l'URL l'emporte). alt_href : la même page dans l'autre
+    langue (site de démo) ; sans elle, le sélecteur FR | EN recharge la page avec ?lang=."""
     import html as _h
+    lang = lang if lang in BACK else "fr"
+    alt_lang = "en" if lang == "fr" else "fr"
     tpl = _read("viewer.html")
     if assets_prefix is None:
         css, js = f"<style>{_read('viewer.css')}</style>", f"<script>{_read('viewer.js')}</script>"
@@ -208,15 +220,18 @@ def page(title, data=None, data_url=None, assets_prefix=None, back_href=None):
         js = f'<script src="{assets_prefix}viewer.js?v={v}" defer></script>'
     boot = (f"<script>window.NOMADIA_PLAN={_json_for_script(data)};</script>" if data is not None else
             f"<script>window.NOMADIA_PLAN_URL={json.dumps(data_url)};</script>")
-    back = f'<a class="back" href="{_h.escape(back_href)}">Tous les exemples</a>' if back_href else ""
-    return (tpl.replace("{{TITLE}}", _h.escape(title)).replace("{{CSS}}", css).replace("{{JS}}", js)
+    back = f'<a class="back" href="{_h.escape(back_href)}" data-i18n="back">{BACK[lang]}</a>' if back_href else ""
+    alternate = f'<link rel="alternate" hreflang="{alt_lang}" href="{_h.escape(alt_href)}">' if alt_href else ""
+    return (tpl.replace("{{LANG}}", lang).replace("{{ALTERNATE}}", alternate)
+            .replace("{{ALT_HREF}}", _h.escape(alt_href or "")).replace("{{ALT_LANG}}", alt_lang)
+            .replace("{{TITLE}}", _h.escape(title)).replace("{{CSS}}", css).replace("{{JS}}", js)
             .replace("{{BOOT}}", boot).replace("{{BACK}}", back))
 
 
-def render(payload, resp, title="Plan de tournées Nomadia", meta=None):
+def render(payload, resp, title=None, meta=None, lang="fr"):
     meta = dict(meta or {})
-    meta.setdefault("title", title)
-    return page(meta["title"], data=viewmodel(payload, resp, meta))
+    meta.setdefault("title", title or DEFAULT_TITLE.get(lang, DEFAULT_TITLE["fr"]))
+    return page(meta["title"], data=viewmodel(payload, resp, meta), lang=lang)
 
 
 def demo_response(payload):
@@ -239,7 +254,8 @@ def main():
     ap.add_argument("response", nargs="?")
     ap.add_argument("--demo", action="store_true", help="plan calculé par la sandbox locale (simulateur)")
     ap.add_argument("-o", "--output", default="plan.html")
-    ap.add_argument("--title", default="Plan de tournées Nomadia")
+    ap.add_argument("--title", default=None, help="titre de la page (défaut : « Plan de tournées Nomadia »)")
+    ap.add_argument("--lang", choices=("fr", "en"), default="fr", help="langue de l'interface (fr par défaut, en : anglais)")
     a = ap.parse_args()
     with open(a.payload, encoding="utf-8") as f:
         payload = json.load(f)
@@ -251,7 +267,7 @@ def main():
     else:
         ap.error("donner la réponse de l'API (payload.response.json), ou --demo")
     with open(a.output, "w", encoding="utf-8") as f:
-        f.write(render(payload, resp, a.title))
+        f.write(render(payload, resp, a.title, lang=a.lang))
     print(f"Plan : {a.output}  (à ouvrir dans un navigateur)")
 
 
