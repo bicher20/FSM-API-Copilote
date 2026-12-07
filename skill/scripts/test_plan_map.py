@@ -72,7 +72,7 @@ class ViewModel(unittest.TestCase):
         self.assertIn("function where(", alone)  # visualiseur en ligne
         site = plan_map.page("T", data_url="data/x.json", assets_prefix="assets/", back_href="./")
         self.assertIn('window.NOMADIA_PLAN_URL="data/x.json"', site)
-        self.assertIn('href="assets/viewer.css"', site)
+        self.assertRegex(site, r'href="assets/viewer\.css\?v=[0-9a-f]{10}"')
         self.assertIn("Tous les exemples", site)
 
 

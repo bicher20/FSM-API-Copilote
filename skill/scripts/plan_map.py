@@ -201,8 +201,10 @@ def page(title, data=None, data_url=None, assets_prefix=None, back_href=None):
     if assets_prefix is None:
         css, js = f"<style>{_read('viewer.css')}</style>", f"<script>{_read('viewer.js')}</script>"
     else:
-        css = f'<link rel="stylesheet" href="{assets_prefix}viewer.css">'
-        js = f'<script src="{assets_prefix}viewer.js" defer></script>'
+        import hashlib
+        v = hashlib.sha256((_read("viewer.css") + _read("viewer.js")).encode()).hexdigest()[:10]  # cache navigateur
+        css = f'<link rel="stylesheet" href="{assets_prefix}viewer.css?v={v}">'
+        js = f'<script src="{assets_prefix}viewer.js?v={v}" defer></script>'
     boot = (f"<script>window.NOMADIA_PLAN={_json_for_script(data)};</script>" if data is not None else
             f"<script>window.NOMADIA_PLAN_URL={json.dumps(data_url)};</script>")
     back = f'<a class="back" href="{_h.escape(back_href)}">Tous les exemples</a>' if back_href else ""
