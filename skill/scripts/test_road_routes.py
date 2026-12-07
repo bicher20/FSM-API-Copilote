@@ -53,6 +53,17 @@ class RoadRoutes(unittest.TestCase):
         lines = [seg for _r, seg in rr.drawn_lines(vm)]
         self.assertEqual(lines, [[A, B], [B, C]])
 
+    def test_refus_trajet_par_trajet(self):
+        def osrm(points):
+            if len(points) > 2 or points == [B, C]:
+                raise rr.RefusedError("HTTP 400 NoSegment")
+            return fake_osrm(points)
+        vm = {"resources": [res([A, B, C])]}
+        with mock.patch.object(rr, "_request", side_effect=osrm), mock.patch.object(rr.time, "sleep"):
+            ok, straight = rr.add_roads(vm, log=lambda *a: None)
+        self.assertEqual((ok, straight), (1, 1))  # A→B par la route, B→C en ligne droite
+        self.assertEqual(rr._STATE["fails"], 0)  # un refus n'est pas une panne
+
     def test_traces_existants_gardes(self):
         r = res([A, B])
         r["roads"] = {rr.key(A, B): [A, [43.69, 7.25], B]}

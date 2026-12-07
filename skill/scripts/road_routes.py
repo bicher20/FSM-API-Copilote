@@ -16,6 +16,7 @@ import json
 import math
 import os
 import time
+import urllib.error
 import urllib.request
 
 OSRM = os.environ.get("OSRM_URL", "https://router.project-osrm.org")
@@ -57,11 +58,25 @@ def _request(points, timeout=20):
     coords = ";".join(f"{lon:.5f},{lat:.5f}" for lat, lon in points)
     url = f"{OSRM}/route/v1/driving/{coords}?overview=full&geometries=geojson&steps=false"
     req = urllib.request.Request(url, headers={"User-Agent": UA})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        data = json.loads(r.read())
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            data = json.loads(r.read())
+    except urllib.error.HTTPError as e:  # 400 = demande refusée (point hors route…) : pas une panne du service
+        try:
+            body = json.loads(e.read())
+        except Exception:
+            body = {}
+        err = RefusedError(f"HTTP {e.code} {body.get('code', '')} {body.get('message', '')}".strip())
+        if 400 <= e.code < 500 and e.code != 429:
+            raise err
+        raise RuntimeError(str(err))
     if data.get("code") != "Ok":
-        raise RuntimeError(data.get("code"))
+        raise RefusedError(data.get("code"))
     return data
+
+
+class RefusedError(Exception):
+    """Le service répond mais refuse cette demande précise : on réessaie trajet par trajet."""
 
 
 def _split(points, data):
@@ -117,23 +132,41 @@ def add_roads(vm, pause=1.1, log=print):
             if _STATE["fails"] >= 5 or time.monotonic() - _STATE["t0"] > BUDGET_S:
                 straight += len(chunk) - 1
                 continue
+            err = None
             for attempt in range(2):
                 try:
                     legs = _split(chunk, _request(chunk))
                     _STATE["fails"] = 0
                     break
-                except Exception as e:  # réseau, quota, point hors réseau routier
+                except RefusedError as e:
+                    err = e
+                    break
+                except Exception as e:  # réseau, quota, panne : on réessaie une fois
                     err = e
                     time.sleep(pause * 2)
             time.sleep(pause)
-            if legs is None:
-                _STATE["fails"] += 1
+            if legs is None and isinstance(err, RefusedError) and len(chunk) > 2:
+                legs = []  # refus d'ensemble : trajet par trajet, seuls les trajets refusés restent droits
+                for a, b in zip(chunk, chunk[1:]):
+                    try:
+                        legs.append(_split([a, b], _request([a, b]))[0])
+                    except Exception:
+                        legs.append(None)
+                    time.sleep(pause)
+                bad = sum(g is None for g in legs)
+                if bad:
+                    log(f"  {r['id']} : {bad} trajet(s) refusé(s) par le routage ({err}) : en ligne droite")
+                    straight += bad
+            elif legs is None:
+                if not isinstance(err, RefusedError):
+                    _STATE["fails"] += 1
                 log(f"  tracé routier indisponible pour {r['id']} ({err}) : lignes droites")
                 straight += len(chunk) - 1
                 continue
             for a, b, g in zip(chunk, chunk[1:], legs):
-                roads[key(a, b)] = g
-                done += 1
+                if g:
+                    roads[key(a, b)] = g
+                    done += 1
     if done:
         vm.setdefault("meta", {})["roads"] = "osrm"
     if done or straight:
