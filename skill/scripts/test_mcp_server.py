@@ -42,6 +42,16 @@ class Protocol(unittest.TestCase):
         self.assertEqual(out[3]["error"]["code"], -32601)
 
 
+class Version(unittest.TestCase):
+    def test_versions_alignees(self):
+        import re
+        root = os.path.dirname(os.path.dirname(HERE))
+        py = re.search(r'^version = "([^"]+)"', open(os.path.join(root, "pyproject.toml"), encoding="utf-8").read(), re.M).group(1)
+        skill = re.search(r"^version: (\S+)", open(os.path.join(os.path.dirname(HERE), "SKILL.md"), encoding="utf-8").read(), re.M).group(1)
+        self.assertEqual(mcp_server.SERVER["version"], py)
+        self.assertTrue(py.startswith(skill), (py, skill))
+
+
 class Tools(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
