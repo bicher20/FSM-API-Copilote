@@ -1,5 +1,19 @@
 # Changelog du skill
 
+## 2.10 — 2026-12-11 — Plus simple pour le prospect, comparable pour l'avant-vente
+- **Heure d'été** : les heures des CSV sont lues comme des heures locales (défaut `Europe/Paris`) ; le décalage
+  +01:00 ou +02:00 est choisi selon la date, bascules de mars et d'octobre comprises. Règle européenne intégrée si
+  le poste n'a pas de base de fuseaux. `--tz +01:00` reste possible.
+- **Résumé de `nomadia essai`** : les non planifiés sont regroupés par raison, avec leur nombre, quelques exemples
+  et la correction concrète à faire ; au-delà de 8 tournées, le détail renvoie à la carte. Ajout des shifts utilisés,
+  interventions et km par shift, et du remplissage.
+- **`nomadia kpi`** (nouveau) : activités planifiées, durée planifiée, trajet, distance, shifts utilisés, moyennes par
+  shift et par activité, remplissage. Compare plusieurs plans côte à côte, y compris celui d'un autre moteur fourni
+  en CSV (`ressource,intervention,debut,fin,trajet_s,distance_m`). Sorties tableau, `--json`, `--csv`.
+- **Gros volumes dans `nomadia essai`** : au-delà de 50 techniciens, 2 000 interventions ou d'un calcul trop long
+  pour les 45 s, découpage automatique par zone, lots envoyés en parallèle, une seule carte et un seul résumé.
+  Un lot en erreur n'empêche pas d'afficher les autres. L'optimisation ne traverse pas les lots : c'est affiché.
+
 ## 2.9 — 2026-12-11 — Retours du benchmark et de la restitution du 10/12
 - **Pour qui** : cible prioritaire explicitée (éditeurs de logiciels et ESN, profils techniques) ; nouvelle page
   `docs/editeurs.md` (FR et EN) : architecture recommandée pour intégrer l'API dans un produit (appels côté serveur,

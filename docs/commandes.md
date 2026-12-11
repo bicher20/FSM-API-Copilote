@@ -90,7 +90,8 @@ utilisables seuls.
 | `fit` | test d'adéquation en 2 min : API v1 ou offre complète ? |
 | `estimate` | ESN : fourchette d'effort d'intégration à partir du dépôt client — voir [esn.md](esn.md) |
 | `report` | rapport d'une page sur le journal du mode shadow (`--md`) |
-| `split` | découper un payload > 50 ressources / 2 000 jobs en lots |
+| `split` | découper un payload > 50 ressources / 2 000 jobs en lots (`essai` le fait seul) |
+| `kpi` | indicateurs clés d'un ou plusieurs plans (planifiés, durée, trajet, km, shifts, moyennes) ; compare avec un autre moteur fourni en CSV |
 | `compare` · `loadtest` · `match` | comparer deux configurations · générer un payload de charge · rapprocher des champs client du vocabulaire Nomadia |
 | `live` | test réel sur l'environnement de test (clé `NOMADIA_TEST_API_KEY`) |
 | `watch` | comparer l'OpenAPI officiel de la doc au skill (réseau requis) |

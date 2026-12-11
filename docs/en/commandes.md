@@ -90,7 +90,8 @@ their own. The command output is in French.
 | `fit` | 2-minute fit test: API v1 or full offer? |
 | `estimate` | IT services firms: integration effort range from the client repository — see [esn.md](esn.md) |
 | `report` | one-page report on the shadow-mode log (`--md`) |
-| `split` | split a payload with > 50 resources / 2,000 jobs into batches |
+| `split` | split a payload with > 50 resources / 2,000 jobs into batches (`essai` does it on its own) |
+| `kpi` | key indicators of one or more plans (planned, duration, travel, km, shifts, averages); compares with another engine's plan given as CSV |
 | `compare` · `loadtest` · `match` | compare two configurations · generate a load-test payload · map client fields to Nomadia vocabulary |
 | `live` | live check on the test environment (`NOMADIA_TEST_API_KEY` key) |
 | `watch` | compare the official OpenAPI in the docs with the skill (network needed) |

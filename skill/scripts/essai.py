@@ -18,7 +18,7 @@ nomadia essai DOSSIER — ton fichier de clients (adresses postales) → ton pla
 
 Clé : variable d'environnement NOMADIA_TEST_API_KEY uniquement (jamais en argument, jamais affichée).
 Portail de test : https://scheduler-api-test.nomadia-app.com/dashboard/cles-api
-Options : --goal, --tz (défaut +01:00), --score-min (défaut 70), --pays (défaut FR), --titre.
+Options : --goal, --tz (défaut Europe/Paris, heure d'été gérée), --score-min (défaut 70), --pays (défaut FR), --titre.
 """
 import argparse
 import json
@@ -94,7 +94,65 @@ def _ask_schedule(yes, max_cost, s):
         return False
 
 
-def summary_lines(payload, resp):
+# ---------- gros volumes : découpage automatique et fusion des réponses ----------
+CALC_BUDGET = 40_000  # ressources × jobs par requête. Mesuré sur l'API de test : 40 × 800 passe, 50 × 1 000 dépasse les 45 s (504)
+
+
+def plan_batches(payload):
+    """Lots à envoyer : un seul si tout tient, sinon découpage par zone (limites 50/2 000 et 45 s de calcul)."""
+    import math
+    import split_batches
+    n_res, n_jobs = len(payload["resources"]), len(payload["jobs"])
+    max_res = 50
+    if n_res * n_jobs > CALC_BUDGET:
+        groups = math.ceil(math.sqrt(n_res * n_jobs / CALC_BUDGET))
+        max_res = min(max_res, max(1, math.ceil(n_res / groups)))
+    if n_res <= max_res and n_jobs <= 2000:
+        return [payload], []
+    return split_batches.split(payload, max_resources=max_res)
+
+
+def _iso_sum(values):
+    from validate_payload import iso_duration_to_seconds
+    total = int(sum(iso_duration_to_seconds(v) or 0 for v in values))
+    return f"PT{total // 3600}H{total % 3600 // 60}M{total % 60}S"
+
+
+def merge_responses(resps):
+    """Une seule réponse à partir des réponses de plusieurs lots (mêmes champs que /v1/schedule)."""
+    if len(resps) == 1:
+        return resps[0]
+    sums = lambda k: sum((r.get("summary") or {}).get(k) or 0 for r in resps)  # noqa: E731
+    usage = [r.get("usage") or {} for r in resps]
+    balances = [u.get("credit_balance") for u in usage if u.get("credit_balance") is not None]
+    return {
+        "summary": {"jobs_submitted": sums("jobs_submitted"), "jobs_allocated": sums("jobs_allocated"),
+                    "resources_used": sums("resources_used"), "late_starts": sums("late_starts"),
+                    "work_time": _iso_sum((r.get("summary") or {}).get("work_time") for r in resps),
+                    "travel_time": _iso_sum((r.get("summary") or {}).get("travel_time") for r in resps),
+                    "distance_in_metres": float(sums("distance_in_metres"))},
+        "routes": [rt for r in resps for rt in r.get("routes", [])],
+        "unallocated_job_reasons": [u for r in resps for u in r.get("unallocated_job_reasons") or []],
+        "usage": {"plan": usage[0].get("plan"), "credits_consumed": sum(u.get("credits_consumed") or 0 for u in usage),
+                  **({"credit_balance": min(balances)} if balances else {})},
+        "batches": len(resps),
+    }
+
+
+# Que faire, concrètement, pour chaque raison de non-planification renvoyée par l'API.
+REMEDIES = {
+    "NoPossibleResources": "aucun technicien n'a la compétence demandée : vérifier l'orthographe exacte de la compétence "
+                           "(la casse compte) ou l'ajouter à un technicien",
+    "NoValidTimeWithinSchedulingWindow": "le créneau est trop court ou tombe hors des horaires : élargir la fenêtre",
+    "AllPossibleResourcesFull": "les techniciens compétents sont pleins : en ajouter, allonger les journées ou étaler sur un jour de plus",
+    "PossibleResourcesNoShiftAtTime": "personne ne travaille à ce moment-là : vérifier les horaires et la date du créneau",
+    "PossibleResourcesDistant": "le client est trop loin des techniciens disponibles : vérifier l'adresse ou rattacher un technicien plus proche",
+    "PossibleResourcesHaveMaxJobs": "le nombre maximum d'interventions par journée est atteint : relever max_jobs_per_shift",
+    "AvailableResourcesLittleTime": "il reste du temps, mais pas assez d'un bloc : élargir les créneaux ou ajouter un technicien",
+}
+
+
+def summary_lines(payload, resp, max_routes=8):
     """Résumé en clair d'une réponse /v1/schedule."""
     import plan_map
     s = resp.get("summary") or {}
@@ -104,17 +162,34 @@ def summary_lines(payload, resp):
         out.append(f"   Temps sur place : {plan_map.dur(s.get('work_time'))}, trajets : {plan_map.dur(s.get('travel_time'))}, "
                    f"distance : {float(s.get('distance_in_metres') or 0) / 1000:.1f} km".replace(".", ",")
                    + (f", retards : {s.get('late_starts')}" if s.get("late_starts") else ""))
-    for r in resp.get("routes", []):
+    try:  # indicateurs clés, calculés comme `nomadia kpi`
+        import kpi
+        k = kpi.compute(payload, kpi.visits_from_response(resp))
+        if k["shifts_utilises"]:
+            out.append(f"   Shifts utilisés : {k['shifts_utilises']}" + (f"/{k['shifts_disponibles']}" if k["shifts_disponibles"] else "")
+                       + f", soit {kpi._fmt(k['par_shift']['activites'])} interventions et "
+                       f"{kpi._fmt(k['par_shift']['distance_km'])} km par shift ; remplissage {kpi._fmt(k['remplissage_shifts'], '%')}")
+    except Exception:  # un résumé ne doit jamais faire échouer le parcours
+        pass
+    routes = [r for r in resp.get("routes", []) if any(x.get("type") == "visit" for x in r.get("steps", []))]
+    for r in routes[:max_routes]:
         visits = [x.get("job_id") for x in r.get("steps", []) if x.get("type") == "visit"]
-        if visits:
-            out.append(f"   {r.get('resource_id')} : {' → '.join(str(v) for v in visits)}")
+        shown = visits if len(visits) <= 12 else visits[:12] + [f"… (+{len(visits) - 12})"]
+        out.append(f"   {r.get('resource_id')} : {' → '.join(str(v) for v in shown)}")
+    if len(routes) > max_routes:
+        out.append(f"   … et {len(routes) - max_routes} autres tournées : tout est sur la carte.")
     un = resp.get("unallocated_job_reasons") or []
     if un:
-        out.append(f"   Non planifiés ({len(un)}) :")
+        out.append(f"   Non planifiés ({len(un)}), par raison :")
+        by = {}
         for u in un:
-            code = u.get("unallocated_reason")
-            out.append(f"     - {u.get('job_id')} : {plan_map.REASONS.get(code, code or 'raison non précisée')}")
-        out.append("     → voir troubleshooting.md (« job non planifié ») : fenêtre trop courte, compétence absente, shift…")
+            by.setdefault(u.get("unallocated_reason") or "Unknown", []).append(str(u.get("job_id")))
+        for code, ids in sorted(by.items(), key=lambda x: -len(x[1])):
+            ex = ", ".join(ids[:4]) + (f" et {len(ids) - 4} autre(s)" if len(ids) > 4 else "")
+            out.append(f"     - {len(ids)} × {plan_map.REASONS.get(code, code)} ({ex})")
+            if code in REMEDIES:
+                out.append(f"       que faire : {REMEDIES[code]}")
+        out.append("     → plus de détails : troubleshooting.md, section 2 « Un job précis n'est pas planifié ».")
     else:
         out.append("   Toutes les interventions ont trouvé une place.")
     u = resp.get("usage") or {}
@@ -132,7 +207,7 @@ def main(argv=None, out=None):
     ap.add_argument("--demo", action="store_true", help="tout en local, sans clé : géocodage et plan SIMULÉS")
     ap.add_argument("--yes", action="store_true", help="confirme le géocodage et le calcul réel sans question")
     ap.add_argument("--goal", choices=c2p.GOALS)
-    ap.add_argument("--tz", default="+01:00")
+    ap.add_argument("--tz", default=c2p.DEFAULT_TZ, help="fuseau des heures du CSV (défaut Europe/Paris, heure d'été gérée)")
     ap.add_argument("--score-min", type=float, default=c2p.SCORE_MIN)
     ap.add_argument("--pays", default="FR")
     ap.add_argument("--titre", default="Mon plan de tournées Nomadia")
@@ -208,6 +283,28 @@ def main(argv=None, out=None):
     from validate_payload import validate
     from recommend_improvements import recommend_from_payload
     errors, warnings = validate(payload)
+    limit_only = [e for e in errors if "par requête (400 too_many" in e]
+    batches, split_notes = [payload], []
+    if errors and len(limit_only) == len(errors) or (not errors and len(payload["resources"]) * len(payload["jobs"]) > CALC_BUDGET):
+        try:
+            batches, split_notes = plan_batches(payload)
+        except Exception as e:  # SplitError : un lot resterait invalide
+            s.say(f"   [ERREUR] découpage automatique impossible : {e}\n   → découpe la source (par jour ou par agence), voir nomadia split.")
+            return 1
+        if len(batches) > 1:
+            bad = [(i, e) for i, b in enumerate(batches, 1) for e in validate(b)[0]]
+            if bad:
+                for i, e in bad[:5]:
+                    s.say(f"   [ERREUR] lot {i} : {e}")
+                s.say("   → le découpage automatique ne suffit pas : découpe la source (par jour ou par agence), voir nomadia split.")
+                return 1
+            s.say(f"   Volume trop grand pour un seul appel (50 ressources, 2 000 jobs, 45 s de calcul) : "
+                  f"découpage automatique en {len(batches)} lots par zone, envoyés en parallèle.\n"
+                  f"   À savoir : un technicien d'un lot ne peut pas prendre une intervention d'un autre lot ; "
+                  f"découper par agence dans tes données donne souvent un meilleur plan.")
+            for n in [n for n in split_notes if "ne traverse pas" not in n][:3]:
+                s.say(f"   [À VÉRIFIER] {n}")
+            errors = []
     for e in errors:
         s.say(f"   [ERREUR] {e}")
     if errors:
@@ -224,8 +321,9 @@ def main(argv=None, out=None):
     # 4. Coût
     s.step(4, "coût maximum")
     n_jobs, n_res = len(payload["jobs"]), len(payload["resources"])
-    max_cost = 5 + n_res * n_jobs
-    s.say(f"   {n_jobs} jobs × {n_res} ressources → {max_cost} crédits au MAXIMUM (5 + ressources × jobs planifiés ; "
+    max_cost = sum(5 + len(b["resources"]) * len(b["jobs"]) for b in batches)
+    s.say(f"   {n_jobs} jobs × {n_res} ressources" + (f" en {len(batches)} lots" if len(batches) > 1 else "")
+          + f" → {max_cost} crédits au MAXIMUM (5 + ressources × jobs planifiés ; "
           "une erreur ne coûte rien)." + (" En --demo : 0 crédit réel." if a.demo else ""))
 
     # 5. Calcul
@@ -233,7 +331,7 @@ def main(argv=None, out=None):
     if a.demo:
         s.step(5, "calcul du plan par le SIMULATEUR local (--demo, pas le moteur Nomadia)")
         import plan_map
-        resp = plan_map.demo_response(payload)
+        resp = merge_responses([plan_map.demo_response(b) for b in batches])
     else:
         s.step(5, f"calcul du plan par l'API Nomadia (environnement de TEST : {base})")
         if not key:
@@ -248,7 +346,16 @@ def main(argv=None, out=None):
                   f"   → pour lancer le calcul réel : nomadia essai {d} --yes")
             return 0
         import run as run_mod
-        status, resp = _post(base, "/v1/schedule", key, payload)
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(max_workers=min(4, len(batches))) as pool:
+            results = list(pool.map(lambda b: _post(base, "/v1/schedule", key, b), batches))
+        failed = [(i, st, rp) for i, (st, rp) in enumerate(results, 1) if st != 200]
+        if failed and len(failed) < len(results):
+            for i, st, rp in failed:
+                code = (rp or {}).get("code")
+                s.say(f"   [ERREUR] lot {i}/{len(results)} : HTTP {st} {code or ''} — {run_mod.HINTS.get(code) or c2p._http_hint(st, rp)}")
+            s.say("   Les autres lots sont calculés et affichés ; relance pour recalculer les lots en erreur (gratuit en cas d'erreur).")
+        status, resp = (200, merge_responses([rp for st, rp in results if st == 200])) if len(failed) < len(results) else results[0]
         if status != 200:
             code = (resp or {}).get("code")
             s.say(f"   [ERREUR] HTTP {status} {code or ''} — {run_mod.HINTS.get(code) or c2p._http_hint(status, resp)}")

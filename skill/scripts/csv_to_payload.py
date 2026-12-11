@@ -9,7 +9,7 @@ Usage :
     python3 scripts/csv_to_payload.py --template ./mon-projet --gps # les mêmes, avec latitude/longitude
     python3 scripts/csv_to_payload.py jobs.csv resources.csv -o payload.json
     python3 scripts/csv_to_payload.py jobs.csv resources.csv --demo -o payload.json   # sans clé : positions FICTIVES
-    python3 scripts/csv_to_payload.py jobs.csv resources.csv --goal minimize_resources --tz +01:00 -o payload.json
+    python3 scripts/csv_to_payload.py jobs.csv resources.csv --goal minimize_resources --tz Europe/Paris -o payload.json
 
 jobs.csv (séparateur , ou ;) — colonnes :
     id, duree_min, fenetre_debut, fenetre_fin                            (obligatoires)
@@ -33,8 +33,9 @@ Adresse introuvable ou score < --score-min (défaut 70 sur 100) : liste des lign
 --demo : géocodage par le simulateur local (gratuit, sans clé ni réseau) ; les positions sont FICTIVES
 et les lieux concernés s'appellent FICTIF-n dans le payload.
 
-Dates : `2026-12-07 08:00`, `2026-12-07T08:00` ou avec offset ; l'offset --tz (défaut +01:00) est
-ajouté aux dates qui n'en ont pas.
+Dates : `2026-12-07 08:00`, `2026-12-07T08:00` ou avec offset. Les heures sans offset sont lues dans le fuseau
+--tz (défaut Europe/Paris) : +01:00 l'hiver, +02:00 l'été, calculé pour chaque date. `--tz +01:00` force un
+décalage fixe.
 
 Le résultat doit repasser par scripts/doctor.py avant tout appel réel (ou utiliser `nomadia essai DOSSIER`,
 qui enchaîne tout : géocodage, conversion, vérification, coût, calcul, carte).
@@ -119,6 +120,50 @@ def num(row, col, where):
         raise CsvError(f"{where}: « {col} » = « {row[col]} » n'est pas un nombre (ligne {row.get('id')})") from None
 
 
+# Fuseaux : l'API ne convertit rien, chaque date doit porter SON décalage (heure d'été comprise).
+# Par défaut, les heures du CSV sont l'heure légale française (Europe/Paris) : +01:00 l'hiver, +02:00 l'été.
+DEFAULT_TZ = "Europe/Paris"
+_EU_BASE = {"Europe/Paris": 1, "Europe/Brussels": 1, "Europe/Luxembourg": 1, "Europe/Madrid": 1, "Europe/Berlin": 1,
+            "Europe/Rome": 1, "Europe/Amsterdam": 1, "Europe/Zurich": 1, "Europe/Monaco": 1, "Europe/Vienna": 1,
+            "Europe/Warsaw": 1, "Europe/Prague": 1, "Europe/Stockholm": 1, "Europe/Copenhagen": 1, "Europe/Oslo": 1,
+            "Europe/London": 0, "Europe/Dublin": 0, "Europe/Lisbon": 0, "Europe/Athens": 2, "Europe/Helsinki": 2,
+            "Europe/Bucharest": 2, "Europe/Sofia": 2}
+
+
+def _last_sunday(year, month):
+    import calendar
+    d = max(w[6] for w in calendar.monthcalendar(year, month) if w[6])
+    return d
+
+
+def _eu_offset_hours(local, base):
+    """Règle de l'heure d'été européenne : du dernier dimanche de mars au dernier dimanche d'octobre."""
+    y = local.year
+    start = local.replace(month=3, day=_last_sunday(y, 3), hour=2, minute=0, second=0)
+    end = local.replace(month=10, day=_last_sunday(y, 10), hour=3, minute=0, second=0)
+    return base + (1 if start <= local < end else 0)
+
+
+def offset_for(local_iso, tz):
+    """Décalage « +HH:MM » de la date locale `local_iso` (sans offset) dans le fuseau `tz` (nom IANA ou +HH:MM)."""
+    import re as _re
+    from datetime import datetime as _dt
+    if _re.fullmatch(r"[+-]\d{2}:\d{2}|Z", tz):
+        return tz
+    local = _dt.fromisoformat(local_iso)
+    try:
+        from zoneinfo import ZoneInfo
+        off = local.replace(tzinfo=ZoneInfo(tz)).utcoffset()
+        minutes = int(off.total_seconds() // 60)
+    except Exception:  # zoneinfo sans base de fuseaux (Windows sans tzdata) : règle européenne intégrée
+        if tz not in _EU_BASE:
+            raise CsvError(f"fuseau « {tz} » inconnu sur ce poste : `pip install tzdata`, ou donner un décalage fixe "
+                           f"(--tz +01:00)") from None
+        minutes = _eu_offset_hours(local, _EU_BASE[tz]) * 60
+    sign = "+" if minutes >= 0 else "-"
+    return f"{sign}{abs(minutes) // 60:02d}:{abs(minutes) % 60:02d}"
+
+
 def dt(value, tz, where):
     v = value.strip().replace(" ", "T")
     if len(v) == 16:
@@ -126,7 +171,10 @@ def dt(value, tz, where):
     if "T" not in v:
         raise CsvError(f"{where}: date « {value} » invalide (attendu 2026-12-07 08:00)")
     if not (v.endswith("Z") or "+" in v[10:] or "-" in v[10:]):
-        v += tz
+        try:
+            v += offset_for(v, tz)
+        except ValueError:
+            raise CsvError(f"{where}: date « {value} » invalide (attendu 2026-12-07 08:00)") from None
     return v
 
 
@@ -335,7 +383,7 @@ def _unresolved(row, acol, lat, lng, where):
                        "`nomadia convert` (géocodage automatique) ou remplis latitude/longitude")
 
 
-def build(jobs_rows, res_rows, tz="+01:00", goal=None):
+def build(jobs_rows, res_rows, tz=DEFAULT_TZ, goal=None):
     locations, loc_ids = [], {}
 
     def loc(lat, lng, prefix):
@@ -422,7 +470,7 @@ def write_templates(folder, gps=False, only_missing=False):
     return written
 
 
-def convert(jobs_csv, resources_csv, *, tz="+01:00", goal=None, demo=False, yes=False, score_min=SCORE_MIN,
+def convert(jobs_csv, resources_csv, *, tz=DEFAULT_TZ, goal=None, demo=False, yes=False, score_min=SCORE_MIN,
             country="FR", confirm=None, log=None):
     """Lecture + géocodage éventuel + conversion. Retourne (payload, rapport de géocodage)."""
     jobs_rows, res_rows = read_rows(jobs_csv), read_rows(resources_csv)
@@ -440,7 +488,8 @@ def main(argv=None):
     ap.add_argument("jobs_csv", nargs="?")
     ap.add_argument("resources_csv", nargs="?")
     ap.add_argument("-o", "--output")
-    ap.add_argument("--tz", default="+01:00", help="décalage ajouté aux dates sans offset (défaut +01:00)")
+    ap.add_argument("--tz", default=DEFAULT_TZ,
+                    help="fuseau des heures du CSV : nom (Europe/Paris, défaut ; heure d'été gérée) ou décalage fixe (+01:00)")
     ap.add_argument("--goal", choices=GOALS)
     ap.add_argument("--template", metavar="DOSSIER", help="écrit jobs.csv et resources.csv d'exemple dans ce dossier")
     ap.add_argument("--gps", action="store_true", help="avec --template : modèles en latitude/longitude au lieu d'adresses")

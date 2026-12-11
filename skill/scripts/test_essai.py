@@ -315,6 +315,110 @@ class Essai(unittest.TestCase):
             self.assertTrue((Path(t) / "x" / "plan.html").exists())
 
 
+class HeureEte(unittest.TestCase):
+    """Les heures du CSV sont locales : décalage d'hiver ou d'été selon la date (défaut Europe/Paris)."""
+
+    def test_hiver_ete_et_bascules(self):
+        self.assertEqual(c2p.offset_for("2026-12-14T08:00", "Europe/Paris"), "+01:00")
+        self.assertEqual(c2p.offset_for("2027-06-15T08:00", "Europe/Paris"), "+02:00")
+        self.assertEqual(c2p.offset_for("2027-03-28T01:30", "Europe/Paris"), "+01:00")
+        self.assertEqual(c2p.offset_for("2027-03-28T03:30", "Europe/Paris"), "+02:00")
+        self.assertEqual(c2p.offset_for("2027-10-31T04:00", "Europe/Paris"), "+01:00")
+
+    def test_decalage_fixe_garde(self):
+        self.assertEqual(c2p.offset_for("2027-06-15T08:00", "+01:00"), "+01:00")
+
+    def test_sans_zoneinfo_regle_europeenne(self):
+        with mock.patch.dict(sys.modules, {"zoneinfo": None}):  # import zoneinfo → ImportError
+            self.assertEqual(c2p.offset_for("2027-06-15T08:00", "Europe/Paris"), "+02:00")
+            self.assertEqual(c2p.offset_for("2026-12-14T08:00", "Europe/Paris"), "+01:00")
+
+    def test_essai_utilise_europe_paris_par_defaut(self):
+        self.assertEqual(c2p.DEFAULT_TZ, "Europe/Paris")
+
+
+class GrosVolumes(unittest.TestCase):
+    def _payload(self, n_res, n_jobs):
+        locs = [{"id": f"L{i}", "latitude": 45 + (i % 7) * 0.3, "longitude": 2 + (i % 11) * 0.3} for i in range(n_res + n_jobs)]
+        res = [{"id": f"T{i}", "start_location_id": f"L{i}", "end_location_id": f"L{i}",
+                "shifts": [{"start": "2027-06-15T08:00:00+02:00", "end": "2027-06-15T17:00:00+02:00"}]} for i in range(n_res)]
+        jobs = [{"id": f"J{i}", "location_id": f"L{n_res + i}", "duration": "PT30M",
+                 "time_window": {"earliest_start": "2027-06-15T08:00:00+02:00", "latest_start": "2027-06-15T17:00:00+02:00"}} for i in range(n_jobs)]
+        return {"locations": locs, "resources": res, "jobs": jobs}
+
+    def test_petit_volume_un_seul_lot(self):
+        self.assertEqual(len(essai.plan_batches(self._payload(10, 100))[0]), 1)
+
+    def test_au_dela_des_limites_decoupe_sans_perte(self):
+        p = self._payload(60, 900)
+        batches, _ = essai.plan_batches(p)
+        self.assertGreater(len(batches), 1)
+        for b in batches:
+            self.assertLessEqual(len(b["resources"]), 50)
+            self.assertLessEqual(len(b["resources"]) * len(b["jobs"]), essai.CALC_BUDGET * 1.5)
+        self.assertEqual(sorted(j["id"] for b in batches for j in b["jobs"]), sorted(j["id"] for j in p["jobs"]))
+
+    def test_fusion_des_reponses(self):
+        r1 = {"summary": {"jobs_submitted": 3, "jobs_allocated": 2, "resources_used": 1, "work_time": "PT1H",
+                          "travel_time": "PT30M", "distance_in_metres": 1000.0},
+              "routes": [{"resource_id": "A"}], "unallocated_job_reasons": [{"job_id": "x"}],
+              "usage": {"plan": "test", "credits_consumed": 8, "credit_balance": 100}}
+        r2 = {"summary": {"jobs_submitted": 2, "jobs_allocated": 2, "resources_used": 1, "work_time": "PT45M",
+                          "travel_time": "PT45M", "distance_in_metres": 500.0},
+              "routes": [{"resource_id": "B"}], "usage": {"credits_consumed": 7, "credit_balance": 92}}
+        m = essai.merge_responses([r1, r2])
+        self.assertEqual(m["summary"]["jobs_allocated"], 4)
+        self.assertEqual(m["summary"]["work_time"], "PT1H45M0S")
+        self.assertEqual(m["summary"]["travel_time"], "PT1H15M0S")
+        self.assertEqual(m["usage"]["credits_consumed"], 15)
+        self.assertEqual(m["usage"]["credit_balance"], 92)
+        self.assertEqual([r["resource_id"] for r in m["routes"]], ["A", "B"])
+
+
+class Resume(unittest.TestCase):
+    def test_non_planifies_regroupes_par_raison_avec_correction(self):
+        payload = {"jobs": [{"id": f"J{i}"} for i in range(7)], "resources": []}
+        resp = {"summary": {"jobs_submitted": 7, "jobs_allocated": 0}, "routes": [],
+                "unallocated_job_reasons": [{"job_id": f"J{i}", "unallocated_reason": "NoPossibleResources"} for i in range(6)]
+                + [{"job_id": "J6", "unallocated_reason": "AllPossibleResourcesFull"}]}
+        txt = "\n".join(essai.summary_lines(payload, resp))
+        self.assertIn("6 ×", txt)
+        self.assertIn("et 2 autre(s)", txt)
+        self.assertIn("que faire", txt)
+        self.assertEqual(txt.count("J5"), 0)  # pas de liste à rallonge
+
+    def test_tournees_limitees(self):
+        resp = {"summary": {}, "routes": [{"resource_id": f"T{i}", "steps": [{"type": "visit", "job_id": f"J{i}",
+                "start": "2027-06-15T08:00:00+02:00", "end": "2027-06-15T09:00:00+02:00"}]} for i in range(20)]}
+        txt = "\n".join(essai.summary_lines({"jobs": [], "resources": []}, resp))
+        self.assertIn("12 autres tournées", txt)
+
+
+class Kpi(unittest.TestCase):
+    def test_indicateurs_et_csv_autre_moteur(self):
+        import kpi
+        payload = {"jobs": [{"id": "A"}, {"id": "B"}, {"id": "C"}],
+                   "resources": [{"id": "T1", "shifts": [{"start": "2027-06-15T08:00:00+02:00", "end": "2027-06-15T12:00:00+02:00"}]}]}
+        resp = {"routes": [{"resource_id": "T1", "steps": [
+            {"type": "travel", "start": "2027-06-15T08:00:00+02:00", "end": "2027-06-15T08:30:00+02:00", "distance_in_metres": 20000},
+            {"type": "visit", "job_id": "A", "start": "2027-06-15T08:30:00+02:00", "end": "2027-06-15T09:30:00+02:00"},
+            {"type": "travel", "start": "2027-06-15T09:30:00+02:00", "end": "2027-06-15T10:00:00+02:00", "distance_in_metres": 10000},
+            {"type": "visit", "job_id": "B", "start": "2027-06-15T10:00:00+02:00", "end": "2027-06-15T11:00:00+02:00"}]}]}
+        k = kpi.compute(payload, kpi.visits_from_response(resp))
+        self.assertEqual((k["activites_planifiees"], k["activites_demandees"], k["shifts_utilises"]), (2, 3, 1))
+        self.assertAlmostEqual(k["duree_planifiee_h"], 2.0)
+        self.assertAlmostEqual(k["trajet_h"], 1.0)
+        self.assertAlmostEqual(k["distance_km"], 30.0)
+        self.assertAlmostEqual(k["remplissage_shifts"], 0.75)
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "autre.csv")
+            with open(p, "w", encoding="utf-8") as f:
+                f.write("ressource;intervention;debut;fin;trajet_s;distance_m\n"
+                        "T1;A;2027-06-15T08:30:00+02:00;2027-06-15T09:30:00+02:00;1800;20000\n"
+                        "T1;B;2027-06-15T10:00:00+02:00;2027-06-15T11:00:00+02:00;1800;10000\n")
+            self.assertEqual(kpi.compute(payload, kpi.visits_from_csv(p)), k)
+
+
 class MessagesAccueil(unittest.TestCase):
     def test_aucune_accolade_non_remplacee(self):
         """Le premier passage explique quoi remplir : aucun « {variable} » laissé tel quel, une vraie date."""

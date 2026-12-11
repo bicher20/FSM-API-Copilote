@@ -1,7 +1,7 @@
 ---
 name: nomadia
 description: Copilote pour le Scheduler API de Nomadia (optimisation de tournées et planning field service / livraison). Cadre le besoin, inspecte le projet existant, puis implémente l'intégration — jobs, ressources, fenêtres horaires, compétences, appels API v1, diagnostic d'un job non planifié ou d'une erreur 400. À utiliser dès qu'il est question de planifier des tournées/interventions, d'intégrer ou déboguer le Scheduler API de Nomadia, ou de migrer un ancien payload vers l'API v1.
-version: 2.9
+version: 2.10
 homepage: https://scheduler-json-api.readme.io
 ---
 
@@ -54,7 +54,7 @@ l'offre complète ce qui dépasse le self-service.
   la clé ne sert qu'aux vrais appels. « API KEY REQUIRED » sur une carte = page en cache (Ctrl + Maj + R), pas
   Nomadia. Tableau complet : README, section « Clé API : laquelle, où, et quand ».
 - Auth : header `x-api-key`. Appel **synchrone**, coupé à **45 s** de calcul (au-delà : 504 `engine_timeout`) ;
-  pas de mode asynchrone. Gros volumes : découper par dépôt ou par zone (`nomadia split`), appels en parallèle ; côté
+  pas de mode asynchrone. Gros volumes : découper par dépôt ou par zone (`nomadia split` ; `nomadia essai` le fait seul), appels en parallèle ; côté
   produit, lancer le calcul dans une file de travail, jamais en bloquant l'interface.
 - Limites : 2 000 jobs, 50 ressources, corps ≤ 1 Mo. Dates ISO 8601 **avec offset**
   (`2026-12-07T08:00:00+01:00`), durées ISO 8601 (`PT30M`). Les `id` sont ceux de l'appelant.
@@ -168,6 +168,9 @@ Besoin hors self-service (liste ci-dessus) → `reference/offre-complete-nomadia
    comme tels). Adresse introuvable ou incertaine : la ligne du CSV est donnée, rien n'est envoyé — fais-la corriger.
    Pour le détail pas à pas : `csv_to_payload.py --template ./projet` puis `csv_to_payload.py jobs.csv resources.csv
    -o payload.json` (même géocodage). Sinon pars d'un exemple de `examples/` (`examples/README.md`).
+   Les heures des CSV sont locales (`Europe/Paris` par défaut, heure d'été gérée). Au-delà de 50 techniciens ou de
+   2 000 interventions, `essai` découpe seul par zone et le dit. Pour chiffrer un plan ou le comparer à un autre
+   moteur : `nomadia kpi payload.json reponse.json [autre.csv]` (mêmes indicateurs pour tous, calcul local).
 2. Pour tout champ dont tu n'es pas sûr à 100 % (nom, type, défaut) : `reference/entities.md`. Jamais de
    champ inventé : l'API rejette les champs inconnus.
 3. Ancien payload à convertir : `python3 scripts/migrate_payload.py ancien.json --tz +01:00 -o nouveau.json`,
@@ -255,6 +258,7 @@ par champ en déclarant un `job_types[]`/`resource_types[]` du même id, ou cré
 | `reference/dossier-decideur.md` · `securite-rgpd.md` | un décideur veut un essai sans risque ; un DPO demande quelles données sortent (ne jamais inventer les réponses que seul Nomadia peut donner) |
 | `scripts/doctor.py` | **réflexe par défaut** avant tout appel réel (valide puis recommande) ; `--response` après un appel |
 | `scripts/validate_payload.py` · `recommend_improvements.py` | uniquement pour automatiser l'une des deux moitiés (CI) |
+| `scripts/kpi.py` | `nomadia kpi` : indicateurs clés d'un ou plusieurs plans (Nomadia ou autre moteur en CSV), tableau / JSON / CSV |
 | `scripts/essai.py` | `nomadia essai DOSSIER` : parcours complet du prospect (CSV d'adresses → géocodage → plan → carte), `--demo` sans clé |
 | `scripts/csv_to_payload.py` | le client a deux CSV (interventions, techniciens) : `--template` pour des modèles, puis conversion en payload (géocode les adresses postales) |
 | `scripts/run.py` | premier appel réel en une commande : dry run par défaut (valide + coût max), `--yes` pour appeler, sauvegarder et analyser |
