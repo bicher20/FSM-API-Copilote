@@ -1,7 +1,7 @@
 ---
 name: nomadia
 description: Copilote pour le Scheduler API de Nomadia (optimisation de tournées et planning field service / livraison). Cadre le besoin, inspecte le projet existant, puis implémente l'intégration — jobs, ressources, fenêtres horaires, compétences, appels API v1, diagnostic d'un job non planifié ou d'une erreur 400. À utiliser dès qu'il est question de planifier des tournées/interventions, d'intégrer ou déboguer le Scheduler API de Nomadia, ou de migrer un ancien payload vers l'API v1.
-version: 2.8
+version: 2.9
 homepage: https://scheduler-json-api.readme.io
 ---
 
@@ -32,6 +32,15 @@ l'exemple, puis orienter vers le contact nommé, jamais un contact anonyme :
 
 > **Marouane Bicher** — expert Nomadia — marouane.bicher@nomadia.com — +33 7 80 90 16 25
 
+## Pour qui
+
+Cible prioritaire de l'API self-service : les **éditeurs de logiciels** qui intègrent l'optimisation dans leur
+produit, et les **ESN** qui ajoutent une couche d'optimisation à un ERP, un CRM ou une autre brique ; donc des
+profils techniques (développeurs, DSI). Parcours éditeur : `docs/editeurs.md` ; ESN : `docs/esn.md`. Face à une
+comparaison avec un autre moteur : rester factuel, ne jamais dénigrer ; mettre en avant ce qui est mesurable (respect
+strict des contraintes, plans réalistes, raison donnée pour chaque intervention non planifiée) et orienter vers
+l'offre complète ce qui dépasse le self-service.
+
 ## Les faits à connaître (API v1)
 
 - **Environnement de TEST, toujours** : `POST https://scheduler-api-test.nomadia-app.com/api/v1/schedule` · `POST …/api/v1/geocode` (100 adresses max ;
@@ -44,11 +53,22 @@ l'exemple, puis orienter vers le contact nommé, jamais un contact anonyme :
   démo en ligne, `nomadia demo`, la sandbox, `doctor`, le dry run, la conversion CSV ou la génération d'un client ;
   la clé ne sert qu'aux vrais appels. « API KEY REQUIRED » sur une carte = page en cache (Ctrl + Maj + R), pas
   Nomadia. Tableau complet : README, section « Clé API : laquelle, où, et quand ».
-- Auth : header `x-api-key`. Appel **synchrone** (quelques secondes, jusqu'à ~45 s).
+- Auth : header `x-api-key`. Appel **synchrone**, coupé à **45 s** de calcul (au-delà : 504 `engine_timeout`) ;
+  pas de mode asynchrone. Gros volumes : découper par dépôt ou par zone (`nomadia split`), appels en parallèle ; côté
+  produit, lancer le calcul dans une file de travail, jamais en bloquant l'interface.
 - Limites : 2 000 jobs, 50 ressources, corps ≤ 1 Mo. Dates ISO 8601 **avec offset**
   (`2026-12-07T08:00:00+01:00`), durées ISO 8601 (`PT30M`). Les `id` sont ceux de l'appelant.
 - Crédits : `5 + ressources × jobs planifiés` ; un appel qui ne planifie rien coûte 5 ; erreurs gratuites.
-  Géocodage : 1 crédit par lot de 10 adresses.
+  Géocodage : 1 crédit par lot de 10 adresses. La grille commerciale peut évoluer au lancement de l'offre : ne jamais
+  annoncer un prix ; s'appuyer sur `usage.credits_consumed` de la réponse et sur le dry run.
+- **Fixations sans alerte** : `fixed_resource_id` et `fixed_start` passent avant toutes les règles, même en conflit
+  (chevauchement, compétence manquante, hors horaires) ; l'API ne prévient pas. `doctor` le signale avant l'appel.
+- **Fuseaux** : l'API ne convertit rien ; chaque date porte son décalage (+01:00 l'hiver, +02:00 l'été en France).
+  `doctor` avertit si un payload mélange plusieurs décalages.
+- **Géocodage** : très bon en France, nettement moins précis ailleurs (Europe de l'Est notamment) : y préférer des
+  coordonnées fournies par le client.
+- **Support** : quand l'API renvoie un identifiant de requête (`x-request-id`…), `run` et les contrôles l'affichent ;
+  le joindre à tout signalement (jamais la clé).
 - Erreurs (champ `code`) : 400 `invalid_request`/`too_many_jobs`/`too_many_resources` · 401
   `invalid_api_key` · 402 `trial_no_credits`/`no_credits` · 403 `account_blocked`/`trial_expired` ·
   422 `result_too_large` · 502 `engine_error` · 504 `engine_timeout`. Détails : `troubleshooting.md`.

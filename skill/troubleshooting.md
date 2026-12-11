@@ -130,8 +130,10 @@ un entier. Un client typé (Go, C#, Java, TypeScript) doit les déclarer ainsi.
 ## Très gros volumes : 400 `too_many_resources`, 504 `engine_timeout`, beaucoup de jobs non planifiés
 Constaté sur l'environnement de test (décembre 2026) :
 - **50 ressources au plus par requête** : au-delà, 400 `too_many_resources` (`validate_payload.py` le signale avant l'envoi).
-- **Temps de calcul** : 40 ressources × 1 200 jobs passe, 50 × 1 000 a dépassé le temps du moteur (504
-  `engine_timeout`). Pour aller au-delà, **découper par dépôt ou par zone** (une requête par agence) : chaque plan
+- **Temps de calcul : 45 secondes au plus.** L'API répond en synchrone (pas de mode asynchrone pour l'instant) et
+  coupe le calcul à 45 s. 40 ressources × 1 200 jobs passe, 50 × 1 000 a dépassé cette limite (504
+  `engine_timeout`). Côté intégration, prévoir un délai d'attente client d'au moins 60 s, et ne pas bloquer une
+  interface utilisateur pendant l'appel (file de travail, puis notification). Pour aller au-delà, **découper par dépôt ou par zone** (une requête par agence) : chaque plan
   reste cohérent et les appels peuvent partir en parallèle.
 - **Capacité réelle** : en ville dense, compter ~15 min entre deux adresses voisines et ~1 h pour sortir d'un hub de
   périphérie. Une camionnette fait alors ~22 arrêts par jour ; 40 camionnettes pour 1 200 colis en laissent ~450 de
@@ -155,3 +157,24 @@ ligne et son id, et **n'écrit aucun payload** (il placerait des clients au mauv
 - Relancer ne repaie rien : les adresses trouvées sont dans `.geocache.json` (à côté de jobs.csv ; à ne pas
   versionner : il contient des adresses de clients). Supprimer ce fichier force un nouveau géocodage.
 - Pas de clé : `--demo` montre le parcours avec des positions **fictives** (simulateur local, lieux `FICTIF-n`).
+- **Hors de France, le géocodage est moins précis** (scores nettement plus bas constatés en Europe de l'Est) : pour
+  ces pays, fournir latitude/longitude quand on les a, et vérifier la carte avant d'envoyer le plan.
+
+## Une intervention fixée (`fixed_resource_id`, `fixed_start`) donne un planning intenable
+Les fixations manuelles passent **avant toutes les règles** : l'API les applique telles quelles, **sans alerte**,
+même si deux interventions fixées se chevauchent sur la même ressource, si la ressource n'a pas la compétence
+demandée, ou si l'heure fixée tombe hors de ses horaires. `nomadia doctor` (et `validate_payload.py`) signale
+désormais ces trois cas avant l'appel. Règle d'intégration : ne fixer que ce qui est vraiment imposé (rendez-vous
+pris, intervention commencée), et laisser l'optimiseur décider du reste.
+
+## Heures décalées d'une heure (fuseau, heure d'été)
+L'API ne convertit pas les fuseaux : chaque date porte son décalage (`2026-12-14T08:00:00+01:00`) et c'est lui qui
+compte. Pièges fréquents : des heures locales envoyées en `Z` (UTC), ou `+01:00` gardé en été (en France, c'est
+`+02:00` de fin mars à fin octobre). Calculer le décalage **pour chaque date** avec une bibliothèque de fuseaux
+(`zoneinfo` en Python, `Intl`/`Temporal` en JavaScript, `java.time` en Java, `TimeZoneInfo` en C#). `nomadia doctor`
+avertit quand un même payload mélange plusieurs décalages.
+
+## Signaler un cas au support : l'identifiant de la requête
+Quand l'API renvoie un identifiant de requête (en-tête `x-request-id` ou équivalent), `nomadia run` et les
+contrôles l'affichent. Le joindre au signalement permet à Nomadia de rejouer exactement ce calcul. Ne jamais joindre
+la clé API.

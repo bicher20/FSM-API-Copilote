@@ -66,14 +66,33 @@ def post(base, path, key, body, timeout=60):
     return st, data
 
 
+# En-têtes où l'API peut renvoyer l'identifiant de la requête (journalisation côté moteur en cours) :
+# à donner au support pour qu'il rejoue un cas en échec.
+REQUEST_ID_HEADERS = ("x-request-id", "request-id", "x-correlation-id", "x-amzn-requestid", "x-amz-request-id")
+LAST_REQUEST_ID = {"id": None}
+
+
+def request_id(headers):
+    """Identifiant de requête renvoyé par l'API, s'il existe (sinon None)."""
+    if not headers:
+        return None
+    for h in REQUEST_ID_HEADERS:
+        v = headers.get(h)
+        if v:
+            return v.strip()
+    return None
+
+
 def _post_once(base, path, key, body, timeout=60):
     req = urllib.request.Request(base.rstrip("/") + path, data=json.dumps(body).encode(), method="POST",
                                  headers={"Content-Type": "application/json", "x-api-key": key,
                                           "User-Agent": "FSM-API-Copilote live_check"})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
+            LAST_REQUEST_ID["id"] = request_id(r.headers)
             return r.status, json.loads(r.read() or b"{}")
     except urllib.error.HTTPError as e:
+        LAST_REQUEST_ID["id"] = request_id(e.headers)
         try:
             return e.code, json.loads(e.read() or b"{}")
         except ValueError:

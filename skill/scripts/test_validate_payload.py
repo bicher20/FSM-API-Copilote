@@ -200,6 +200,33 @@ check("migration : fixed_date_time -> fixed_start", new["jobs"][1].get("fixed_st
 check("migration : pertes signalées (locality, value_per_hour, _comment)",
       has(report, "locality") and has(report, "value_per_hour") and has(report, "_comment"))
 
+# --- fixations sans alerte côté API : le validateur les signale (restitution du 10/12/2026) ---
+fx = load_minimal()
+r0 = fx["resources"][0]
+r0["skills"] = ["Gaz"]
+day = r0["shifts"][0]["start"][:10]
+off = r0["shifts"][0]["start"][19:]
+j1, j2 = copy.deepcopy(fx["jobs"][0]), copy.deepcopy(fx["jobs"][0])
+j1.update(id="FIX-1", duration="PT1H", fixed_resource_id=r0["id"], fixed_start=f"{day}T09:00:00{off}")
+j2.update(id="FIX-2", duration="PT1H", fixed_resource_id=r0["id"], fixed_start=f"{day}T09:30:00{off}", required_skills=["Gaz"])
+for j in (j1, j2):
+    j.pop("time_window", None)
+    j["time_window"] = {"earliest_start": f"{day}T08:00:00{off}", "latest_start": f"{day}T16:00:00{off}"}
+fx["jobs"] = [j1, j2]
+w = warns(fx)
+check("fixations : chevauchement sur la même ressource signalé", has(w, "se chevauchent"), "; ".join(w))
+j2["required_skills"] = ["Froid"]
+check("fixations : compétence manquante signalée", has(warns(fx), "qui n'a pas Froid"), "; ".join(warns(fx)))
+j2["required_skills"] = ["Gaz"]
+j2["fixed_start"] = f"{day}T23:30:00{off}"
+j2["time_window"]["latest_start"] = f"{day}T23:45:00{off}"
+check("fixations : heure hors des horaires signalée", has(warns(fx), "hors des horaires"), "; ".join(warns(fx)))
+check("fixations : plus de chevauchement une fois écartées", not has(warns(fx), "se chevauchent"))
+mix = load_minimal()
+mix["jobs"][0]["time_window"]["latest_start"] = mix["jobs"][0]["time_window"]["latest_start"][:19] + "+02:00"
+check("fuseaux : décalages mélangés signalés", has(warns(mix), "décalages horaires mélangés"))
+check("fuseaux : exemple minimal sans alerte de décalage", not has(warns(load_minimal()), "décalages horaires"))
+
 print()
 if failures:
     print(f"ÉCHEC — {len(failures)} test(s) en erreur :")

@@ -61,6 +61,8 @@ bouton Codespaces ci-dessus. Toutes les commandes, l'installation dans ton agent
 
 ## Selon ton profil
 
+- **Éditeur de logiciel** (FSM, ERP, CRM, GMAO…) qui veut proposer l'optimisation à ses clients : architecture
+  recommandée (file de travail, 45 s de calcul, clés par client, cache du géocodage) → [docs/editeurs.md](docs/editeurs.md)
 - **Développeur, dans ton langage** (Java, C#, PHP, Go, Ruby, TypeScript… 10 langages) : `nomadia snippet --detect .`
   te donne un client prêt, testé en CI. OpenAPI et Postman aussi → [docs/langages.md](docs/langages.md)
 - **Ton agent IA fait le travail** (Claude, Cursor, VS Code) : le serveur MCP lui donne 8 outils `nomadia_*`, avec

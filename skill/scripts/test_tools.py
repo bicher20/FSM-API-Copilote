@@ -78,6 +78,14 @@ with tempfile.TemporaryDirectory() as tmp:
     p = subprocess.run([sys.executable, str(ROOT / "install.py"), "--target", str(tmp / "skills")], capture_output=True, text=True, encoding="utf-8", errors="replace")
     check("install.py copie le skill", p.returncode == 0 and (tmp / "skills" / "nomadia" / "SKILL.md").exists(), p.stdout + p.stderr)
 
+# --- identifiant de requête renvoyé par l'API (à donner au support) ---
+import live_check  # noqa: E402
+from email.message import Message  # noqa: E402
+hdr = Message()
+hdr["X-Request-Id"] = " 7f3a-42 "
+check("identifiant de requête lu (casse indifférente, espaces retirés)", live_check.request_id(hdr) == "7f3a-42")
+check("identifiant de requête absent -> None", live_check.request_id(Message()) is None and live_check.request_id(None) is None)
+
 print()
 if failures:
     print(f"ÉCHEC — {len(failures)} test(s) :")

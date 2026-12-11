@@ -27,15 +27,16 @@ import urllib.request
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from recommend_improvements import print_recs, recommend_from_payload, recommend_from_response  # noqa: E402
 from validate_payload import validate  # noqa: E402
+from live_check import request_id  # noqa: E402
 
 HINTS = {
     "invalid_request": "requête invalide (champ inconnu ? id non référencé ?) — voir `details` ci-dessus",
     "too_many_jobs": "plus de 2000 jobs : découper en lots", "too_many_resources": "plus de 50 ressources : découper",
-    "invalid_api_key": "clé manquante/inconnue/révoquée — la recréer sur le portail (Settings → API keys)",
+    "invalid_api_key": "clé manquante/inconnue/révoquée — la recréer sur le portail de test (https://scheduler-api-test.nomadia-app.com/dashboard/cles-api)",
     "trial_no_credits": "essai sans crédits", "no_credits": "plus de crédits",
     "trial_expired": "essai terminé : abonnement requis", "account_blocked": "compte bloqué : contacter Nomadia",
     "result_too_large": "plan trop volumineux : réduire jobs/ressources", "engine_error": "erreur moteur : réessayer une fois",
-    "engine_timeout": "délai dépassé : réessayer une fois, sinon découper",
+    "engine_timeout": "calcul trop long : l'API répond en synchrone, en 45 s au plus — découper par dépôt ou par zone (nomadia split)",
 }
 
 
@@ -93,8 +94,12 @@ def main():
                                  headers={"Content-Type": "application/json", "x-api-key": key}, method="POST")
     try:
         with urllib.request.urlopen(req, timeout=90) as resp:
+            rid = request_id(resp.headers)
             response = json.loads(resp.read().decode("utf-8"))
     except urllib.error.HTTPError as e:
+        rid = request_id(e.headers)
+        if rid:
+            print(f"   Identifiant de la requête : {rid} (à donner au support Nomadia pour qu'il rejoue ce cas)")
         body = e.read().decode("utf-8", errors="replace")
         try:
             code = json.loads(body).get("code")
@@ -111,7 +116,7 @@ def main():
     with open(out, "w", encoding="utf-8") as f:
         json.dump(response, f, indent=2, ensure_ascii=False)
     s, u = response.get("summary") or {}, response.get("usage") or {}
-    print(f"✅ Réponse sauvegardée dans {out}")
+    print(f"✅ Réponse sauvegardée dans {out}" + (f" — identifiant de la requête : {rid}" if rid else ""))
     print(f"   {s.get('jobs_allocated', '?')}/{s.get('jobs_submitted', '?')} jobs planifiés, "
           f"{s.get('resources_used', '?')} ressource(s), {s.get('late_starts', 0)} retard(s) — "
           f"crédits consommés : {u.get('credits_consumed', '?')} (solde : {u.get('credit_balance', '?')})\n")

@@ -393,6 +393,45 @@ def validate(payload):
             warnings.append(f"{label}: duration {job['duration']} plus longue que tout shift "
                             f"({longest_shift / 3600:.1f} h max) et split_allowed absent -> jamais planifié")
 
+    # --- fixations manuelles : l'API les applique en priorité absolue, sans aucune alerte ----
+    # (chevauchement, compétence manquante, hors horaires) : on les signale avant l'appel.
+    res_by_id = {r.get("id"): r for r in resources if isinstance(r, dict)}
+    pinned = {}
+    for job in jobs:
+        rid, fs = job.get("fixed_resource_id"), parse_dt(job.get("fixed_start"))
+        if not rid or rid not in res_by_id:
+            continue
+        r = res_by_id[rid]
+        rtype = rt_by_id.get(r.get("cost_level")) or {}
+        have = set(r.get("skills") or []) | set((rtype or {}).get("skills") or [])
+        need = set(job.get("required_skills") or []) | set((jt_by_id.get(job.get("priority")) or {}).get("required_skills") or [])
+        if need - have:
+            warnings.append(f"job {job.get('id')}: fixé sur {rid}, qui n'a pas {', '.join(sorted(need - have))} — "
+                            f"l'API applique la fixation sans le signaler")
+        if fs is None:
+            continue
+        dur = iso_duration_to_seconds(job.get("duration")) or 0
+        shifts = [(parse_dt(sh.get("start")), parse_dt(sh.get("end"))) for sh in (r.get("shifts") or []) if isinstance(sh, dict)]
+        if shifts and not any(a_ and b_ and _cmp(a_, fs) is not None and _cmp(a_, fs) <= 0 and _cmp(fs, b_) < 0 for a_, b_ in shifts):
+            warnings.append(f"job {job.get('id')}: fixed_start {job.get('fixed_start')} hors des horaires de {rid} — "
+                            f"l'API applique la fixation sans le signaler")
+        pinned.setdefault(rid, []).append((fs, dur, job.get("id")))
+    for rid, lst in pinned.items():
+        try:
+            lst.sort(key=lambda x: x[0].timestamp() if x[0].tzinfo else x[0].replace().timestamp())
+        except (TypeError, ValueError, OverflowError):
+            continue
+        for (a_, da, ja), (b_, _db, jb) in zip(lst, lst[1:]):
+            if a_.tzinfo is not None and b_.tzinfo is not None and (b_ - a_).total_seconds() < da:
+                warnings.append(f"jobs {ja} et {jb}: fixés sur {rid} à des heures qui se chevauchent — "
+                                f"l'API ne le signale pas, le planning serait intenable")
+
+    # --- décalages horaires : un même payload doit parler d'un seul fuseau, heure d'été comprise --------
+    offsets = set(re.findall(r'"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?([+-]\d{2}:\d{2}|Z)"', json.dumps(payload)))
+    if len(offsets) > 1:
+        warnings.append(f"décalages horaires mélangés ({', '.join(sorted(offsets))}) : vérifie qu'ils correspondent bien "
+                        f"à l'heure locale de chaque date (heure d'été +02:00 / hiver +01:00 en France) — l'API ne convertit rien")
+
     # --- cohérence globale ----------------------------------------------------------------
     if jobs and resources and not any(r.get("shifts") for r in resources):
         errors.append("aucune ressource n'a de shift — rien ne pourra être planifié")

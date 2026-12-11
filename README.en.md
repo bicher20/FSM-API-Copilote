@@ -63,6 +63,8 @@ environment variable. No production key for now, and no other key (maps, Google�
 
 ## Depending on who you are
 
+- **Software vendor** (FSM, ERP, CRM, CMMS…) offering optimisation to your customers: recommended architecture
+  (job queue, 45 s of computation, per-customer keys, geocoding cache) → [docs/en/editeurs.md](docs/en/editeurs.md)
 - **Developer, in your own language** (Java, C#, PHP, Go, Ruby, TypeScript… 10 languages): `nomadia snippet --detect .`
   gives you a ready-made client, tested in CI. OpenAPI and Postman too → [docs/en/langages.md](docs/en/langages.md)
 - **Your AI agent does the work** (Claude, Cursor, VS Code): the MCP server gives it 8 `nomadia_*` tools, with a dry

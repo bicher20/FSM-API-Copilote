@@ -1,5 +1,18 @@
 # Changelog du skill
 
+## 2.9 — 2026-12-11 — Retours du benchmark et de la restitution du 10/12
+- **Pour qui** : cible prioritaire explicitée (éditeurs de logiciels et ESN, profils techniques) ; nouvelle page
+  `docs/editeurs.md` (FR et EN) : architecture recommandée pour intégrer l'API dans un produit (appels côté serveur,
+  clés par client, file de travail, découpage, cache du géocodage, fuseaux, fixations, identifiant de requête).
+- **45 s de calcul, en synchrone** : limite documentée (SKILL.md, dépannage, message de `run` sur 504).
+- **Fixations sans alerte** : `doctor` signale désormais deux interventions fixées qui se chevauchent sur la même
+  ressource, une ressource fixée sans la compétence demandée, une heure fixée hors des horaires.
+- **Fuseaux** : `doctor` avertit quand un payload mélange plusieurs décalages horaires (piège heure d'été / hiver).
+- **Géocodage hors de France** : précision moindre documentée (préférer des coordonnées fournies).
+- **Identifiant de requête** : `run` et les contrôles affichent l'identifiant renvoyé par l'API (en-tête
+  `x-request-id` ou équivalent), à joindre au support ; prêt pour la journalisation en cours côté moteur.
+- **Crédits** : rappel que la grille commerciale peut évoluer au lancement ; ne jamais annoncer de prix.
+
 ## 2.8 — 2026-12-07 — Visualiseur rejouable et exemples à grand volume
 - **Nouveau visualiseur de plan** (`skill/viewer/`, utilisé par `nomadia map` et par le site) :
   - carte où les tournées se dessinent puis où chaque véhicule avance au fil de la journée ;
