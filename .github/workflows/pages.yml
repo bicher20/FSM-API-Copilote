@@ -25,6 +25,7 @@ on:
       - "skill/scripts/build_demo_site.py"
       - "skill/scripts/road_routes.py"
       - "site-extra/**"
+      - "tools/**"
 
 permissions:
   contents: read
@@ -56,6 +57,11 @@ jobs:
         run: python skill/scripts/build_demo_site.py -o site $REFRESH_VOLUME | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Pages annexes (copiées telles quelles)
         run: cp -r site-extra/. site/
+      - name: Réponses API des scénarios annexes (RDV et ressources imposés)
+        env:
+          NOMADIA_TEST_API_KEY: ${{ secrets.NOMADIA_TEST_API_KEY }}
+          NOMADIA_BASE_URL: ${{ vars.NOMADIA_BASE_URL }}
+        run: python tools/reponses_api.py site-extra/scenarios-rdv site/scenarios-rdv "https://bicher20.github.io/FSM-API-Copilote/scenarios-rdv/" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
