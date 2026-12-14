@@ -24,6 +24,7 @@ on:
       - "skill/scripts/plan_map.py"
       - "skill/scripts/build_demo_site.py"
       - "skill/scripts/road_routes.py"
+      - "site-extra/**"
 
 permissions:
   contents: read
@@ -53,6 +54,8 @@ jobs:
           OSRM_URL: ${{ vars.OSRM_URL }}   # facultatif : serveur de routage propre (sinon serveurs OSRM gratuits)   # adresse de contact affichée (variable du dépôt)
           REFRESH_VOLUME: ${{ inputs.refresh_volume && '--refresh-volume' || '' }}
         run: python skill/scripts/build_demo_site.py -o site $REFRESH_VOLUME | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Pages annexes (copiées telles quelles)
+        run: cp -r site-extra/. site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
