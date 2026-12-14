@@ -169,6 +169,15 @@ def summary_lines(payload, resp, max_routes=8):
             out.append(f"   Shifts utilisés : {k['shifts_utilises']}" + (f"/{k['shifts_disponibles']}" if k["shifts_disponibles"] else "")
                        + f", soit {kpi._fmt(k['par_shift']['activites'])} interventions et "
                        f"{kpi._fmt(k['par_shift']['distance_km'])} km par shift ; remplissage {kpi._fmt(k['remplissage_shifts'], '%')}")
+        late = kpi.late_visits(payload, kpi.visits_from_response(resp))
+        if late:
+            far = [x for x in late if x[2] >= 86400]
+            out.append(f"   [À VÉRIFIER] {len(late)} intervention(s) démarrent après la fin de leur créneau (retard autorisé)"
+                       + (f", dont {len(far)} décalée(s) de plus de 24 h, donc à un autre jour" if far else "") + " :")
+            for job, rid, d in late[:5]:
+                out.append(f"     - {job} ({rid}) : {d / 3600:.1f} h de retard".replace(".", ","))
+            out.append("       que faire : `retard_autorise` à non (late_start: forbidden) pour les rendez-vous promis ; "
+                       "l'API ne plafonne pas le retard.")
     except Exception:  # un résumé ne doit jamais faire échouer le parcours
         pass
     routes = [r for r in resp.get("routes", []) if any(x.get("type") == "visit" for x in r.get("steps", []))]

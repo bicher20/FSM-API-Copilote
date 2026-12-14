@@ -2,6 +2,7 @@
 """
 Indicateurs clés d'un plan de tournées, calculés de la même façon pour tous les plans, pour comparer sur une base
 identique (deux scénarios Nomadia, ou Nomadia face à un autre moteur).
+Signale aussi les interventions démarrées après la fin de leur créneau (late_start: allowed n'a pas de plafond).
 
 Indicateurs : activités planifiées (sur demandées), durée des activités planifiées, temps de trajet total, distance
 totale, shifts utilisés (sur disponibles) ; moyennes par shift (activités, durée, trajet, km) et par activité
@@ -87,6 +88,22 @@ def visits_from_csv(path):
     return rows
 
 
+def late_visits(payload, visits):
+    """Interventions démarrées après la fin de leur créneau (latest_start) : [(job, ressource, retard_s)]."""
+    tws = {j.get("id"): j.get("time_window") or {} for j in payload.get("jobs", [])}
+    out = []
+    for rid, job, a, _b, _tr, _di in visits:
+        latest = tws.get(job, {}).get("latest_start")
+        if latest:
+            try:
+                d = (a - _t(latest)).total_seconds()
+            except (ValueError, TypeError):
+                continue
+            if d > 60:
+                out.append((job, rid, d))
+    return sorted(out, key=lambda x: -x[2])
+
+
 def compute(payload, visits):
     shifts = _shifts(payload)
     submitted = len(payload.get("jobs", []))
@@ -102,6 +119,7 @@ def compute(payload, visits):
         else:
             used.add((rid, a.date()))  # pas de shift connu (autre moteur) : un shift par ressource et par jour
     used_time = sum((shifts[k][2] - shifts[k][1]).total_seconds() for k in used if isinstance(k, int))
+    late = late_visits(payload, visits)
     n, ns = len(visits), len(used)
     per = lambda x, d: (x / d) if d else None  # noqa: E731
     return {
@@ -114,6 +132,9 @@ def compute(payload, visits):
         "par_activite": {"trajet_min": per(travel / 60, n), "distance_km": per(dist / 1000, n),
                          "duree_min": per(work / 60, n)},
         "remplissage_shifts": per(work + travel, used_time) if used_time else None,
+        "demarrages_apres_creneau": len(late),
+        "retard_max_h": (late[0][2] / 3600) if late else 0.0,
+        "retards_plus_24h": sum(1 for x in late if x[2] >= 86400),
     }
 
 
@@ -140,7 +161,10 @@ ROWS = [("Activités planifiées", lambda k: f"{_fmt(k['activites_planifiees'])}
         ("Par shift : distance (km)", lambda k: _fmt(k["par_shift"]["distance_km"])),
         ("Par activité : durée (min)", lambda k: _fmt(k["par_activite"]["duree_min"])),
         ("Par activité : trajet (min)", lambda k: _fmt(k["par_activite"]["trajet_min"])),
-        ("Par activité : distance (km)", lambda k: _fmt(k["par_activite"]["distance_km"]))]
+        ("Par activité : distance (km)", lambda k: _fmt(k["par_activite"]["distance_km"])),
+        ("Démarrages après le créneau", lambda k: _fmt(k["demarrages_apres_creneau"])
+         + (f" (dont {k['retards_plus_24h']} à plus de 24 h)" if k["retards_plus_24h"] else "")),
+        ("Retard maximal (h)", lambda k: _fmt(k["retard_max_h"]))]
 
 
 def table(names, results):

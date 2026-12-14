@@ -76,6 +76,15 @@ Dans l'ordre :
 
 Avec l'API v1, un job ne démarre après `latest_start` que si `time_window.late_start` vaut `allowed`
 (défaut : `forbidden`). Vérifier ce champ ; `summary.late_starts` compte les démarrages tardifs.
+
+**Le retard autorisé n'a pas de plafond.** Avec `allowed`, un démarrage peut glisser de plusieurs heures, voire
+d'un ou plusieurs jours : l'intervention est alors en pratique déplacée à un autre jour, sans alerte. Et le gain en
+interventions planifiées est souvent faible. Règles d'intégration :
+- garder `forbidden` sur tout rendez-vous promis au client ; n'utiliser `allowed` que pour des tâches réellement
+  souples ;
+- si `allowed` est utilisé, contrôler les retards dans la réponse et refuser ceux qui dépassent votre tolérance
+  (par exemple 30 minutes) avant de publier le planning. `nomadia kpi payload.json reponse.json` liste le nombre de
+  démarrages après le créneau, le retard maximal et ceux à plus de 24 h ; `nomadia essai` les affiche aussi.
 (Les « pénalités de jeopardy » et le piège `value_per_hour` du skill ≤ 1.37 n'existent plus.)
 
 ## 6. Mécanismes de l'offre complète
@@ -154,6 +163,10 @@ ligne et son id, et **n'écrit aucun payload** (il placerait des clients au mauv
 - **position incertaine (score < 70)** : l'API n'a trouvé qu'une approximation ; corriger l'adresse, ou remplir
   latitude/longitude de la ligne (prioritaires sur l'adresse), ou, en connaissance de cause, `--score-min 50`.
 - « localisée seulement au niveau CITY » : non bloquant, mais la visite est placée au centre de la ville.
+- **Compléments d'adresse** (bâtiment, appartement, étage, résidence, boîte postale, CEDEX) : ils peuvent faire
+  ramener l'adresse au centre de la ville. `nomadia essai` et `nomadia convert` les retirent avant le géocodage
+  (« Bât. B, Appt 12, 14 rue de la Paix » → « 14 rue de la Paix ») ; le CSV n'est pas modifié. Dans votre propre
+  intégration, envoyez au géocodage la ligne de voie seule et gardez le complément pour le technicien.
 - Relancer ne repaie rien : les adresses trouvées sont dans `.geocache.json` (à côté de jobs.csv ; à ne pas
   versionner : il contient des adresses de clients). Supprimer ce fichier force un nouveau géocodage.
 - Pas de clé : `--demo` montre le parcours avec des positions **fictives** (simulateur local, lieux `FICTIF-n`).

@@ -419,6 +419,53 @@ class Kpi(unittest.TestCase):
             self.assertEqual(kpi.compute(payload, kpi.visits_from_csv(p)), k)
 
 
+class Complements(unittest.TestCase):
+    """Les compléments d'adresse sont retirés avant le géocodage, sans abîmer les noms de rue."""
+
+    def test_retires(self):
+        cas = {"Bât. B, Appt 12, 14 rue de la Paix, 75002 Paris": "14 rue de la Paix",
+               "14 rue de la Paix Bâtiment C 3e étage, 75002 Paris": "14 rue de la Paix",
+               "Résidence Les Lilas, 3 allée des Pins, 33000 Bordeaux": "3 allée des Pins",
+               "BP 123, 5 boulevard Haussmann, 75009 Paris Cedex 09": "5 boulevard Haussmann",
+               "Lieu-dit La Ferme Neuve, 24200 Sarlat-la-Canéda": "La Ferme Neuve"}
+        for txt, line in cas.items():
+            self.assertEqual(c2p.split_address(txt)["address_line"], line, txt)
+        self.assertEqual(c2p.split_address("BP 123, 5 boulevard Haussmann, 75009 Paris Cedex 09")["city"], "Paris")
+
+    def test_noms_de_rue_intacts(self):
+        for txt in ["12 rue de la Tour, 75016 Paris", "8 place de la Porte Maillot, 75017 Paris", "3 rue du Lot, 46000 Cahors",
+                    "2 rue Appert, 44000 Nantes", "10 rue Bateau, 59000 Lille", "5 rue de l'Escalier, 13001 Marseille",
+                    "Résidence du Parc, 69003 Lyon"]:
+            self.assertEqual(c2p.split_address(txt)["address_line"], txt.split(", ")[0] if txt.count(",") == 1 else txt, txt)
+
+
+class RetardAutorise(unittest.TestCase):
+    """late_start: allowed n'a pas de plafond : doctor prévient, kpi et essai montrent les retards."""
+
+    payload = {"jobs": [{"id": "A", "time_window": {"earliest_start": "2027-06-15T08:00:00+02:00",
+                                                    "latest_start": "2027-06-15T10:00:00+02:00", "late_start": "allowed"}},
+                        {"id": "B", "time_window": {"earliest_start": "2027-06-15T08:00:00+02:00",
+                                                    "latest_start": "2027-06-15T10:00:00+02:00"}}],
+               "resources": [{"id": "T1", "shifts": [{"start": "2027-06-15T08:00:00+02:00", "end": "2027-06-15T18:00:00+02:00"},
+                                                     {"start": "2027-06-17T08:00:00+02:00", "end": "2027-06-17T18:00:00+02:00"}]}]}
+    resp = {"summary": {"jobs_submitted": 2, "jobs_allocated": 2}, "routes": [{"resource_id": "T1", "steps": [
+        {"type": "visit", "job_id": "B", "start": "2027-06-15T09:00:00+02:00", "end": "2027-06-15T10:00:00+02:00"},
+        {"type": "visit", "job_id": "A", "start": "2027-06-17T09:00:00+02:00", "end": "2027-06-17T10:00:00+02:00"}]}]}
+
+    def test_doctor_previent(self):
+        _e, w = validate(dict(self.payload, locations=[]))
+        self.assertTrue(any("late_start: allowed" in x and "plafond" in x for x in w), w)
+
+    def test_kpi_et_resume(self):
+        import kpi
+        k = kpi.compute(self.payload, kpi.visits_from_response(self.resp))
+        self.assertEqual((k["demarrages_apres_creneau"], k["retards_plus_24h"]), (1, 1))
+        self.assertAlmostEqual(k["retard_max_h"], 47.0)
+        txt = "\n".join(essai.summary_lines(self.payload, self.resp))
+        self.assertIn("après la fin de leur créneau", txt)
+        self.assertIn("à un autre jour", txt)
+
+
 class MessagesAccueil(unittest.TestCase):
     def test_aucune_accolade_non_remplacee(self):
         """Le premier passage explique quoi remplir : aucun « {variable} » laissé tel quel, une vraie date."""

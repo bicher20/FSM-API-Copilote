@@ -432,6 +432,15 @@ def validate(payload):
         warnings.append(f"décalages horaires mélangés ({', '.join(sorted(offsets))}) : vérifie qu'ils correspondent bien "
                         f"à l'heure locale de chaque date (heure d'été +02:00 / hiver +01:00 en France) — l'API ne convertit rien")
 
+    # --- retard autorisé : aucun plafond côté API ---------------------------------------
+    late_ok = [j.get("id") for j in jobs if isinstance(j.get("time_window"), dict)
+               and j["time_window"].get("late_start") == "allowed"]
+    if late_ok:
+        ex = ", ".join(str(i) for i in late_ok[:3]) + ("…" if len(late_ok) > 3 else "")
+        warnings.append(f"{len(late_ok)} job(s) avec late_start: allowed ({ex}) — le retard n'a pas de plafond : un "
+                        "démarrage peut glisser de plusieurs heures, voire à un autre jour. Garder `forbidden` sur les "
+                        "rendez-vous promis ; sinon contrôler les retards dans la réponse (nomadia kpi les liste)")
+
     # --- cohérence globale ----------------------------------------------------------------
     if jobs and resources and not any(r.get("shifts") for r in resources):
         errors.append("aucune ressource n'a de shift — rien ne pourra être planifié")

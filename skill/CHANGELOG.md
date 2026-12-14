@@ -1,5 +1,13 @@
 # Changelog du skill
 
+## 2.11 — 2026-12-14 — Retard autorisé et compléments d'adresse
+- **Retard autorisé sans plafond** : `doctor` prévient dès qu'un job a `late_start: allowed` (le démarrage peut
+  glisser de plusieurs heures, voire à un autre jour). `nomadia kpi` compte les démarrages après le créneau, le
+  retard maximal et ceux à plus de 24 h ; `nomadia essai` les liste avec la correction. Dépannage et SKILL.md à jour.
+- **Compléments d'adresse** : bâtiment, appartement, étage, résidence, boîte postale et CEDEX sont retirés avant le
+  géocodage (ils pouvaient ramener l'adresse au centre de la ville). Les noms de rue qui ressemblent à un complément
+  (« rue de la Tour », « rue du Lot », « rue Appert ») restent intacts. Le CSV n'est pas modifié.
+
 ## 2.10 — 2026-12-11 — Plus simple pour le prospect, comparable pour l'avant-vente
 - **Heure d'été** : les heures des CSV sont lues comme des heures locales (défaut `Europe/Paris`) ; le décalage
   +01:00 ou +02:00 est choisi selon la date, bascules de mars et d'octobre comprises. Règle européenne intégrée si

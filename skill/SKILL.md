@@ -1,7 +1,7 @@
 ---
 name: nomadia
 description: Copilote pour le Scheduler API de Nomadia (optimisation de tournées et planning field service / livraison). Cadre le besoin, inspecte le projet existant, puis implémente l'intégration — jobs, ressources, fenêtres horaires, compétences, appels API v1, diagnostic d'un job non planifié ou d'une erreur 400. À utiliser dès qu'il est question de planifier des tournées/interventions, d'intégrer ou déboguer le Scheduler API de Nomadia, ou de migrer un ancien payload vers l'API v1.
-version: 2.10
+version: 2.11
 homepage: https://scheduler-json-api.readme.io
 ---
 
@@ -66,7 +66,12 @@ l'offre complète ce qui dépasse le self-service.
 - **Fuseaux** : l'API ne convertit rien ; chaque date porte son décalage (+01:00 l'hiver, +02:00 l'été en France).
   `doctor` avertit si un payload mélange plusieurs décalages.
 - **Géocodage** : très bon en France, nettement moins précis ailleurs (Europe de l'Est notamment) : y préférer des
-  coordonnées fournies par le client.
+  coordonnées fournies par le client. Une adresse inexistante est dite introuvable (pas de faux point). Les
+  compléments (bâtiment, appartement, résidence, BP, CEDEX) peuvent ramener au centre-ville : ne géocoder que la
+  ligne de voie (`essai` et `convert` le font).
+- **Retard autorisé sans plafond** : `late_start: allowed` peut décaler un démarrage de plusieurs heures, voire à un
+  autre jour. Recommander `forbidden` pour les rendez-vous promis ; sinon contrôler les retards dans la réponse
+  (`nomadia kpi`, `doctor` prévient dès qu'un job l'autorise).
 - **Support** : quand l'API renvoie un identifiant de requête (`x-request-id`…), `run` et les contrôles l'affichent ;
   le joindre à tout signalement (jamais la clé).
 - Erreurs (champ `code`) : 400 `invalid_request`/`too_many_jobs`/`too_many_resources` · 401

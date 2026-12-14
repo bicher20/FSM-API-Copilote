@@ -189,12 +189,46 @@ def has_coords(row, lat, lng):
     return bool(row.get(lat)) and bool(row.get(lng))
 
 
+# Compléments qui gênent le géocodage (bâtiment, appartement, boîte postale…) : retirés avant l'envoi, gardés dans le
+# CSV. Une adresse avec complément peut sinon être ramenée au centre de la ville.
+_VOIE = re.compile(r"\d+\s*(?:bis|ter|[a-d])?,?\s+(?:rue|av\.?|avenue|bd|boulevard|chemin|ch\.|place|pl\.|all[ée]e|impasse|"
+                   r"imp\.|route|rte|quai|cours|square|sq\.|passage|voie|sentier|faubourg|rond-point|esplanade|promenade)\b",
+                   re.I)
+# Morceau entier (entre virgules, sans numéro de voie) qui n'est qu'un complément.
+_COMP_SEG = re.compile(r"^(?:b[aâ]t(?:iment)?\b|appt?\b|appartement|apt\b|[ée]tage|\d+\s*(?:e|er|[èe]me)\s+[ée]tage|"
+                       r"esc(?:alier)?\b|porte\b|entr[ée]e\b|r[ée]sidence|r[ée]s\.|immeuble|imm\.|tour\b|"
+                       r"lot(?:issement)?\b|logement|log\.|bo[iî]te\s+postale|bp\b|cs\b|tsa\b|chez\b|c/o\b)", re.I)
+# Dans la même ligne que la voie : seulement les compléments sans ambiguïté (jamais « Tour », « Porte », « Lot »,
+# qui sont aussi des noms de rue).
+_COMP_INLINE = re.compile(r"\s+(?:b[aâ]t(?:iment)?\b\.?\s*[\w-]{1,3}|(?:appt|apt|appartement)\b\.?\s*n?°?\s*[\w-]{1,5}|"
+                          r"\d+\s*(?:e|er|[èe]me)\s+[ée]tage|[ée]tage\s*\d+|esc(?:alier)?\b\.?\s*\w{1,3}|"
+                          r"bp\s*\d+|cs\s*\d+|tsa\s*\d+)(?=\s|,|$)", re.I)
+_CEDEX = re.compile(r"\s+cedex(?:\s+\d+)?\b", re.I)
+
+
+def strip_complement(line):
+    """Retire d'une ligne d'adresse les compléments (« Bât. B », « Appt 12 », « Résidence Les Lilas », « BP 12 »).
+    Un morceau entre virgules qui n'est qu'un complément disparaît ; dans le morceau qui porte la voie, seuls les
+    compléments sans ambiguïté sont retirés. « lieu-dit » est retiré, le nom du lieu-dit gardé. Jamais de ligne vide."""
+    parts = [p.strip() for p in line.split(",") if p.strip()]
+    has_voie = any(_VOIE.search(p) for p in parts)
+    kept = []
+    for p in parts:
+        q = re.sub(r"^lieu[- ]dit\s+", "", p, flags=re.I)
+        if has_voie and not _VOIE.search(q) and _COMP_SEG.match(q):
+            continue
+        q = " ".join(_COMP_INLINE.sub("", " " + q).split()) or q
+        kept.append(q)
+    return ", ".join(kept) or line
+
+
 def split_address(text, country="FR"):
     """« 26 avenue André Morizet, 92100 Boulogne-Billancourt » -> champs GeocodeAddress de l'API."""
     t = " ".join(text.replace("\n", " ").split())
     m = re.match(r"^(?P<line>.*?)[,\s]+(?P<cp>\d{5})\s+(?P<city>[^,]+?)(?:\s*,\s*(?P<country>[A-Za-z][A-Za-z .'-]+))?$", t)
     if m and m.group("line").strip(" ,"):
-        out = {"address_line": m.group("line").strip(" ,"), "post_code": m.group("cp"), "city": m.group("city").strip()}
+        out = {"address_line": strip_complement(m.group("line").strip(" ,")), "post_code": m.group("cp"),
+               "city": _CEDEX.sub("", m.group("city")).strip()}
     else:
         m2 = re.match(r"^(?P<cp>\d{5})\s+(?P<city>.+)$", t)
         out = {"post_code": m2.group("cp"), "city": m2.group("city").strip()} if m2 else {"address_line": t}
