@@ -1,5 +1,29 @@
 # Changelog du skill
 
+## 2.12 — 2026-12-17 — Veille doc agentique, `nomadia update`, skill aux bonnes pratiques
+- **Veille doc agentique** : `doc_watch.py` suit désormais TOUTE la doc publique (OpenAPI officiel + chaque page
+  listée dans `llms.txt`) : page nouvelle, modifiée ou supprimée, avec le diff exact et la check-list des fichiers
+  du skill qui parlent de ce qui a changé. La GitHub Action propose la mise à jour toute seule (branche
+  `veille-doc/…`, pull request ou lien pour l'ouvrir), en plus de l'issue. Étape facultative, désactivée par
+  défaut : Claude prépare les modifications du skill sur la branche et lance les tests (variable `CLAUDE_AUTOFIX`).
+- **`nomadia update`** (et outil MCP `nomadia_check_updates`) : dit si une version plus récente du skill existe
+  (avec ses nouveautés) et si la doc publique a changé depuis cette version. Lecture seule, sans clé, cache 24 h,
+  silencieux hors ligne. Le skill le lance en début de session (`--quiet`).
+- **Bonnes pratiques Anthropic des skills** : description à la 3e personne avec déclencheurs (FR et EN), section
+  « Pièges et faits à connaître », plus d'informations datées en tête (migration déplacée en fin de fichier),
+  sommaire en tête des fichiers de référence de plus de 100 lignes, **8 évaluations** (`skill/evals/evals.json`,
+  format skill-creator) et tests de déclenchement.
+- **MCP** : la conversion CSV prend par défaut l'heure de Paris avec l'heure d'été (elle forçait +01:00).
+- **Campagne de tests « développeur neuf »** (installation propre, chaque commande sur de vraies entrées) — corrigé :
+  `nomadia validate --help` plantait, `recommend` et `compare --help` répondaient par une erreur, `mcp --help`
+  démarrait le serveur et restait bloqué, `demo --help` lançait la démo, `snippet --help` sortait en erreur ;
+  un fichier absent, un JSON cassé ou un dossier à la place d'un fichier donnaient une trace Python (doctor, map,
+  split, essai…) : désormais un message clair d'une ligne pour toutes les commandes (`scripts/_cli.py`).
+  `nomadia map --demo` marche sans payload. La migration signale un ancien `sla` incomplet au lieu de produire un
+  payload invalide. Nouveau test permanent `test_cli.py` (aide de chaque commande, mauvaises entrées).
+- **Tests découverts automatiquement** : `install.py --check` lance tous les `test_*.py` (un nouveau test ne peut
+  plus être oublié dans la liste).
+
 ## 2.11 — 2026-12-14 — Retard autorisé et compléments d'adresse
 - **Retard autorisé sans plafond** : `doctor` prévient dès qu'un job a `late_start: allowed` (le démarrage peut
   glisser de plusieurs heures, voire à un autre jour). `nomadia kpi` compte les démarrages après le créneau, le

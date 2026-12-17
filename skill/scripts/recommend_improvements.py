@@ -279,12 +279,16 @@ def print_recs(recs):
 
 
 def main():
-    parser = argparse.ArgumentParser(add_help=False)
+    parser = argparse.ArgumentParser(description="Recommandations sur un payload (et sa réponse API). Gratuit, local.")
     parser.add_argument("payload", help="chemin du payload JSON, ou '-' pour stdin")
     parser.add_argument("--response", help="chemin de la réponse API JSON (optionnel)")
     args = parser.parse_args()
 
-    src = sys.stdin.read() if args.payload == "-" else open(args.payload, encoding="utf-8").read()
+    try:
+        src = sys.stdin.read() if args.payload == "-" else open(args.payload, encoding="utf-8").read()
+    except OSError as e:
+        print(f"[ERROR] fichier illisible : {args.payload} ({e.strerror or e})")
+        sys.exit(1)
     try:
         payload = json.loads(src)
     except json.JSONDecodeError as e:

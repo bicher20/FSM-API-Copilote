@@ -94,7 +94,8 @@ utilisables seuls.
 | `kpi` | indicateurs clés d'un ou plusieurs plans (planifiés, durée, trajet, km, shifts, moyennes) ; compare avec un autre moteur fourni en CSV |
 | `compare` · `loadtest` · `match` | comparer deux configurations · générer un payload de charge · rapprocher des champs client du vocabulaire Nomadia |
 | `live` | test réel sur l'environnement de test (clé `NOMADIA_TEST_API_KEY`) |
-| `watch` | comparer l'OpenAPI officiel de la doc au skill (réseau requis) |
+| `watch` | comparer toute la doc publique (OpenAPI et chaque page) au skill : diff exact, fichiers à revoir (réseau requis) |
+| `update` | le skill est-il à jour ? la doc publique a-t-elle changé depuis cette version ? (`--quiet` : muet si tout va bien) |
 | `openapi` | régénérer l'OpenAPI et la collection Postman |
 | `adoption` | pilote : rapport d'usage (vues, clones, retours pilote) via `gh`, sans pistage — voir [avant-vente.md](avant-vente.md) |
 

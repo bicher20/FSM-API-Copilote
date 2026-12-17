@@ -50,6 +50,7 @@ COMMANDS = {  # commande -> (script, description)
     "estimate": ("estimate_integration.py", "ESN : fourchette d'effort d'intégration à partir du dépôt client"),
     "report": ("shadow_report.py", "rapport d'une page sur le journal du mode shadow (--md)"),
     "split": ("split_batches.py", "découper un payload > 50 ressources / 2 000 jobs en lots"),
+    "update": ("check_updates.py", "le skill est-il à jour ? la doc publique a-t-elle changé depuis cette version ?"),
     "watch": ("doc_watch.py", "comparer l'OpenAPI officiel de la doc au skill (réseau requis)"),
     "compare": ("compare_scenarios.py", "comparer deux configurations"),
     "loadtest": ("generate_load_test.py", "générer un payload de charge"),
@@ -124,7 +125,8 @@ def snippet(args):
         for k in L.LANGS:
             print("  " + L.describe(k).replace("\n", "\n  ") + "\n")
         print("Usage : nomadia.py snippet --lang java [--out DOSSIER]   |   nomadia.py snippet --detect /depot/client")
-        return 0 if not args else 1
+        asked_help = bool({"-h", "--help"} & set(args))
+        return 0 if (not args or asked_help) else 1
     print(L.describe(lang))
     if out:
         os.makedirs(out, exist_ok=True)
@@ -154,6 +156,10 @@ def main():
         usage()
         return 0
     cmd, rest = sys.argv[1], sys.argv[2:]
+    if cmd in ("demo", "init") and {"-h", "--help"} & set(rest):
+        print({"demo": "nomadia demo : plan de démonstration sur la sandbox locale (simulateur, sans clé ni réseau).",
+               "init": "nomadia init [DOSSIER] : crée un dossier de départ (modèles CSV, .env.example, étapes suivantes)."}[cmd])
+        return 0
     if cmd == "demo":
         demo()
         return 0
@@ -166,7 +172,8 @@ def main():
         print(f"[ERROR] commande inconnue : {cmd}\n")
         usage()
         return 2
-    return subprocess.call([sys.executable, os.path.join(HERE, COMMANDS[cmd][0]), *rest])
+    # Via _cli.py : un chemin faux ou un JSON cassé donne un message clair, pas une trace Python
+    return subprocess.call([sys.executable, os.path.join(HERE, "_cli.py"), os.path.join(HERE, COMMANDS[cmd][0]), *rest])
 
 
 if __name__ == "__main__":

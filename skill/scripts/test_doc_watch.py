@@ -56,6 +56,47 @@ class DocWatch(unittest.TestCase):
         self.assertIn("inaccessibles", txt)
 
 
+
+class ToutesLesPages(unittest.TestCase):
+    """Pages de la doc : découverte via llms.txt, page nouvelle / modifiée / supprimée, check-list."""
+
+    def test_decouverte_llms(self):
+        txt = ("- [Quick start](https://scheduler-json-api.readme.io/reference/quick-start.md): début\n"
+               "- [Schedule](https://scheduler-json-api.readme.io/reference/post_schedule.md)\n")
+        self.assertEqual(doc_watch.discover_pages(txt), [
+            "https://scheduler-json-api.readme.io/reference/quick-start.md",
+            "https://scheduler-json-api.readme.io/reference/post_schedule.md"])
+
+    def test_normalisation_ignore_horodatage(self):
+        a = doc_watch.normalize("Titre  \r\nupdatedAt: 2026-12-03\ntexte\n")
+        b = doc_watch.normalize("Titre\nupdatedAt: 2026-12-17\ntexte")
+        self.assertEqual(a, b)
+
+    def test_nouvelle_modifiee_supprimee_et_checklist(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            snap, hashes = os.path.join(d, "current"), os.path.join(d, "h.json")
+            base = "https://scheduler-json-api.readme.io/reference/"
+            doc_watch.write_snapshot({base + "a.md": "La limite est de 50 ressources.\n",
+                                      base + "old.md": "x\n"}, snap, hashes)
+            pages = {base + "a.md": "La limite est de 100 ressources. Nouveau champ max_travel_time, code 429.\n",
+                     base + "b.md": "nouvelle\n"}
+            new, changed, removed = doc_watch.page_changes(pages, snap)
+            self.assertEqual(new, [base + "b.md"])
+            self.assertEqual([u for u, _ in changed], [base + "a.md"])
+            self.assertEqual(removed, ["old"])
+            terms = doc_watch.changed_terms([], changed)
+            self.assertIn("max_travel_time", terms)
+            self.assertIn("429", terms)
+            imp = doc_watch.impact(["late_start", "zzz_inexistant"])
+            self.assertTrue(imp["late_start"])            # le skill en parle
+            self.assertEqual(imp["zzz_inexistant"], [])  # signalé « pas mentionné dans le skill »
+            txt = "\n".join(doc_watch.render_pages(new, changed, removed, imp))
+            self.assertIn("Page modifiée", txt)
+            self.assertIn("pas mentionné", txt)
+            with open(hashes, encoding="utf-8") as f:
+                self.assertIn(base + "a.md", json.load(f)["pages"])
+
 if __name__ == "__main__":
     for _s in (sys.stdin, sys.stdout, sys.stderr):  # Windows : console en UTF-8 (accents, emojis)
         getattr(_s, "reconfigure", lambda **k: None)(encoding="utf-8", errors="replace")

@@ -1,7 +1,7 @@
 ---
 name: nomadia
-description: Copilote pour le Scheduler API de Nomadia (optimisation de tournées et planning field service / livraison). Cadre le besoin, inspecte le projet existant, puis implémente l'intégration — jobs, ressources, fenêtres horaires, compétences, appels API v1, diagnostic d'un job non planifié ou d'une erreur 400. À utiliser dès qu'il est question de planifier des tournées/interventions, d'intégrer ou déboguer le Scheduler API de Nomadia, ou de migrer un ancien payload vers l'API v1.
-version: 2.11
+description: Copilote d'intégration du Scheduler API de Nomadia (optimisation de tournées, planning field service et livraison). Cadre le besoin, inspecte le projet existant, écrit et valide le payload v1 (jobs, ressources, fenêtres horaires, compétences), fait le premier appel sur l'environnement de test, explique un job non planifié ou une erreur 400/402/504, compare des plans (KPI) et migre un ancien payload. À utiliser dès qu'il est question de tournées, d'interventions, de techniciens à planifier, de CSV d'adresses à optimiser, ou d'intégrer / déboguer l'API Nomadia — y compris en anglais (route optimization, vehicle routing, field service scheduling API).
+version: 2.12
 homepage: https://scheduler-json-api.readme.io
 ---
 
@@ -12,14 +12,9 @@ homepage: https://scheduler-json-api.readme.io
 > fichiers et exécuter des commandes shell (Python 3). Exécute toi-même les scripts, ne
 > demande jamais à l'utilisateur de les lancer à ta place.
 
-> **Version 2.0 = rupture de schéma.** La doc publique a été refondue (page mise à jour le
-> 03/12/2026) : `sla` → `time_window`, `requirements` → `required_skills`/`skills`,
-> `custom_duration` → `duration`, `start_date_time` → `start`, réponse `allocations` →
-> `routes`/`summary`/`usage`, et **l'API rejette désormais les champs inconnus** (HTTP 400).
-> Un payload écrit avec le skill ≤ 1.37 échoue : `scripts/migrate_payload.py` le convertit.
-> ✅ Le schéma du skill est **identique à l'OpenAPI officiel** publié dans la doc (vérifié le 04/12/2026, puis
-> chaque semaine par `doc_watch.py`). ✅ **Vérifié par de vrais appels** sur l'environnement de test
-> (04/12/2026, puis chaque lundi par `live_check.py`) : forme des réponses, rejet des champs inconnus, géocodage, crédits.
+> ✅ Schéma **identique à l'OpenAPI officiel** de la doc publique, et comportement **vérifié par de vrais appels**
+> sur l'environnement de test : deux contrôles automatiques par semaine (`doc_watch.py`, `live_check.py`).
+> L'API rejette les champs inconnus (HTTP 400) : un ancien payload se migre (section « Anciens schémas » en fin de fichier).
 
 ## Deux offres Nomadia, à ne jamais confondre
 
@@ -41,12 +36,15 @@ comparaison avec un autre moteur : rester factuel, ne jamais dénigrer ; mettre 
 strict des contraintes, plans réalistes, raison donnée pour chaque intervention non planifiée) et orienter vers
 l'offre complète ce qui dépasse le self-service.
 
-## Les faits à connaître (API v1)
+## Pièges et faits à connaître (API v1)
+
+Ce que l'API ne dit pas d'elle-même. Les relire avant d'écrire un payload ou d'expliquer un résultat.
+
 
 - **Environnement de TEST, toujours** : `POST https://scheduler-api-test.nomadia-app.com/api/v1/schedule` · `POST …/api/v1/geocode` (100 adresses max ;
   chemin confirmé par l'OpenAPI officiel ; les clients gardent `/api/geocode` en repli).
 - Clés : portail de test https://scheduler-api-test.nomadia-app.com/dashboard/cles-api. L'adresse de production de la doc (`scheduler-api.nomadia-app.com`)
-  ne répondait pas au 04/12/2026 (domaine inexistant) : ne jamais la viser sans instruction explicite.
+  ne répond pas (domaine inexistant) : ne jamais la viser sans instruction explicite.
   5 clés max par compte, clé affichée une seule fois.
 - **« Quelle clé ? »** — réponds toujours la même chose, sans jargon : une seule clé, celle de l'environnement de
   **test**, créée sur le portail ci-dessus et rangée dans `NOMADIA_TEST_API_KEY`. **Aucune clé** pour regarder la
@@ -101,6 +99,10 @@ Exemple minimal (`examples/01_minimal.json`) :
 ```
 
 ## 1. Premier contact
+
+**Une fois par session, en silence :** lance `python3 scripts/nomadia.py update --quiet` (lecture seule, sans clé,
+mis en cache 24 h). S'il signale une version plus récente du skill ou une doc publique modifiée depuis cette version,
+dis-le en une ligne avant de répondre (la doc fait foi sur le skill) ; s'il n'affiche rien, n'en parle pas.
 
 Si l'utilisateur invoque le skill sans objectif clair, ne lui demande pas de reformuler : présente en
 3-4 lignes ce que tu sais faire (cadrer le besoin, écrire le payload/code, valider et diagnostiquer
@@ -259,7 +261,9 @@ par champ en déclarant un `job_types[]`/`resource_types[]` du même id, ou cré
 | `scripts/estimate_integration.py` (`estimate`) | un intégrateur/ESN doit chiffrer : fourchette d'effort heuristique + signaux hors v1 (`--md` pour une proposition) |
 | `scripts/shadow_report.py` (`report`) | après un essai shadow : rapport d'une page, critères de passage en `on` (sandbox exclue) |
 | `scripts/split_batches.py` (`split`) | payload > 50 ressources / 2 000 jobs : lots par zone ; **dire** que l'optimisation ne traverse pas les lots |
-| `scripts/doc_watch.py` (`watch`) | vérifier que la doc publique n'a pas changé (réseau requis ; GitHub Action hebdo) |
+| `scripts/doc_watch.py` (`watch`) | comparer toute la doc publique (OpenAPI + chaque page) à la référence du skill : diff exact et check-list des fichiers à revoir (réseau requis ; GitHub Action deux fois par semaine, qui propose la mise à jour) |
+| `scripts/check_updates.py` (`update`) | le skill est-il à jour, la doc a-t-elle changé depuis cette version ? (début de session, `--quiet`) |
+| `evals/evals.json` | scénarios d'évaluation du skill (format skill-creator) : à rejouer avant chaque version |
 | `reference/dossier-decideur.md` · `securite-rgpd.md` | un décideur veut un essai sans risque ; un DPO demande quelles données sortent (ne jamais inventer les réponses que seul Nomadia peut donner) |
 | `scripts/doctor.py` | **réflexe par défaut** avant tout appel réel (valide puis recommande) ; `--response` après un appel |
 | `scripts/validate_payload.py` · `recommend_improvements.py` | uniquement pour automatiser l'une des deux moitiés (CI) |
@@ -294,3 +298,11 @@ Si Python 3 n'est pas disponible, dis-le explicitement plutôt que de deviner le
 - Offre complète (uniquement pour `reference/offre-complete-nomadia.md`) : PDF « Scheduler Schema
   Documentation » fourni par Nomadia — jamais une référence pour un payload self-service.
 - Ancien schéma (≤ 1.37) archivé hors du skill : `vendor-docs/legacy-2026-10-27/entities-skill-1.37.md` (dépôt).
+
+## Anciens schémas (avant l'API v1 actuelle)
+
+Payload écrit avec le skill ≤ 1.37 : il échoue (400), `scripts/migrate_payload.py` le convertit. Correspondances :
+`sla` → `time_window`, `requirements` → `required_skills`/`skills`, `custom_duration` → `duration`,
+`start_date_time` → `start`, réponse `allocations` → `routes`/`summary`/`usage`. Ancienne référence :
+`vendor-docs/legacy-2026-10-27/`.
+

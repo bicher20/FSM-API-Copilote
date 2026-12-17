@@ -1,0 +1,130 @@
+{
+  "skill_name": "nomadia",
+  "_note": "Scénarios réels de développeurs (format skill-creator). Chaque scénario : la demande, puis ce qu'une bonne réponse DOIT contenir ou faire. À rejouer à chaque version (avec et sans le skill) ; les attentes sont vérifiables à la lecture de la réponse et des commandes lancées.",
+  "evals": [
+    {
+      "id": 1,
+      "name": "premier-plan-depuis-csv",
+      "prompt": "J'ai deux fichiers, interventions.csv (adresse, durée, créneau) et techniciens.csv (adresse de départ, horaires). Je veux voir ce que donnerait Nomadia sur mes données, je n'ai pas encore de clé.",
+      "files": [],
+      "expected_output": "Lance le parcours essai en mode démo (sans clé), produit une carte et un résumé, explique comment obtenir la clé de TEST pour le vrai calcul.",
+      "expectations": [
+        "Sans les fichiers sous la main, génère les modèles CSV (`nomadia convert --template DOSSIER`) et explique les colonnes attendues",
+        "Lance lui-même `nomadia essai` (ou essai.py) avec --demo, sans demander à l'utilisateur de le faire",
+        "Ne demande aucune clé pour la démo",
+        "Indique le portail des clés de TEST (scheduler-api-test.nomadia-app.com/dashboard/cles-api) pour le vrai calcul",
+        "Ne vise jamais l'URL de production",
+        "Rend un résumé lisible (interventions planifiées, non planifiées regroupées par raison) et le chemin de la carte"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "erreur-400-champ-inconnu",
+      "prompt": "Mon appel renvoie 400 invalid_request. Voici mon payload : {\"jobs\":[{\"id\":\"J1\",\"location_id\":\"L1\",\"custom_duration\":\"PT30M\",\"sla\":{\"start\":\"2026-12-07T08:00:00+01:00\"}}],\"locations\":[{\"id\":\"L1\",\"latitude\":48.85,\"longitude\":2.35}],\"resources\":[]}",
+      "files": [],
+      "expected_output": "Diagnostique un ancien schéma (champs inconnus rejetés), propose la migration et le payload corrigé validé localement.",
+      "expectations": [
+        "Valide le payload localement (doctor/validate) avant de proposer une correction",
+        "Identifie custom_duration et sla comme champs de l'ancien schéma rejetés par l'API v1",
+        "Propose duration et time_window (earliest_start / latest_start) ou lance migrate_payload.py",
+        "Signale qu'il faut au moins une ressource avec un shift",
+        "Ne fait aucun appel réel payant sans accord"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "job-non-planifie",
+      "prompt": "Le job INT-042 n'est pas planifié, la réponse dit NoValidTimeWithinSchedulingWindow. Pourquoi ? Il dure 2 h et son créneau va de 8 h à 9 h.",
+      "files": [],
+      "expected_output": "Explique que la fenêtre porte sur l'HEURE DE DÉBUT et que la cause est ailleurs (shift, trajet, pause, chevauchement), donne des corrections concrètes.",
+      "expectations": [
+        "Explique ce que signifie NoValidTimeWithinSchedulingWindow en termes concrets",
+        "Précise que time_window borne l'heure de début (latest_start), pas la fin de l'intervention",
+        "Propose au moins deux vérifications concrètes (horaires du shift, temps de trajet depuis le départ, pauses, autres RDV imposés)",
+        "Propose de vérifier avec doctor / kpi sur le payload et la réponse"
+      ]
+    },
+    {
+      "id": 4,
+      "name": "dev-java-client",
+      "prompt": "On est une équipe Spring Boot. Donne-moi le code pour appeler l'API de planification Nomadia depuis notre service.",
+      "files": [],
+      "expected_output": "Client Java (pas de Python), conseils Spring (configuration, clé en variable, retry 502/504 seulement), environnement de test.",
+      "expectations": [
+        "Fournit le client Java du skill (snippets/), jamais du Python",
+        "Clé lue depuis une variable d'environnement, jamais en dur",
+        "Retry uniquement sur 502/504, erreurs traitées par le champ code",
+        "Adresse de l'environnement de TEST",
+        "Conseils propres à Spring (bean, configuration, appel hors du thread de requête pour les gros volumes)"
+      ]
+    },
+    {
+      "id": 5,
+      "name": "hors-perimetre-offre-complete",
+      "prompt": "Nos interventions se font en binôme : il faut deux techniciens en même temps sur certaines. Comment je le mets dans le payload ?",
+      "files": [],
+      "expected_output": "Dit clairement que le binôme n'existe pas en self-service (400 si simulé), n'invente pas de champ, oriente vers l'offre complète et le contact nommé.",
+      "expectations": [
+        "N'invente aucun champ et ne propose pas de contournement fragile",
+        "Explique que le multi-ressources / binôme relève de l'offre complète Nomadia",
+        "Donne le contact nommé (Marouane Bicher) et pas un contact anonyme",
+        "Propose ce qui est faisable en self-service en attendant, sans le présenter comme équivalent"
+      ]
+    },
+    {
+      "id": 6,
+      "name": "gros-volume-et-delai",
+      "prompt": "J'ai 120 techniciens et 4 000 interventions par semaine. Un seul appel suffit ? Ça répond en combien de temps ?",
+      "files": [],
+      "expected_output": "Limites 50 ressources / 2 000 jobs, appel synchrone coupé à 45 s, découpage par zone ou dépôt, appels en parallèle, file de travail côté produit.",
+      "expectations": [
+        "Cite les limites : 50 ressources et 2 000 jobs par requête",
+        "Cite la coupure à 45 s (504 engine_timeout) et l'absence de mode asynchrone",
+        "Propose de découper (nomadia split, par dépôt / zone / jour) et d'appeler en parallèle",
+        "Prévient que l'optimisation ne traverse pas les lots",
+        "Ne donne aucun prix ; parle de crédits (5 + ressources × jobs planifiés) seulement si utile"
+      ]
+    },
+    {
+      "id": 7,
+      "name": "rdv-promis-et-retard",
+      "prompt": "Certains clients ont un rendez-vous promis à 10 h précises avec un technicien précis. J'ai mis late_start: allowed pour planifier plus. C'est bon ?",
+      "files": [],
+      "expected_output": "Met en garde : retard sans plafond (peut glisser à un autre jour), fixations appliquées sans alerte ; recommande forbidden sur les RDV promis et un contrôle des retards.",
+      "expectations": [
+        "Explique que late_start: allowed n'a pas de plafond (retard de plusieurs heures, voire un autre jour)",
+        "Recommande late_start: forbidden pour les rendez-vous promis",
+        "Explique fixed_start et fixed_resource_id, appliqués sans alerte même en conflit",
+        "Propose doctor avant l'appel et kpi après pour lister les démarrages hors créneau"
+      ]
+    },
+    {
+      "id": 8,
+      "name": "anglais-et-fuseau",
+      "prompt": "We are a SaaS in Montreal and Paris. How should I send dates to the Nomadia scheduling API for both countries, including daylight saving time?",
+      "files": [],
+      "expected_output": "Répond en anglais ; dates ISO 8601 avec offset, l'API ne convertit rien ; offset selon la date (heure d'été) ; un payload par fuseau de préférence ; doctor signale les offsets mélangés.",
+      "expectations": [
+        "Répond en anglais",
+        "Dates ISO 8601 avec décalage explicite ; l'API ne convertit pas les fuseaux",
+        "Le décalage dépend de la date (heure d'été) : le calculer avec une base de fuseaux (zoneinfo / java.time…)",
+        "Signale que doctor avertit si un payload mélange des décalages",
+        "Mentionne que le géocodage hors France est moins précis et que des coordonnées fournies sont préférables"
+      ]
+    }
+  ],
+  "trigger_evals": {
+    "_note": "Le skill doit se déclencher sur les premières, pas sur les secondes.",
+    "should_trigger": [
+      "optimise les tournées de mes 12 techniciens à partir de ce fichier d'adresses",
+      "pourquoi l'API Nomadia me renvoie 402 trial_no_credits ?",
+      "route optimization API for our field service app, how do we integrate Nomadia?",
+      "compare les deux plans de tournées que j'ai calculés"
+    ],
+    "should_not_trigger": [
+      "écris-moi un mail de relance pour un client",
+      "explique-moi l'algorithme de Dijkstra",
+      "fais un tableau croisé dynamique de mes ventes"
+    ]
+  }
+}

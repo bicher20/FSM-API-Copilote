@@ -7,6 +7,12 @@ avec un niveau de confiance explicite), et comment ne JAMAIS transformer ça en 
 commercial gonflé. Deux manières de perdre la confiance d'un client : lui redemander ce
 que son propre code dit déjà, et lui promettre un gain qu'on n'a pas mesuré.
 
+## Sommaire
+
+- [1. Exploiter l'agent qui exécute ce skill, pas juste poser des questions](#1-exploiter-lagent-qui-exécute-ce-skill-pas-juste-poser-des-questions)
+- [2. Vendre par la preuve, jamais par la promesse](#2-vendre-par-la-preuve-jamais-par-la-promesse)
+- [3. Penser comme un développeur ET comme une direction commerciale, en même temps](#3-penser-comme-un-développeur-et-comme-une-direction-commerciale-en-même-temps)
+
 ## 1. Exploiter l'agent qui exécute ce skill, pas juste poser des questions
 
 Ce skill tourne toujours À L'INTÉRIEUR d'un agent de code (Claude Code, Cursor, Codex,

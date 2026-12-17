@@ -4,6 +4,17 @@ Ce document couvre tout le trajet entre « je viens de recevoir ce dossier » et
 réponse de l'API entre les mains ». Si tu es un agent IA qui découvre ce skill dans une
 conversation, suis ces étapes toi-même avec l'utilisateur plutôt que de les réexpliquer de zéro.
 
+## Sommaire
+
+- [0. Ce qu'il faut savoir avant de commencer (API v1, doc du 03/12/2026)](#0-ce-quil-faut-savoir-avant-de-commencer-api-v1-doc-du-03122026)
+- [1. Installer le skill](#1-installer-le-skill)
+- [2. Configurer sa clé API Nomadia](#2-configurer-sa-clé-api-nomadia)
+- [3. Premier test — sans consommer de crédits](#3-premier-test--sans-consommer-de-crédits)
+- [4. Premier vrai appel API](#4-premier-vrai-appel-api)
+- [5. Et après ?](#5-et-après-)
+- [Environnement sans accès réseau externe](#environnement-sans-accès-réseau-externe)
+- [Erreur DNS (« Name or service not known » / « could not resolve host »)](#erreur-dns--name-or-service-not-known----could-not-resolve-host-)
+
 ## 0. Ce qu'il faut savoir avant de commencer (API v1, doc du 03/12/2026)
 
 - Serveur à utiliser : **l'environnement de TEST** `https://scheduler-api-test.nomadia-app.com/api` (appels sur `/v1/schedule` et `/v1/geocode`).

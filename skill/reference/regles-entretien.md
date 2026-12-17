@@ -4,6 +4,24 @@ Ce fichier détaille ce que `SKILL.md` §0ter résume. S'applique à tout entret
 via `reference/sections.json` + `scripts/interview_state.py`, quel que soit l'agent qui
 l'exécute (Claude Code, Cursor, Codex, ChatGPT, ou autre).
 
+## Sommaire
+
+- [0. Relier chaque question à ce que la réponse précédente vient de décider — jamais une question posée seule](#0-relier-chaque-question-à-ce-que-la-réponse-précédente-vient-de-décider--jamais-une-question-posée-seule)
+- [1. Une question à la fois, dans les mots du client, sur un ton naturel](#1-une-question-à-la-fois-dans-les-mots-du-client-sur-un-ton-naturel)
+- [0bis. Plusieurs clients en parallèle : list avant de supposer "le plus récent"](#0bis-plusieurs-clients-en-parallèle--list-avant-de-supposer-le-plus-récent)
+- [0ter. Parler, et livrer, dans la langue du client — jamais imposer le français](#0ter-parler-et-livrer-dans-la-langue-du-client--jamais-imposer-le-français)
+- [1bis. Les choix non pertinents se masquent seuls — ne les redemande pas, n'en invente pas](#1bis-les-choix-non-pertinents-se-masquent-seuls--ne-les-redemande-pas-nen-invente-pas)
+- [1ter. Pagination (options --page N) : même numéro de question, seule la partie change](#1ter-pagination-options---page-n--même-numéro-de-question-seule-la-partie-change)
+- [2bis. Montrer l'avancement au client — jamais le laisser deviner où il en est](#2bis-montrer-lavancement-au-client--jamais-le-laisser-deviner-où-il-en-est)
+- [2ter. Dur/souple est déjà connu — ne le fais jamais redériver par le client](#2ter-dursouple-est-déjà-connu--ne-le-fais-jamais-redériver-par-le-client)
+- [3. Le client peut TOUJOURS corriger une réponse suggérée](#3-le-client-peut-toujours-corriger-une-réponse-suggérée)
+- [4. Relancer si un critère n'est pas couvert, jamais l'inventer](#4-relancer-si-un-critère-nest-pas-couvert-jamais-linventer)
+- [4bis. Réponse qui ne correspond pas à la question posée](#4bis-réponse-qui-ne-correspond-pas-à-la-question-posée)
+- [5. "Parler de cette section" — rouvrir une section déjà couverte](#5-parler-de-cette-section--rouvrir-une-section-déjà-couverte)
+- [5bis. "Ce qui est planifié" et la séparation non-négociable/souple](#5bis-ce-qui-est-planifié-et-la-séparation-non-négociablesouple)
+- [6. Le PRD ne s'écrit qu'au-dessus du seuil, ou sur demande explicite](#6-le-prd-ne-sécrit-quau-dessus-du-seuil-ou-sur-demande-explicite)
+- [7. Une fois le PRD généré : enchaîner sur le code, pas s'arrêter là](#7-une-fois-le-prd-généré--enchaîner-sur-le-code-pas-sarrêter-là)
+
 ## 0. Relier chaque question à ce que la réponse précédente vient de décider — jamais une question posée seule
 
 Un comparatif direct avec l'assistant PRD d'un concurrent a montré une différence de

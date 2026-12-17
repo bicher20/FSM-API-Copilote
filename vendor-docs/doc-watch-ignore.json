@@ -1,4 +1,6 @@
 {
   "_note": "Clés JSON des pages readme.io qui ne sont pas des champs de l API (bruit de la page). Ajouter ici les faux positifs signalés par doc_watch.py.",
-  "ignore": []
+  "ignore": [],
+  "ignore_lines": [],
+  "_note_lines": "Expressions régulières : lignes des pages à ignorer dans la comparaison (horodatages, compteurs…)."
 }

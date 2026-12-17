@@ -1,7 +1,14 @@
 name: Veille doc Nomadia
 
-# Chaque lundi : compare la doc publique du Scheduler API au schéma du skill.
-# En cas d'écart, ouvre (ou complète) une issue « Veille doc » : personne ne découvre une rupture en prod.
+# Lundi et jeudi : compare toute la doc publique du Scheduler API (OpenAPI officiel + chaque page listée dans
+# llms.txt) à la référence du skill. En cas d'écart :
+#   1. une branche « veille-doc/AAAA-MM-JJ » reçoit la référence à jour (vendor-docs/current) ;
+#   2. une pull request est proposée avec le diff exact et la check-list des fichiers du skill à revoir
+#      (si GitHub refuse aux Actions d'ouvrir une PR, le lien pour l'ouvrir en un clic est mis dans l'issue) ;
+#   3. une issue « Veille doc » est ouverte ou complétée : personne ne découvre une rupture en prod ;
+#   4. (facultatif, désactivé par défaut) Claude prépare les modifications du skill sur la même branche et lance
+#      les tests. À activer avec la variable du dépôt CLAUDE_AUTOFIX = true et le secret ANTHROPIC_API_KEY
+#      (ou CLAUDE_CODE_OAUTH_TOKEN). Rien n'est fusionné sans relecture humaine.
 on:
   schedule:
     - cron: "17 6 * * 1"
@@ -9,8 +16,13 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   issues: write
+  pull-requests: write
+
+concurrency:
+  group: veille-doc
+  cancel-in-progress: false
 
 jobs:
   watch:
@@ -20,11 +32,11 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - name: Comparer la doc publique au schéma du skill
+      - name: Comparer la doc publique à la référence du skill
         id: watch
         run: |
           set +e
-          python skill/scripts/doc_watch.py --md doc-watch.md
+          python skill/scripts/doc_watch.py --md doc-watch.md --update-snapshot
           echo "status=$?" >> "$GITHUB_OUTPUT"
           cat doc-watch.md >> "$GITHUB_STEP_SUMMARY"
       - name: Fermer l'issue quand la doc est revenue conforme
@@ -35,8 +47,37 @@ jobs:
           for num in $(gh issue list --label veille-doc --state open --json number --jq '.[].number'); do
             gh issue close "$num" --comment "✅ Veille du $(date -u +%d/%m/%Y) : aucun écart, fermeture automatique."
           done
+      - name: Proposer la référence à jour (branche + pull request)
+        id: pr
+        if: steps.watch.outputs.status == '1' || steps.watch.outputs.status == '3'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          branch="veille-doc/$(date -u +%Y-%m-%d)"
+          git config user.name "veille-doc[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add vendor-docs/current skill/reference/doc-snapshot.json
+          if git diff --cached --quiet; then
+            echo "Référence déjà à jour : rien à proposer." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git commit -qm "Veille doc : référence de la doc publique mise à jour ($(date -u +%d/%m/%Y))"
+          git push -q --force origin "$branch"
+          echo "branch=$branch" >> "$GITHUB_OUTPUT"
+          title="Veille doc : la doc publique a changé ($(date -u +%d/%m/%Y))"
+          [ "${{ steps.watch.outputs.status }}" = "3" ] && title="Veille doc : création de la référence de la doc publique"
+          if url=$(gh pr create --head "$branch" --base "${{ github.event.repository.default_branch }}" \
+                     --title "$title" --body-file doc-watch.md 2>/dev/null); then
+            echo "" >> doc-watch.md; echo "Proposition de mise à jour : $url" >> doc-watch.md
+          else
+            cmp="https://github.com/${{ github.repository }}/compare/${{ github.event.repository.default_branch }}...$branch?expand=1"
+            echo "" >> doc-watch.md
+            echo "Proposition prête sur la branche \`$branch\` : [ouvrir la pull request]($cmp)" >> doc-watch.md
+            echo "(GitHub n'autorise pas encore les Actions à ouvrir une PR : Settings > Actions > General > « Allow GitHub Actions to create and approve pull requests »)." >> doc-watch.md
+          fi
       - name: Ouvrir ou compléter l'issue
-        if: steps.watch.outputs.status != '0'
+        if: steps.watch.outputs.status == '1'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -47,3 +88,21 @@ jobs:
           else
             gh issue create --title "Veille doc : écart avec la doc publique du Scheduler API" --label veille-doc --body-file doc-watch.md
           fi
+      - name: (Facultatif) Claude prépare la mise à jour du skill
+        if: steps.watch.outputs.status == '1' && steps.pr.outputs.branch != '' && vars.CLAUDE_AUTOFIX == 'true'
+        uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt: |
+            La doc publique du Nomadia Scheduler API a changé. Le rapport est dans doc-watch.md (diff exact et
+            check-list des fichiers du skill concernés). Tu es sur la branche ${{ steps.pr.outputs.branch }}.
+            1. Lis doc-watch.md, puis les pages modifiées dans vendor-docs/current/.
+            2. Mets à jour le skill pour refléter la doc : skill/scripts/validate_payload.py (SCHEMA),
+               skill/scripts/build_openapi.py puis `python skill/scripts/build_openapi.py`, skill/SKILL.md
+               (section des faits), skill/troubleshooting.md, skill/reference/entities.md : uniquement ce que la
+               doc dit, rien d'inventé ; chaque changement doit citer la page de la doc.
+            3. Lance `python install.py --check` et corrige jusqu'à 0 échec.
+            4. Ajoute une entrée au début de skill/CHANGELOG.md, commit et push sur la branche.
+            N'utilise jamais de clé API, ne touche pas aux workflows, ne fusionne rien.
+          claude_args: "--max-turns 40 --allowedTools Bash,Read,Edit,Write,Glob,Grep"

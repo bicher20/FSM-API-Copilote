@@ -250,13 +250,17 @@ def demo_response(payload):
 
 def main():
     ap = argparse.ArgumentParser(description="Visualiseur HTML d'un plan Nomadia.")
-    ap.add_argument("payload")
+    ap.add_argument("payload", nargs="?", help="payload JSON (facultatif avec --demo : exemple complet du skill)")
     ap.add_argument("response", nargs="?")
     ap.add_argument("--demo", action="store_true", help="plan calculé par la sandbox locale (simulateur)")
     ap.add_argument("-o", "--output", default="plan.html")
     ap.add_argument("--title", default=None, help="titre de la page (défaut : « Plan de tournées Nomadia »)")
     ap.add_argument("--lang", choices=("fr", "en"), default="fr", help="langue de l'interface (fr par défaut, en : anglais)")
     a = ap.parse_args()
+    if not a.payload:
+        if not a.demo:
+            ap.error("donner le payload (et sa réponse), ou --demo pour l'exemple complet du skill")
+        a.payload = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "examples", "11_scenario_complexe.json")
     with open(a.payload, encoding="utf-8") as f:
         payload = json.load(f)
     if a.response:

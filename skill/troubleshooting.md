@@ -4,6 +4,26 @@ Playbook à suivre quand quelque chose ne marche pas. Diagnostique par symptôme
 intuition : confirme la cause avant de changer du code. Premier réflexe, toujours :
 `python3 scripts/doctor.py payload.json` (gratuit).
 
+## Sommaire
+
+- [1. Erreurs HTTP](#1-erreurs-http)
+- [2. Un job précis n'est pas planifié](#2-un-job-précis-nest-pas-planifié)
+- [3. Rien n'est planifié du tout](#3-rien-nest-planifié-du-tout)
+- [4. Le plan n'a « pas de sens »](#4-le-plan-na--pas-de-sens-)
+- [5. Un job est planifié hors de sa fenêtre](#5-un-job-est-planifié-hors-de-sa-fenêtre)
+- [6. Mécanismes de l'offre complète](#6-mécanismes-de-loffre-complète)
+- [7. Un résultat change entre deux appels identiques](#7-un-résultat-change-entre-deux-appels-identiques)
+- [8. Réseau / DNS](#8-réseau--dns)
+- [9. Checklist pré-vol (ce que doctor.py vérifie)](#9-checklist-pré-vol-ce-que-doctorpy-vérifie)
+- [HTTP 403 sans code dans la réponse](#http-403-sans-code-dans-la-réponse)
+- [Les durées de la réponse sont des chaînes, pas des nombres](#les-durées-de-la-réponse-sont-des-chaînes-pas-des-nombres)
+- [Très gros volumes : 400 too_many_resources, 504 engine_timeout, beaucoup de jobs non planifiés](#très-gros-volumes--400-toomanyresources-504-enginetimeout-beaucoup-de-jobs-non-planifiés)
+- [« API KEY REQUIRED » écrit sur la carte](#-api-key-required--écrit-sur-la-carte)
+- [Adresse introuvable ou « position incertaine » (nomadia essai, nomadia convert)](#adresse-introuvable-ou--position-incertaine--nomadia-essai-nomadia-convert)
+- [Une intervention fixée (fixed_resource_id, fixed_start) donne un planning intenable](#une-intervention-fixée-fixedresourceid-fixedstart-donne-un-planning-intenable)
+- [Heures décalées d'une heure (fuseau, heure d'été)](#heures-décalées-dune-heure-fuseau-heure-dété)
+- [Signaler un cas au support : l'identifiant de la requête](#signaler-un-cas-au-support--lidentifiant-de-la-requête)
+
 ## 1. Erreurs HTTP
 
 Le corps d'erreur est `{code, error, details?, addresses?}`. **Se fier à `code`**, jamais au

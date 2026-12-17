@@ -183,6 +183,11 @@ def migrate(old):
             tw["late_start"] = "forbidden"
         if base.get("penalty_per_hour_jeopardy"):
             note(f"job {jid}: penalty_per_hour_jeopardy supprimé (pas d'équivalent)")
+        tw = {k: v for k, v in tw.items() if v is not None}
+        for k in ("earliest_start", "latest_start"):
+            if k not in tw:
+                note(f"job {jid}: time_window.{k} À COMPLÉTER — absent de l'ancien sla "
+                     f"({k.replace('_start', '_start_date_time')} attendu) ; l'API v1 l'exige")
         n["time_window"] = tw
         # priorité = ancien job type
         if isinstance(appt, dict):

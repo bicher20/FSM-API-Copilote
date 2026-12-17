@@ -16,6 +16,16 @@ Ne jamais écrire un champ de mémoire : ouvrir ce fichier.
 > issu de l'ancien schéma échoue donc au lieu de « passer » — `scripts/validate_payload.py`
 > le détecte avant tout appel.
 
+## Sommaire
+
+- [Serveur et endpoints](#serveur-et-endpoints)
+- [Requête : InputDataset](#requête--inputdataset)
+- [Réponse : OutputDataset](#réponse--outputdataset)
+- [Erreurs (ErrorResponse : code, error, addresses, details)](#erreurs-errorresponse--code-error-addresses-details)
+- [Crédits](#crédits)
+- [Géocodage](#géocodage)
+- [Correspondance ancien schéma (≤ 1.37) → API v1](#correspondance-ancien-schéma--137--api-v1)
+
 ## Serveur et endpoints
 
 

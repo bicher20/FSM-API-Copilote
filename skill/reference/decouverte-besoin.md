@@ -13,6 +13,12 @@ Codex, ChatGPT avec accès fichiers, ou autre) — rien ici ne suppose un outil 
 seulement la capacité de lire des fichiers, poser des questions, et exécuter des
 commandes.
 
+## Sommaire
+
+- [Les 4 thèmes de découverte](#les-4-thèmes-de-découverte)
+- [Niveau d'offre — self-service ou complète ? Trancher explicitement, sans jamais arrêter la conversation](#niveau-doffre--self-service-ou-complète--trancher-explicitement-sans-jamais-arrêter-la-conversation)
+- [Checklist de couverture — avant d'écrire le payload](#checklist-de-couverture--avant-décrire-le-payload)
+
 ## Les 4 thèmes de découverte
 
 Avant d'écrire un payload, confirme avoir une réponse (déduite du code, ou obtenue par

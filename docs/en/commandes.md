@@ -94,7 +94,8 @@ their own. The command output is in French.
 | `kpi` | key indicators of one or more plans (planned, duration, travel, km, shifts, averages); compares with another engine's plan given as CSV |
 | `compare` · `loadtest` · `match` | compare two configurations · generate a load-test payload · map client fields to Nomadia vocabulary |
 | `live` | live check on the test environment (`NOMADIA_TEST_API_KEY` key) |
-| `watch` | compare the official OpenAPI in the docs with the skill (network needed) |
+| `watch` | compare the whole public doc (OpenAPI and every page) with the skill: exact diff, files to review (network needed) |
+| `update` | is the skill up to date? has the public doc changed since this version? (`--quiet`: silent when all is well) |
 | `openapi` | regenerate the OpenAPI file and the Postman collection |
 | `adoption` | pilot: usage report (views, clones, pilot feedback) through `gh`, no tracking — see [avant-vente.md](avant-vente.md) |
 

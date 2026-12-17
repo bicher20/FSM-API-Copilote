@@ -149,7 +149,7 @@ def print_static_table(rows: list[dict]):
 
 
 def main():
-    parser = argparse.ArgumentParser(add_help=False)
+    parser = argparse.ArgumentParser(description="Compare plusieurs configurations (scénarios) sur l'environnement de test.")
     parser.add_argument("--scenario", nargs=2, action="append", metavar=("LABEL", "PAYLOAD_PATH"),
                          required=True, help="répétable : un label + un fichier payload par scénario")
     parser.add_argument("--api-key", default=os.environ.get("NOMADIA_TEST_API_KEY") or os.environ.get("NOMADIA_API_KEY"),

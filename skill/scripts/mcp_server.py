@@ -34,7 +34,7 @@ import languages  # noqa: E402
 import recommend_improvements as ri  # noqa: E402
 import validate_payload as vp  # noqa: E402
 
-SERVER = {"name": "nomadia-scheduler", "version": "2.11.0"}
+SERVER = {"name": "nomadia-scheduler", "version": "2.12.0"}
 PROTOCOL = "2025-06-18"
 TEST_URL = "https://scheduler-api-test.nomadia-app.com/api"
 
@@ -124,7 +124,7 @@ def t_csv(a):
         return [{(k or "").strip().lower(): (v or "").strip() for k, v in r.items()}
                 for r in csv.DictReader(io.StringIO(text.lstrip("﻿")), delimiter=delim)]
     try:
-        payload = csv_to_payload.build(rows(a["jobs_csv"]), rows(a["resources_csv"]), a.get("tz", "+01:00"),
+        payload = csv_to_payload.build(rows(a["jobs_csv"]), rows(a["resources_csv"]), a.get("tz") or csv_to_payload.DEFAULT_TZ,
                                        a.get("optimization_goal"))
     except csv_to_payload.CsvError as e:
         return {"ok": False, "error": str(e)}
@@ -161,6 +161,12 @@ def t_snippet(a):
             "integration": d["ecosystem"], "generated_adapter": d["adapter"], "files": files}
 
 
+def t_updates(a):
+    import check_updates
+    r = check_updates.check(force=bool(a.get("force")))
+    return dict(r, summary=check_updates.lines(r))
+
+
 ANY = {"type": "object", "description": "Payload JSON de l'API v1 (jobs, resources, locations…)"}
 TOOLS = {
     "nomadia_validate": (t_validate, "Valide GRATUITEMENT un payload Scheduler API v1 (champs, ids, compétences, limites) et "
@@ -183,7 +189,8 @@ TOOLS = {
     "nomadia_csv_to_payload": (t_csv, "Convertit deux CSV (interventions, techniciens) en payload v1 validé. Gratuit.",
                                {"type": "object", "properties": {"jobs_csv": {"type": "string"},
                                                                  "resources_csv": {"type": "string"},
-                                                                 "tz": {"type": "string", "default": "+01:00"},
+                                                                 "tz": {"type": "string", "default": "Europe/Paris",
+                                                                        "description": "fuseau des heures du CSV (heure d'été gérée) ou décalage fixe +01:00"},
                                                                  "optimization_goal": {"type": "string"}},
                                 "required": ["jobs_csv", "resources_csv"]}),
     "nomadia_fit_check": (t_fit, "Dit si le besoin relève de l'API v1 self-service ou de l'offre complète Nomadia. Clés "
@@ -196,6 +203,10 @@ TOOLS = {
                              {"type": "object", "properties": {"language": {"type": "string"}}, "required": ["language"]}),
     "nomadia_schema": (t_schema, "Référence des champs de l'API v1 (sans argument : liste des entités).",
                        {"type": "object", "properties": {"entity": {"type": "string"}}}),
+    "nomadia_check_updates": (t_updates, "Dit si une version plus récente du skill existe (et ce qu'elle apporte) et si la "
+                              "doc publique du Scheduler API a changé depuis cette version. Lecture seule, sans clé ; "
+                              "une vérification par 24 h (force=true pour ignorer le cache).",
+                              {"type": "object", "properties": {"force": {"type": "boolean", "default": False}}}),
 }
 
 
@@ -259,4 +270,10 @@ def self_test():
 if __name__ == "__main__":
     for _s in (sys.stdin, sys.stdout, sys.stderr):  # Windows : console en UTF-8 (accents, emojis)
         getattr(_s, "reconfigure", lambda **k: None)(encoding="utf-8", errors="replace")
+    if {"-h", "--help"} & set(sys.argv[1:]):
+        print("Serveur MCP Nomadia (stdio) pour agents IA : `nomadia mcp` (ou `nomadia-mcp`) à déclarer dans le client MCP.\n"
+              "  --self-test   vérifie le serveur sans client MCP\n"
+              "  Variable : NOMADIA_TEST_API_KEY (vrais appels seulement ; validation, CSV, schéma : sans clé)\n"
+              f"Outils : {', '.join(TOOLS)}")
+        sys.exit(0)
     self_test() if "--self-test" in sys.argv else serve()

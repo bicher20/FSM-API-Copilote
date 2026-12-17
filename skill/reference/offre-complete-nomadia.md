@@ -35,6 +35,16 @@ d'expert sur ces sujets, pas un service générique sans visage.
 
 ---
 
+## Sommaire
+
+- [1. Job multi-ressources (binôme / équipe)](#1-job-multi-ressources-binôme--équipe)
+- [2. Pièces / stock embarqué](#2-pièces--stock-embarqué)
+- [3. Ordre / dépendance entre jobs](#3-ordre--dépendance-entre-jobs)
+- [4. Horizon de planification borné](#4-horizon-de-planification-borné)
+- [5. Disponibilité récurrente](#5-disponibilité-récurrente)
+- [6. Priorité de rendez-vous dédiée](#6-priorité-de-rendez-vous-dédiée)
+- [Comment présenter ça en pratique](#comment-présenter-ça-en-pratique)
+
 ## 1. Job multi-ressources (binôme / équipe)
 
 **Besoin typique** : "ce job nécessite 2 techniciens en même temps" (déménagement,

@@ -448,10 +448,17 @@ def validate(payload):
 
 
 def main():
+    if len(sys.argv) == 2 and sys.argv[1] in ("-h", "--help"):
+        print(__doc__)
+        sys.exit(0)
     if len(sys.argv) != 2:
         print(__doc__)
         sys.exit(2)
-    src = sys.stdin.read() if sys.argv[1] == "-" else open(sys.argv[1], encoding="utf-8").read()
+    try:
+        src = sys.stdin.read() if sys.argv[1] == "-" else open(sys.argv[1], encoding="utf-8").read()
+    except OSError as e:
+        print(f"[ERROR] fichier illisible : {sys.argv[1]} ({e.strerror or e})")
+        sys.exit(1)
     try:
         payload = json.loads(src)
     except json.JSONDecodeError as e:
