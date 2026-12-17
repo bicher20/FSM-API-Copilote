@@ -12,6 +12,7 @@ import argparse
 import shutil
 import os
 import subprocess
+import time
 import sys
 from pathlib import Path
 
@@ -19,14 +20,25 @@ ROOT = Path(__file__).resolve().parent
 SKILL = ROOT / "skill"
 
 
+# Un fichier de test prend quelques secondes ; 4 minutes laissent de la marge aux machines lentes (macOS en CI)
+TEST_TIMEOUT_S = 240
+
+
 def check():
     ok = True
     # Tous les fichiers de test, découverts automatiquement : un nouveau test ne peut pas être oublié
     for test in sorted(p.name for p in (SKILL / "scripts").glob("test_*.py")):
-        p = subprocess.run([sys.executable, "-I", str(SKILL / "scripts" / test)], capture_output=True, text=True, encoding="utf-8", errors="replace",
-                           env={**os.environ, "PYTHONIOENCODING": "utf-8"})
-        tail = (p.stdout.strip().splitlines() or ["(aucune sortie)"])[-1]
-        print(f"{'OK  ' if p.returncode == 0 else 'ÉCHEC'} {test} — {tail}")
+        t0 = time.monotonic()
+        try:  # une limite par fichier : un test bloqué devient un échec qui le nomme, pas une CI annulée sans trace
+            p = subprocess.run([sys.executable, "-I", str(SKILL / "scripts" / test)], capture_output=True, text=True,
+                               encoding="utf-8", errors="replace", stdin=subprocess.DEVNULL,
+                               env={**os.environ, "PYTHONIOENCODING": "utf-8"}, timeout=TEST_TIMEOUT_S)
+        except subprocess.TimeoutExpired as e:
+            out = (e.stdout or b"").decode("utf-8", "replace") if isinstance(e.stdout, bytes) else (e.stdout or "")
+            err = (e.stderr or b"").decode("utf-8", "replace") if isinstance(e.stderr, bytes) else (e.stderr or "")
+            p = subprocess.CompletedProcess(e.cmd, 124, out, err + f"\nBLOQUÉ : plus de {TEST_TIMEOUT_S} s")
+        tail = (p.stdout.strip().splitlines() or ["(aucune sortie)"])[-1] if p.returncode != 124 else f"BLOQUÉ (> {TEST_TIMEOUT_S} s)"
+        print(f"{'OK  ' if p.returncode == 0 else 'ÉCHEC'} {test} — {tail} [{time.monotonic() - t0:.0f} s]", flush=True)
         if p.returncode != 0:  # détail de l'échec : les dernières lignes utiles
             detail = (p.stdout + "\n" + p.stderr).strip().splitlines()[-25:]
             print("\n".join("      " + line for line in detail))
