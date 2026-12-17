@@ -21,6 +21,13 @@
   split, essai…) : désormais un message clair d'une ligne pour toutes les commandes (`scripts/_cli.py`).
   `nomadia map --demo` marche sans payload. La migration signale un ancien `sla` incomplet au lieu de produire un
   payload invalide. Nouveau test permanent `test_cli.py` (aide de chaque commande, mauvaises entrées).
+- **Écarts doc / skill trouvés par la nouvelle veille** (première comparaison page par page, corrigés) : 8 raisons
+  de non-planification de la doc manquaient au code (carte FR/EN, résumé d'essai : `CostsOutweighJobValue`,
+  `LowValue`, `NoAvailableResourcesMaxTravel`, `JobInvalid`, `InvalidFixedJobsInPossibleRoute`…), chacune a
+  maintenant son libellé et sa correction ; les dates de la réponse sont en UTC (le skill disait « l'API ne convertit
+  rien ») ; géocodage `502 geocoding_unavailable` et `400` adresse incomplète expliqués ; jamais d'appel depuis un
+  navigateur ou une appli mobile ; champs de `usage` (échéance des crédits, hors forfait) affichés par `essai`.
+  Référence de la doc publique créée (`vendor-docs/current`, `reference/doc-snapshot.json`).
 - **Tests découverts automatiquement** : `install.py --check` lance tous les `test_*.py` (un nouveau test ne peut
   plus être oublié dans la liste).
 

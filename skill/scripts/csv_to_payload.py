@@ -287,6 +287,12 @@ def _http_hint(status, body):
         return "plus de crédits sur le compte de test (402 " + code + ") : recharge-les sur le portail, ou relance avec --demo"
     if status == 403:
         return f"compte bloqué ou essai terminé (403 {code}) : contacte Nomadia"
+    if code == "geocoding_unavailable":
+        return ("service de géocodage indisponible (502 geocoding_unavailable, aucun crédit débité) : relance plus tard, "
+                "ou remplis les colonnes latitude/longitude")
+    if status == 400 and (body or {}).get("addresses"):
+        return ("adresse(s) incomplète(s) (400) : chaque adresse doit avoir au moins une rue, une ville ou un code postal ; "
+                f"lignes concernées : {str(body['addresses'])[:200]}")
     return f"HTTP {status} {code} {str((body or {}).get('details') or (body or {}).get('error') or '')[:200]}".strip()
 
 

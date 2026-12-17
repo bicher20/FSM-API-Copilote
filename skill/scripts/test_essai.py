@@ -477,6 +477,28 @@ class MessagesAccueil(unittest.TestCase):
         self.assertIn(c2p.next_workday(), r.stdout)
 
 
+
+class CodesDeLaDoc(unittest.TestCase):
+    """Les 17 raisons de non-planification de la doc publique (quick start) ont un libellé FR et EN et, sauf
+    Unknown, une correction concrète dans le résumé d'essai."""
+    CODES = ["NotCalculated", "Unknown", "ZeroValue", "NoValidTimeWithinSchedulingWindow", "NoPossibleResources",
+             "AllPossibleResourcesFull", "NoAvailableResourcesMaxTravel", "NoAvailableResourcesMaxTravelInShift",
+             "AvailableResourcesLittleTime", "PossibleResourcesDistant", "PossibleResourcesHaveMaxJobs",
+             "PossibleResourcesNoShiftAtTime", "LowValue", "CostsOutweighJobValue", "JobInvalid",
+             "InvalidFixedJobsInPossibleRoute", "ResourceNotPermitted"]
+
+    def test_libelles_et_corrections(self):
+        import plan_map
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "viewer", "viewer.js"),
+                  encoding="utf-8") as f:
+            js = f.read()
+        for c in self.CODES:
+            with self.subTest(code=c):
+                self.assertIn(c, plan_map.REASONS)
+                self.assertIn(c + ":", js)
+                if c != "Unknown":
+                    self.assertIn(c, essai.REMEDIES)
+
 if __name__ == "__main__":
     for _s in (sys.stdin, sys.stdout, sys.stderr):  # Windows : console en UTF-8 (accents, emojis)
         getattr(_s, "reconfigure", lambda **k: None)(encoding="utf-8", errors="replace")

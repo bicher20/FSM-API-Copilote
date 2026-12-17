@@ -201,8 +201,9 @@ désormais ces trois cas avant l'appel. Règle d'intégration : ne fixer que ce 
 pris, intervention commencée), et laisser l'optimiseur décider du reste.
 
 ## Heures décalées d'une heure (fuseau, heure d'été)
-L'API ne convertit pas les fuseaux : chaque date porte son décalage (`2026-12-14T08:00:00+01:00`) et c'est lui qui
-compte. Pièges fréquents : des heures locales envoyées en `Z` (UTC), ou `+01:00` gardé en été (en France, c'est
+Chaque date envoyée porte son décalage (`2026-12-14T08:00:00+01:00`) et c'est lui qui compte. **Les dates de la
+réponse sont toutes en UTC** (`2026-12-14T07:00:00Z` pour 8 h à Paris en hiver) : les convertir en heure locale avant
+de les afficher, sinon tout paraît décalé d'une ou deux heures. Pièges fréquents : des heures locales envoyées en `Z` (UTC), ou `+01:00` gardé en été (en France, c'est
 `+02:00` de fin mars à fin octobre). Calculer le décalage **pour chaque date** avec une bibliothèque de fuseaux
 (`zoneinfo` en Python, `Intl`/`Temporal` en JavaScript, `java.time` en Java, `TimeZoneInfo` en C#). `nomadia doctor`
 avertit quand un même payload mélange plusieurs décalages.

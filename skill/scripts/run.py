@@ -37,6 +37,7 @@ HINTS = {
     "trial_expired": "essai terminé : abonnement requis", "account_blocked": "compte bloqué : contacter Nomadia",
     "result_too_large": "plan trop volumineux : réduire jobs/ressources", "engine_error": "erreur moteur : réessayer une fois",
     "engine_timeout": "calcul trop long : l'API répond en synchrone, en 45 s au plus — découper par dépôt ou par zone (nomadia split)",
+    "geocoding_unavailable": "service de géocodage indisponible (aucun crédit débité) : réessayer plus tard, ou fournir latitude/longitude",
 }
 
 

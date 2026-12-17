@@ -134,6 +134,8 @@ def merge_responses(resps):
         "routes": [rt for r in resps for rt in r.get("routes", [])],
         "unallocated_job_reasons": [u for r in resps for u in r.get("unallocated_job_reasons") or []],
         "usage": {"plan": usage[0].get("plan"), "credits_consumed": sum(u.get("credits_consumed") or 0 for u in usage),
+                  "credits_out_of_plan": sum(u.get("credits_out_of_plan") or 0 for u in usage),
+                  "credits_expire_on": usage[-1].get("credits_expire_on"),
                   **({"credit_balance": min(balances)} if balances else {})},
         "batches": len(resps),
     }
@@ -149,6 +151,17 @@ REMEDIES = {
     "PossibleResourcesDistant": "le client est trop loin des techniciens disponibles : vérifier l'adresse ou rattacher un technicien plus proche",
     "PossibleResourcesHaveMaxJobs": "le nombre maximum d'interventions par journée est atteint : relever max_jobs_per_shift",
     "AvailableResourcesLittleTime": "il reste du temps, mais pas assez d'un bloc : élargir les créneaux ou ajouter un technicien",
+    "NoAvailableResourcesMaxTravel": "au-delà du trajet maximal des techniciens : vérifier l'adresse (latitude et longitude "
+                                     "inversées ?) ou relever les limites de trajet du profil de ressource",
+    "NoAvailableResourcesMaxTravelInShift": "le trajet maximal par journée serait dépassé : relever la limite ou rapprocher un technicien",
+    "CostsOutweighJobValue": "l'intervention vaut moins que le trajet : lui donner une priorité plus haute (high, critical)",
+    "LowValue": "valeur trop faible : lui donner une priorité plus haute (high, critical)",
+    "ZeroValue": "valeur nulle : vérifier le profil d'intervention (value_per_hour du job type)",
+    "JobInvalid": "données invalides : lancer nomadia doctor sur le payload",
+    "InvalidFixedJobsInPossibleRoute": "des interventions imposées (fixed_start, fixed_resource_id) se gênent : nomadia doctor "
+                                       "signale les chevauchements",
+    "ResourceNotPermitted": "le technicien imposé n'est pas autorisé : vérifier fixed_resource_id et ses compétences",
+    "NotCalculated": "raison non calculée faute de temps : relancer, ou découper la requête",
 }
 
 
@@ -205,7 +218,10 @@ def summary_lines(payload, resp, max_routes=8):
     if u:
         sim = u.get("plan") == "sandbox"
         out.append(f"   Crédits {'simulés' if sim else 'consommés'} : {u.get('credits_consumed', '?')}"
-                   + ("" if sim else f" (solde : {u.get('credit_balance', '?')})"))
+                   + ("" if sim else f" (solde : {u.get('credit_balance', '?')}"
+                                     + (f", valable jusqu'au {u['credits_expire_on']}" if u.get("credits_expire_on") else "")
+                                     + (f" ; {u['credits_out_of_plan']} hors forfait" if u.get("credits_out_of_plan") else "")
+                                     + ")"))
     return out
 
 

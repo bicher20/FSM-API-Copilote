@@ -51,6 +51,9 @@ Ce que l'API ne dit pas d'elle-même. Les relire avant d'écrire un payload ou d
   démo en ligne, `nomadia demo`, la sandbox, `doctor`, le dry run, la conversion CSV ou la génération d'un client ;
   la clé ne sert qu'aux vrais appels. « API KEY REQUIRED » sur une carte = page en cache (Ctrl + Maj + R), pas
   Nomadia. Tableau complet : README, section « Clé API : laquelle, où, et quand ».
+- **Jamais depuis un navigateur ou une appli mobile** : la clé partirait chez l'utilisateur final ; appeler l'API
+  depuis le serveur, clé en variable d'environnement ou coffre à secrets. 5 clés par compte (les clés bloquées
+  comptent) ; une clé perdue ne se récupère pas, en créer une autre.
 - Auth : header `x-api-key`. Appel **synchrone**, coupé à **45 s** de calcul (au-delà : 504 `engine_timeout`) ;
   pas de mode asynchrone. Gros volumes : découper par dépôt ou par zone (`nomadia split` ; `nomadia essai` le fait seul), appels en parallèle ; côté
   produit, lancer le calcul dans une file de travail, jamais en bloquant l'interface.
@@ -61,8 +64,9 @@ Ce que l'API ne dit pas d'elle-même. Les relire avant d'écrire un payload ou d
   annoncer un prix ; s'appuyer sur `usage.credits_consumed` de la réponse et sur le dry run.
 - **Fixations sans alerte** : `fixed_resource_id` et `fixed_start` passent avant toutes les règles, même en conflit
   (chevauchement, compétence manquante, hors horaires) ; l'API ne prévient pas. `doctor` le signale avant l'appel.
-- **Fuseaux** : l'API ne convertit rien ; chaque date porte son décalage (+01:00 l'hiver, +02:00 l'été en France).
-  `doctor` avertit si un payload mélange plusieurs décalages.
+- **Fuseaux** : chaque date envoyée porte son décalage (+01:00 l'hiver, +02:00 l'été en France) ; `doctor` avertit
+  si un payload mélange plusieurs décalages. Le moteur calcule en UTC (temps de trajet qui dépendent de l'heure) et
+  **toutes les dates de la réponse sont en UTC** (`Z`) : les convertir en heure locale avant de les afficher.
 - **Géocodage** : très bon en France, nettement moins précis ailleurs (Europe de l'Est notamment) : y préférer des
   coordonnées fournies par le client. Une adresse inexistante est dite introuvable (pas de faux point). Les
   compléments (bâtiment, appartement, résidence, BP, CEDEX) peuvent ramener au centre-ville : ne géocoder que la
@@ -74,10 +78,14 @@ Ce que l'API ne dit pas d'elle-même. Les relire avant d'écrire un payload ou d
   le joindre à tout signalement (jamais la clé).
 - Erreurs (champ `code`) : 400 `invalid_request`/`too_many_jobs`/`too_many_resources` · 401
   `invalid_api_key` · 402 `trial_no_credits`/`no_credits` · 403 `account_blocked`/`trial_expired` ·
-  422 `result_too_large` · 502 `engine_error` · 504 `engine_timeout`. Détails : `troubleshooting.md`.
+  422 `result_too_large` · 502 `engine_error` · 504 `engine_timeout`. Géocodage : 400 si une adresse n'a ni rue,
+  ni ville, ni code postal (liste dans `addresses`) · 502 `geocoding_unavailable` (aucun crédit). Détails :
+  `troubleshooting.md`. Le message `error` peut changer : tester le `code`, jamais le texte.
 - Requis : `jobs`, `locations`, `resources`. Un job exige `id`, `location_id`, `duration`, `time_window`.
-- Réponse : `summary` (jobs alloués, retards, trajet, distance), `routes[].steps[]` (travel/visit/break),
-  `unallocated_job_reasons`, `usage` (crédits).
+- Réponse : `summary` (jobs alloués, retards, trajet, distance), `routes[]` (une par ressource, dans l'ordre de la
+  requête, `steps[]` travel/visit/break, liste vide si la ressource n'est pas utilisée), `unallocated_job_reasons`
+  (17 codes, de nouveaux peuvent s'ajouter : `troubleshooting.md` §2), `usage` (`credits_consumed`, `credit_balance`,
+  `plan`, `credits_expire_on`, `credits_out_of_plan`).
 
 Exemple minimal (`examples/01_minimal.json`) :
 
