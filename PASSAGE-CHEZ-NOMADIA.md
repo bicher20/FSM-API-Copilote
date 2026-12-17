@@ -15,6 +15,7 @@ décisions et des accès côté Nomadia.
 | 4 | Un compte PyPI au nom de Nomadia | DSI | `pip install nomadia-copilote`, sans adresse GitHub |
 | 5 | **L'adresse de production de l'API** : `scheduler-api.nomadia-app.com` ne répondait pas le 04/12/2026 | équipe API | un prospect convaincu doit pouvoir passer en production |
 | 6 bis | Facultatif : un serveur de routage (OSRM) hébergé par Nomadia, renseigné dans la variable `OSRM_URL` | DSI | tracés routiers de la démo sans dépendre des serveurs gratuits |
+| 6 ter | Facultatif : une clé NextBillion dans le secret `NEXTBILLION_API_KEY` | avant-vente | tracés de la démo avec le trafic habituel, et matrices avec trafic des pages de comparaison (sinon OSRM, sans trafic) |
 | 6 | Qui reçoit les retours (issues, pilote) et qui valide une nouvelle version | produit | maintenance assumée |
 
 ## Le transfert, étape par étape (≈ 30 minutes, réversible)

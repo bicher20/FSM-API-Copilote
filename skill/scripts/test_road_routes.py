@@ -8,6 +8,7 @@ from unittest import mock
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import road_routes as rr  # noqa: E402
+road_routes = rr
 
 A, B, C = [43.70, 7.26], [43.66, 7.20], [43.58, 7.12]
 
@@ -99,6 +100,57 @@ class RoadRoutes(unittest.TestCase):
         line = [[0, i * 0.001] for i in range(100)]
         self.assertEqual(rr._simplify(line), [line[0], line[-1]])
 
+
+
+class NextBillion(unittest.TestCase):
+    """Tracé avec trafic par NextBillion (si clé), OSRM en secours."""
+
+    VM = {"days": [{"date": "2026-12-14"}], "meta": {"roads": "osrm"},
+          "resources": [{"id": "T1", "roads": {"x": [[0, 0], [1, 1]]}, "steps": [
+              ["t", 480, 500, [43.70, 7.26], [43.58, 7.12]], ["v", 500, 560, [43.58, 7.12], "J1"],
+              ["t", 560, 590, [43.58, 7.12], [43.70, 7.26]],
+              ["t", 1440 + 480, 1440 + 500, [43.70, 7.26], [43.66, 7.21]]]}]}
+
+    def test_polyline(self):
+        pts = road_routes.decode_polyline("_p~iF~ps|U_ulLnnqC_mqNvxq`@", prec=5)
+        self.assertEqual([[round(a, 3), round(b, 3)] for a, b in pts], [[38.5, -120.2], [40.7, -120.95], [43.252, -126.453]])
+
+    def test_date_passee_reportee_meme_jour_et_heure(self):
+        now = 2_000_000_000
+        t = road_routes.future_departure(now - 3 * 86400, now=now)
+        self.assertGreater(t, now)
+        self.assertEqual((t - (now - 3 * 86400)) % (7 * 86400), 0)
+
+    def test_une_tournee_par_jour_avec_son_heure_de_depart(self):
+        tours = road_routes.day_tours(self.VM, self.VM["resources"][0])
+        self.assertEqual(len(tours), 2)
+        self.assertEqual(len(tours[0][1]), 3)
+        self.assertEqual(tours[1][0] - tours[0][0], 86400)  # même heure, le lendemain
+
+    def test_trace_nextbillion_remplace_osrm_et_secours(self):
+        import copy
+        vm = copy.deepcopy(self.VM)
+        calls = []
+
+        def fake_nb(points, dep):
+            calls.append(dep)
+            if len(calls) == 2:
+                raise road_routes.RefusedError("NextBillion 422")
+            return {"routes": [{"geometry": {"coordinates": [[p[1], p[0]] for p in points]}}],
+                    "waypoints": [{"location": [p[1], p[0]]} for p in points]}
+
+        def fake_osrm(points, timeout=20):
+            return {"routes": [{"geometry": {"coordinates": [[p[1], p[0]] for p in points]}}],
+                    "waypoints": [{"location": [p[1], p[0]]} for p in points]}
+        with mock.patch.object(road_routes, "NB_KEY", "k"), mock.patch.object(road_routes, "_nb_request", fake_nb), \
+                mock.patch.object(road_routes, "_request", fake_osrm), mock.patch.object(road_routes.time, "sleep"):
+            road_routes._NB["fails"] = 0
+            done, straight = road_routes.add_roads(vm, log=lambda *a, **k: None)
+        r = vm["resources"][0]
+        self.assertNotIn("x", r["roads"])            # anciens tracés sans trafic refaits
+        self.assertEqual(len(calls), 2)               # un appel par jour
+        self.assertEqual(len(r["roads"]), 3)          # jour 2 refusé par NextBillion : OSRM a pris le relais
+        self.assertEqual(vm["meta"]["roads"], "osrm") # moins de 90 % des trajets avec trafic : on ne le prétend pas
 
 if __name__ == "__main__":
     unittest.main()

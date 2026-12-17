@@ -1,7 +1,7 @@
 ---
 name: nomadia
 description: Copilote d'intégration du Scheduler API de Nomadia (optimisation de tournées, planning field service et livraison). Cadre le besoin, inspecte le projet existant, écrit et valide le payload v1 (jobs, ressources, fenêtres horaires, compétences), fait le premier appel sur l'environnement de test, explique un job non planifié ou une erreur 400/402/504, compare des plans (KPI) et migre un ancien payload. À utiliser dès qu'il est question de tournées, d'interventions, de techniciens à planifier, de CSV d'adresses à optimiser, ou d'intégrer / déboguer l'API Nomadia — y compris en anglais (route optimization, vehicle routing, field service scheduling API).
-version: 2.12
+version: 2.13
 homepage: https://scheduler-json-api.readme.io
 ---
 

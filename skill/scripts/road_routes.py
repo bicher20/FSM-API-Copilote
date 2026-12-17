@@ -10,7 +10,14 @@ Tracés routiers des tournées, pour que la carte suive les routes au lieu de re
 - `sea_audit(vm)` compte les morceaux de tracé franchement en mer (à plus d'environ 1 km de toute terre), avec le
   masque terre/mer `global-land-mask` s'il est installé. Utilisé par build_demo_site.py à chaque construction.
 
-Les temps et distances affichés restent ceux de l'API Nomadia : le tracé ne sert qu'au dessin.
+Fournisseur du tracé :
+- **NextBillion** (si NEXTBILLION_API_KEY est défini) : API Directions « flexible », un appel par tournée et par jour,
+  à l'heure de départ réelle de la tournée → itinéraire choisi avec le trafic habituel de ce jour et cette heure.
+  Une date passée est reportée au même jour de semaine et à la même heure dans le futur (trafic typique).
+- **OSRM** (sinon, et en secours) : routage libre sur OpenStreetMap, sans trafic.
+
+Les temps et distances affichés restent ceux de l'API Nomadia (ses temps de trajet dépendent de l'heure) : le tracé
+ne sert qu'au dessin.
 """
 import json
 import math
@@ -28,6 +35,115 @@ UA = "FSM-API-Copilote/demo (+https://github.com/bicher20/FSM-API-Copilote)"
 MAX_WP = 90  # points de passage par appel
 BUDGET_S = float(os.environ.get("ROADS_BUDGET_S", "1500"))  # temps total accordé au tracé des routes par construction
 _STATE = {"fails": 0, "t0": None}  # coupe-circuit partagé : service muet = on n'insiste pas
+NB_KEY = os.environ.get("NEXTBILLION_API_KEY", "").strip()
+NB_URL = "https://api.nextbillion.io/directions/json"
+NB_MAX_WP = 48   # GET : 50 points de passage au plus par appel (doc NextBillion), origine et destination en plus
+NB_TZ = os.environ.get("ROADS_TZ", "Europe/Paris")  # fuseau des exemples de démo (heures locales du plan)
+_NB = {"fails": 0, "calls": 0}
+
+
+def decode_polyline(s, prec=6):
+    """Polyline encodée (polyline6 par défaut chez NextBillion) → [[lat, lon], …]."""
+    idx = lat = lng = 0
+    out, f = [], 10 ** prec
+    while idx < len(s):
+        for which in (0, 1):
+            res = shift = 0
+            while True:
+                b = ord(s[idx]) - 63
+                idx += 1
+                res |= (b & 0x1f) << shift
+                shift += 5
+                if b < 0x20:
+                    break
+            d = ~(res >> 1) if res & 1 else res >> 1
+            if which == 0:
+                lat += d
+            else:
+                lng += d
+        out.append([lat / f, lng / f])
+    return out
+
+
+def future_departure(epoch, now=None, weeks=7 * 86400):
+    """Une date passée n'a pas de trafic à prévoir : même jour de semaine, même heure, dans le futur."""
+    now = now or time.time()
+    while epoch < now + 3600:
+        epoch += weeks
+    return int(epoch)
+
+
+def day_tours(vm, r):
+    """Par jour : (heure de départ en secondes epoch, positions parcourues), d'après les trajets de la ressource."""
+    from datetime import datetime
+    try:
+        from zoneinfo import ZoneInfo
+        tz = ZoneInfo(NB_TZ)
+    except Exception:  # noqa: BLE001
+        tz = None
+    d0 = (vm.get("days") or [{}])[0].get("date")
+    if not d0:
+        return []
+    base = datetime.fromisoformat(d0 + "T00:00:00").replace(tzinfo=tz).timestamp() if tz else \
+        datetime.fromisoformat(d0 + "T00:00:00+01:00").timestamp()
+    days = {}
+    for s in r.get("steps", []):
+        if s[0] == "t" and s[3] and s[4] and s[3] != s[4]:
+            d = days.setdefault(int(s[1] // 1440), {"dep": s[1], "seq": []})
+            seq = d["seq"]
+            if not seq or seq[-1] != s[3]:
+                seq.append(s[3])
+            seq.append(s[4])
+    return [(base + d["dep"] * 60, d["seq"]) for _k, d in sorted(days.items()) if len(d["seq"]) >= 2]
+
+
+def _nb_request(points, departure, timeout=30):
+    """Itinéraire NextBillion (flexible, voiture, trafic à l'heure de départ) au format attendu par _split."""
+    import urllib.parse
+    q = {"option": "flexible", "mode": "car", "geometry": "polyline6", "key": NB_KEY,
+         "origin": f"{points[0][0]:.6f},{points[0][1]:.6f}", "destination": f"{points[-1][0]:.6f},{points[-1][1]:.6f}",
+         "departure_time": str(future_departure(departure))}
+    if len(points) > 2:
+        q["waypoints"] = "|".join(f"{a:.6f},{b:.6f}" for a, b in points[1:-1])
+    req = urllib.request.Request(NB_URL + "?" + urllib.parse.urlencode(q), headers={"User-Agent": UA})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            data = json.loads(r.read())
+    except urllib.error.HTTPError as e:
+        raise RefusedError(f"NextBillion HTTP {e.code}") if 400 <= e.code < 500 and e.code != 429 else RuntimeError(f"NextBillion HTTP {e.code}")
+    if str(data.get("status", "")).lower() != "ok" or not data.get("routes"):
+        raise RefusedError(f"NextBillion {data.get('status')} {data.get('msg', '')}".strip())
+    line = decode_polyline(data["routes"][0]["geometry"])
+    return {"routes": [{"geometry": {"coordinates": [[x, y] for y, x in line]}}],
+            "waypoints": [{"location": [p[1], p[0]]} for p in points]}
+
+
+def add_roads_nextbillion(vm, pause=0.15, log=print):
+    """Tracés NextBillion avec trafic ; renvoie (trajets tracés, trajets laissés à OSRM)."""
+    done = left = 0
+    for r in vm.get("resources", []):
+        roads = r.setdefault("roads", {})
+        for dep, seq in day_tours(vm, r):
+            for i in range(0, len(seq) - 1, NB_MAX_WP + 1):
+                chunk = seq[i:i + NB_MAX_WP + 2]
+                if _NB["fails"] >= 5:
+                    left += len(chunk) - 1
+                    continue
+                try:
+                    legs = _split(chunk, _nb_request(chunk, dep))
+                    _NB["fails"] = 0
+                except Exception as e:  # noqa: BLE001 — OSRM prendra le relais pour ces trajets
+                    _NB["fails"] += 0 if isinstance(e, RefusedError) else 1
+                    log(f"  {r['id']} : NextBillion indisponible ({e}) : tracé OSRM en secours")
+                    left += len(chunk) - 1
+                    continue
+                finally:
+                    _NB["calls"] += 1
+                    time.sleep(pause)
+                for a, b, g in zip(chunk, chunk[1:], legs):
+                    roads[key(a, b)] = g
+                    done += 1
+    return done, left
 
 
 def key(a, b):
@@ -132,9 +248,17 @@ def tour_points(r):
 
 
 def add_roads(vm, pause=1.1, log=print):
-    """Ajoute les tracés manquants ; renvoie (trajets tracés, trajets restés en ligne droite)."""
+    """Ajoute les tracés manquants ; renvoie (trajets tracés, trajets restés en ligne droite).
+    Avec une clé NextBillion, les tracés sont refaits avec le trafic (une seule fois : ils sont gardés ensuite)."""
     done = straight = 0
     t_plan = time.monotonic()
+    meta = vm.setdefault("meta", {})
+    nb_done = 0
+    if NB_KEY and meta.get("roads") != "nextbillion":
+        for r in vm.get("resources", []):
+            r["roads"] = {}  # anciens tracés OSRM sans trafic : refaits
+        nb_done, _left = add_roads_nextbillion(vm, log=log)
+        done += nb_done
     for r in vm.get("resources", []):
         seq = tour_points(r)
         if len(seq) < 2:
@@ -181,11 +305,13 @@ def add_roads(vm, pause=1.1, log=print):
                 straight += len(chunk) - 1
                 continue
             for a, b, g in zip(chunk, chunk[1:], legs):
-                if g:
+                if g and key(a, b) not in roads:  # un tracé NextBillion n'est jamais remplacé
                     roads[key(a, b)] = g
                     done += 1
-    if done:
-        vm.setdefault("meta", {})["roads"] = "osrm"
+    if nb_done and nb_done >= 0.9 * done:
+        meta["roads"] = "nextbillion"   # tracé avec trafic (au moins 90 % des trajets)
+    elif done:
+        meta["roads"] = meta.get("roads") if meta.get("roads") == "nextbillion" and not NB_KEY else "osrm"
     if done or straight:
         log(f"    ({time.monotonic() - t_plan:.0f} s)", flush=True) if log is print else None
     return done, straight

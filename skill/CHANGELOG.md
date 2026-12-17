@@ -1,5 +1,17 @@
 # Changelog du skill
 
+## 2.13 — 2026-12-17 — Trafic : qui calcule quoi, et tracés NextBillion
+- **Démo en ligne : ce qui est calculé et ce qui est dessiné, dit clairement** (FR et EN, dans « Comment lire ce
+  plan » et la FAQ « Le trafic est-il pris en compte ? ») : le plan, ses heures et ses kilomètres sont ceux de l'API
+  Nomadia (temps de trajet qui dépendent de l'heure) ; le tracé des routes vient d'un autre service, nommé, avec ou
+  sans trafic.
+- **Tracés avec trafic par NextBillion** (si le secret `NEXTBILLION_API_KEY` existe) : API Directions « flexible »,
+  un appel par tournée et par jour, à l'heure de départ réelle (reportée au même jour et à la même heure dans le
+  futur). OSRM reste en secours ; un plan n'est dit « avec trafic » que si 90 % de ses trajets le sont. Tracés
+  gardés ensuite : aucun appel répété.
+- **Matrices avec trafic pour les pages de comparaison** (`tools/matrices_nextbillion.py`) : temps et distances
+  NextBillion à 8 h, 12 h et 16 h d'un lundi type, publiés avec le site et repris tant que les lieux ne changent pas.
+
 ## 2.12 — 2026-12-17 — Veille doc agentique, `nomadia update`, skill aux bonnes pratiques
 - **Veille doc agentique** : `doc_watch.py` suit désormais TOUTE la doc publique (OpenAPI officiel + chaque page
   listée dans `llms.txt`) : page nouvelle, modifiée ou supprimée, avec le diff exact et la check-list des fichiers

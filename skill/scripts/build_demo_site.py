@@ -252,6 +252,13 @@ GALLERY = {
              "chaque plan donne la date du calcul et un lien vers la requête envoyée.</p>\n"
              "        <p>Un point orange et la mention « SIMULATEUR » signalent au contraire un aperçu local, qui ne cherche pas la "
              "meilleure solution.</p>"),
+            ("Le trafic est-il pris en compte ?",
+             "<p>Il faut distinguer le calcul du dessin. <b>Le plan</b> (qui fait quoi, dans quel ordre, à quelle heure) est "
+             "calculé par l'API Nomadia avec ses propres temps de trajet, qui dépendent de l'heure de la journée : les heures et "
+             "les kilomètres affichés sont les siens, sans retouche.</p>\n"
+             "        <p><b>Le dessin des routes</b> vient d'un autre service : NextBillion, avec le trafic habituel à l'heure de départ "
+             "de chaque tournée, ou à défaut OSRM (OpenStreetMap), sans trafic. Chaque page dit lequel dans « Comment lire ce "
+             "plan ». Le dessin ne change ni les heures ni les kilomètres du plan.</p>"),
             ("Les données sont-elles réelles ?",
              "<p>Elles sont fictives mais construites comme celles d'un client : de vraies villes et agences, des adresses réparties "
              "autour, des durées, des créneaux promis, des compétences, des pauses et des urgences. Aucune donnée personnelle.</p>"),
@@ -329,6 +336,13 @@ GALLERY = {
              "untouched; every plan gives the date it was computed and a link to the request that was sent.</p>\n"
              "        <p>An orange dot and the word “SIMULATOR” mean the opposite: a local preview that does not look for the "
              "best solution.</p>"),
+            ("Is traffic taken into account?",
+             "<p>Keep the calculation and the drawing apart. <b>The plan</b> (who does what, in which order, at what time) is "
+             "computed by the Nomadia API with its own travel times, which depend on the time of day: the times and distances "
+             "shown are its own, untouched.</p>\n"
+             "        <p><b>The road lines</b> come from another service: NextBillion, with typical traffic at each route's departure "
+             "time, or otherwise OSRM (OpenStreetMap), without traffic. Each page says which in “How to read this plan”. The "
+             "drawing changes neither the times nor the distances of the plan.</p>"),
             ("Is the data real?",
              "<p>It is fictitious but built like a customer's: real cities and branches, addresses spread around them, job "
              "durations, promised time slots, skills, breaks and emergencies. No personal data.</p>"),
@@ -564,7 +578,7 @@ def build(out, sandbox=False, refresh_volume=False, roads=None):
             vm, how = plan_for(name, folder, title, place, desc, units, kind, sandbox, refresh_volume, en=EN.get(name))
             if vm is None:
                 continue
-            if roads:  # tracés routiers (gratuits, OSRM) : la carte suit les routes au lieu de couper par la mer
+            if roads:  # tracés routiers (NextBillion avec trafic si clé, sinon OSRM) : la carte suit les routes
                 n_ok, n_line = road_routes.add_roads(vm)
                 if n_ok or n_line:
                     print(f"  {name} : {n_ok} trajets tracés par la route" + (f", {n_line} en ligne droite" if n_line else ""), flush=True)

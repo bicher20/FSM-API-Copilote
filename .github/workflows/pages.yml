@@ -52,7 +52,8 @@ jobs:
           NOMADIA_TEST_API_KEY: ${{ secrets.NOMADIA_TEST_API_KEY }}
           NOMADIA_BASE_URL: ${{ vars.NOMADIA_BASE_URL }}
           NOMADIA_CONTACT_EMAIL: ${{ vars.NOMADIA_CONTACT_EMAIL }}
-          OSRM_URL: ${{ vars.OSRM_URL }}   # facultatif : serveur de routage propre (sinon serveurs OSRM gratuits)   # adresse de contact affichée (variable du dépôt)
+          OSRM_URL: ${{ vars.OSRM_URL }}   # facultatif : serveur de routage propre (sinon serveurs OSRM gratuits)
+          NEXTBILLION_API_KEY: ${{ secrets.NEXTBILLION_API_KEY }}   # facultatif : tracés avec trafic (sinon OSRM, sans trafic)
           REFRESH_VOLUME: ${{ inputs.refresh_volume && '--refresh-volume' || '' }}
         run: python skill/scripts/build_demo_site.py -o site $REFRESH_VOLUME | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Pages annexes (copiées telles quelles)
@@ -62,6 +63,10 @@ jobs:
           NOMADIA_TEST_API_KEY: ${{ secrets.NOMADIA_TEST_API_KEY }}
           NOMADIA_BASE_URL: ${{ vars.NOMADIA_BASE_URL }}
         run: python tools/reponses_api.py site-extra/scenarios-rdv site/scenarios-rdv "https://bicher20.github.io/FSM-API-Copilote/scenarios-rdv/" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Matrices avec trafic (NextBillion) des scénarios annexes
+        env:
+          NEXTBILLION_API_KEY: ${{ secrets.NEXTBILLION_API_KEY }}
+        run: python tools/matrices_nextbillion.py site-extra/scenarios-rdv site/scenarios-rdv "https://bicher20.github.io/FSM-API-Copilote/scenarios-rdv/" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:

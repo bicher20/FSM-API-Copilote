@@ -74,7 +74,9 @@
         h.push("<h3>La carte</h3><ul><li>" + groupTxt + "</li>" +
           "<li>Rond blanc cerclé : intervention à venir. Rond plein : intervention terminée. Contour rouge : arrivée en retard. Rond gris en pointillés : intervention que l'API n'a pas pu placer.</li>" +
           "<li>Carré foncé : point de départ (agence, dépôt, hub). Petit véhicule : une ressource, à l'heure affichée en bas ; il avance dans le sens de la route, et un cercle pulse autour quand elle est en intervention.</li>" +
-          (c.roads ? "<li>Les traits suivent les routes (tracé indicatif d'OpenStreetMap) ; les temps et distances affichés, eux, sont ceux calculés par l'API.</li>"
+          (c.roads ? (c.roadsBy === "nextbillion"
+            ? "<li><b>Qui calcule quoi.</b> Le plan (qui fait quoi, dans quel ordre, à quelle heure) est calculé par l'API Nomadia, avec ses propres temps de trajet, qui dépendent de l'heure de la journée : les heures et les kilomètres affichés sont les siens. Le dessin des routes est fait par NextBillion, avec le trafic habituel à l'heure de départ de chaque tournée (même jour de semaine, même heure).</li>"
+            : "<li><b>Qui calcule quoi.</b> Le plan (qui fait quoi, dans quel ordre, à quelle heure) est calculé par l'API Nomadia, avec ses propres temps de trajet, qui dépendent de l'heure de la journée : les heures et les kilomètres affichés sont les siens. Le dessin des routes vient d'OSRM (OpenStreetMap), <b>sans trafic</b> : il montre le chemin probable, pas les embouteillages.</li>")
                    : "<li>Les traits relient les arrêts dans l'ordre, en ligne droite : ce n'est pas l'itinéraire routier. Les temps et distances, eux, viennent de l'API.</li>") +
           "<li>Cliquez sur une tournée (ou sur son nom à gauche) pour l'isoler ; cliquez encore pour tout revoir. Les pastilles d'agence masquent ou affichent une agence.</li></ul>");
         h.push("<h3>La frise du bas</h3><ul><li>▶ rejoue la journée ; trois vitesses. Vous pouvez aussi glisser le curseur, ou appuyer sur Espace.</li>" +
@@ -184,7 +186,9 @@
         h.push("<h3>The map</h3><ul><li>" + groupTxt + "</li>" +
           "<li>White circle with a coloured outline: upcoming job. Solid circle: completed job. Red outline: late arrival. Grey dashed circle: a job the API could not place.</li>" +
           "<li>Dark square: starting point (branch, depot, hub). Small vehicle: a resource, at the time shown at the bottom; it points the way it is driving, and a ring pulses around it while the resource is on a job.</li>" +
-          (c.roads ? "<li>Lines follow the roads (indicative OpenStreetMap routing); the times and distances shown are the ones computed by the API.</li>"
+          (c.roads ? (c.roadsBy === "nextbillion"
+            ? "<li><b>Who computes what.</b> The plan (who does what, in which order, at what time) is computed by the Nomadia API, with its own travel times, which depend on the time of day: the times and distances shown are its own. The road lines are drawn by NextBillion, with typical traffic at each route's departure time (same weekday, same time).</li>"
+            : "<li><b>Who computes what.</b> The plan (who does what, in which order, at what time) is computed by the Nomadia API, with its own travel times, which depend on the time of day: the times and distances shown are its own. The road lines come from OSRM (OpenStreetMap), <b>without traffic</b>: they show the likely path, not congestion.</li>")
                    : "<li>Lines join the stops in order, as straight lines: they are not the road route. Times and distances, however, come from the API.</li>") +
           "<li>Click a route (or its name on the left) to isolate it; click again to see everything. The branch chips show or hide a branch.</li></ul>");
         h.push("<h3>The timeline at the bottom</h3><ul><li>▶ replays the day, at three speeds. You can also drag the cursor or press Space.</li>" +
@@ -892,7 +896,7 @@
       sim: m.source === "sandbox", payloadUrl: m.payload_url ? esc(m.payload_url) : "", computedAt: m.computed_at ? esc(dateText(m.computed_at)) : "",
       R: esc(u.resources || word("resource", 2)), J: esc(u.jobs || word("job", 2)),
       nRes: NF.format(m.volumetry.resources), nJobs: NF.format(m.volumetry.jobs), goal: esc(goalText()),
-      colorBy: D.color_by, roads: D.resources.some(function (r) { return r.roads && Object.keys(r.roads).length; }), groupList: D.groups.map(function (g) { return '<span class="sw" style="background:' + g.color + '"></span>' + esc(g.label); }).join(", "),
+      colorBy: D.color_by, roadsBy: (D.meta || {}).roads, roads: D.resources.some(function (r) { return r.roads && Object.keys(r.roads).length; }), groupList: D.groups.map(function (g) { return '<span class="sw" style="background:' + g.color + '"></span>' + esc(g.label); }).join(", "),
       multiDay: D.days.length > 1, credits: k.credits != null ? NF.format(k.credits) : null,
       un: un, unTxt: NF.format(un), submitted: NF.format(k.submitted)
     });
