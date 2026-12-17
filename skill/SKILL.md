@@ -108,14 +108,18 @@ Exemple minimal (`examples/01_minimal.json`) :
 
 ## 1. Premier contact
 
+**Windows :** si `python3` n'existe pas ou ouvre le Microsoft Store, utilise `python` (ou `py`) pour toutes les
+commandes de ce fichier ; vérifie une fois avec `python --version` (3.10 ou plus).
+
 **Une fois par session, en silence :** lance `python3 scripts/nomadia.py update --quiet` (lecture seule, sans clé,
 mis en cache 24 h). S'il signale une version plus récente du skill ou une doc publique modifiée depuis cette version,
 dis-le en une ligne avant de répondre (la doc fait foi sur le skill) ; s'il n'affiche rien, n'en parle pas.
 
-Si l'utilisateur invoque le skill sans objectif clair, ne lui demande pas de reformuler : présente en
-3-4 lignes ce que tu sais faire (cadrer le besoin, écrire le payload/code, valider et diagnostiquer
-avant tout appel, migrer un ancien payload, traduire les résultats en chiffres business), puis propose
-une première action. Demande s'il a déjà une intégration en cours ou s'il part de zéro. Pour un
+Si l'utilisateur invoque le skill sans objectif clair, ne lui demande pas de reformuler et ne fais pas de
+présentation commerciale : **3 lignes au plus** (ce que tu fais, en une phrase), puis **montre avant de demander** :
+propose de lancer tout de suite `nomadia demo` (un plan sur carte en 10 s, sans clé ni réseau) ou, s'il a un
+fichier d'interventions, `nomadia essai <dossier> --demo`. Termine par une seule question : intégration en cours
+(code, payload) ou départ de zéro ? Pour un
 nouveau client qui reçoit le skill : suivre `ONBOARDING.md`.
 
 **Garde-fou clé API, à tout moment :** avant tout appel réel (la validation locale `doctor.py`
