@@ -39,6 +39,18 @@ jobs:
           python skill/scripts/doc_watch.py --md doc-watch.md --update-snapshot
           echo "status=$?" >> "$GITHUB_OUTPUT"
           cat doc-watch.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Vérifier `nomadia update` en conditions réelles (GitHub + doc en ligne)
+        if: steps.watch.outputs.status == '0'
+        run: |
+          python skill/scripts/check_updates.py --force --json | tee update.json
+          python - <<'PY'
+          import json
+          r = json.load(open("update.json"))
+          assert r["online"], "nomadia update : GitHub injoignable"
+          assert r["latest"], "nomadia update : version publiée introuvable"
+          assert r["doc_changed"] == [], f"nomadia update voit une doc changée alors que la veille n'en voit pas : {r['doc_changed']}"
+          print("nomadia update : OK (version", r["local"], "/ publiée", r["latest"], ", doc inchangée)")
+          PY
       - name: Fermer l'issue quand la doc est revenue conforme
         if: steps.watch.outputs.status == '0'
         env:
