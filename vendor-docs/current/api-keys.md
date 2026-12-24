@@ -37,9 +37,10 @@ curl -X POST https://scheduler-api.nomadia-app.com/api/v1/schedule \
 
 ## Errors
 
-| Status | `code`             | Meaning                                                                      |
-| ------ | ------------------ | ---------------------------------------------------------------------------- |
-| `401`  | `invalid_api_key`  | The `x-api-key` header is missing, or the key is unknown, blocked or deleted |
-| `402`  | `trial_no_credits` | The key is valid but the trial account has no credits left                   |
-| `403`  | `account_blocked`  | The key is valid but the account is blocked                                  |
-| `403`  | `trial_expired`    | The key is valid but the account's trial period has ended                    |
+| Status | `code`               | Meaning                                                                      |
+| ------ | -------------------- | ---------------------------------------------------------------------------- |
+| `401`  | `invalid_api_key`    | The `x-api-key` header is missing, or the key is unknown, blocked or deleted |
+| `402`  | `trial_no_credits`   | The key is valid but the trial account has no credits left                   |
+| `403`  | `account_blocked`    | The key is valid but the account is blocked                                  |
+| `403`  | `trial_expired`      | The key is valid but the account's trial period has ended                    |
+| `403`  | `subscription_ended` | The key is valid but the account's cancelled subscription has ended          |

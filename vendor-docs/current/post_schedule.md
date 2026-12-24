@@ -81,7 +81,7 @@ Submit your jobs, resources and locations and get back an optimized schedule: wh
             }
           },
           "403": {
-            "description": "Account blocked (account_blocked) or trial period ended (trial_expired).",
+            "description": "Account blocked (account_blocked), trial period ended (trial_expired) or cancelled subscription ended (subscription_ended).",
             "content": {
               "application/json": {
                 "schema": {
@@ -137,7 +137,7 @@ Submit your jobs, resources and locations and get back an optimized schedule: wh
         "properties": {
           "code": {
             "type": "string",
-            "description": "Stable, machine-readable error code: invalid_request (400), too_many_jobs (400), too_many_resources (400),\r\ninvalid_api_key (401),\r\ntrial_no_credits (402), no_credits (402), account_blocked (403), trial_expired (403), result_too_large (422),\r\nengine_error (502), geocoding_unavailable (502), engine_timeout (504).",
+            "description": "Stable, machine-readable error code: invalid_request (400), too_many_jobs (400), too_many_resources (400),\r\ninvalid_api_key (401),\r\ntrial_no_credits (402), no_credits (402), account_blocked (403), trial_expired (403), subscription_ended (403),\r\nresult_too_large (422),\r\nengine_error (502), geocoding_unavailable (502), engine_timeout (504).",
             "nullable": true
           },
           "error": {

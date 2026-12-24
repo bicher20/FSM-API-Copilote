@@ -140,15 +140,15 @@ Every error has the same body: a stable `code` to test in your code, a readable 
   "details": { "jobs[0].time_window.earliest_start": ["A time zone offset is required, e.g. 2026-11-02T08:00:00+01:00 or 2026-11-02T07:00:00Z."] } }
 ```
 
-| Status | `code`                                                   | Meaning                                                                                  | What to do                                                              |
-| ------ | -------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| `400`  | `invalid_request`, `too_many_jobs`, `too_many_resources` | Invalid request: missing or unknown field, inconsistent data, too many jobs or resources | Check `details`, fix the request                                        |
-| `401`  | `invalid_api_key`                                        | Missing, unknown or revoked API key                                                      | See [API keys](https://scheduler-json-api.readme.io/reference/api-keys) |
-| `402`  | `trial_no_credits`, `no_credits`                         | Your trial account, or your partner account, has no credits left                         | Subscribe from the portal, or contact Nomadia                           |
-| `403`  | `account_blocked`, `trial_expired`                       | Your account is blocked, or your trial period has ended                                  | Contact Nomadia support, or subscribe                                   |
-| `422`  | `result_too_large`                                       | The schedule is too large to be returned                                                 | Send fewer jobs or resources per request                                |
-| `502`  | `engine_error`                                           | The scheduling engine could not process the request                                      | Try again later                                                         |
-| `504`  | `engine_timeout`                                         | The scheduling engine did not answer in time                                             | Try again, or send fewer jobs per request                               |
+| Status | `code`                                                   | Meaning                                                                                        | What to do                                                              |
+| ------ | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `400`  | `invalid_request`, `too_many_jobs`, `too_many_resources` | Invalid request: missing or unknown field, inconsistent data, too many jobs or resources       | Check `details`, fix the request                                        |
+| `401`  | `invalid_api_key`                                        | Missing, unknown or revoked API key                                                            | See [API keys](https://scheduler-json-api.readme.io/reference/api-keys) |
+| `402`  | `trial_no_credits`, `no_credits`                         | Your trial account, or your partner account, has no credits left                               | Subscribe from the portal, or contact Nomadia                           |
+| `403`  | `account_blocked`, `trial_expired`, `subscription_ended` | Your account is blocked, your trial period has ended, or your cancelled subscription has ended | Contact Nomadia support, or subscribe again from the portal             |
+| `422`  | `result_too_large`                                       | The schedule is too large to be returned                                                       | Send fewer jobs or resources per request                                |
+| `502`  | `engine_error`                                           | The scheduling engine could not process the request                                            | Try again later                                                         |
+| `504`  | `engine_timeout`                                         | The scheduling engine did not answer in time                                                   | Try again, or send fewer jobs per request                               |
 
 No credits are charged for any of these errors.
 
@@ -256,7 +256,7 @@ A `priority` or `cost_level` that matches no profile returns a `400` that lists 
 
 Each call costs **5 credits + (number of resources × number of planned jobs)**. A call that plans no job costs 5 credits. Your balance and call history are shown in the portal.
 
-Geocoding costs **1 credit per batch of 10 addresses sent** (1 to 10 addresses = 1 credit, 100 addresses = 10 credits).
+Geocoding costs **1 credit per address geocoded**: addresses not found ("found": false) are free. 100 addresses sent, 97 found = 97 credits.
 
 Every successful response also contains a `usage` object:
 

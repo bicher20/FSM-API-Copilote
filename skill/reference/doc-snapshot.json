@@ -1,9 +1,9 @@
 {
  "_note": "Empreintes des pages de la doc publique au moment de cette version du skill (nomadia update s'en sert pour dire si la doc a changé depuis).",
  "pages": {
-  "https://scheduler-json-api.readme.io/reference/api-keys.md": "0c7fdd7dd0bd731e",
-  "https://scheduler-json-api.readme.io/reference/post_geocode.md": "8a073736abdbf71f",
-  "https://scheduler-json-api.readme.io/reference/post_schedule.md": "6cff0a9b0dfd9fb7",
-  "https://scheduler-json-api.readme.io/reference/quick-start.md": "6b585621591df772"
+  "https://scheduler-json-api.readme.io/reference/api-keys.md": "c0c37a79323c2403",
+  "https://scheduler-json-api.readme.io/reference/post_geocode.md": "44e32e4ce595d41f",
+  "https://scheduler-json-api.readme.io/reference/post_schedule.md": "fe1178beb218bfdc",
+  "https://scheduler-json-api.readme.io/reference/quick-start.md": "99530919d34a8f28"
  }
 }

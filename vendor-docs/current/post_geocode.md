@@ -6,7 +6,7 @@ agentTools:
 # Geocode
 
 Convert up to 100 addresses into geographic coordinates (latitude / longitude, WGS84) in a single call.
-Cost: 1 credit per batch of 10 addresses sent, complete or not (1 to 10 addresses = 1 credit, 100 addresses = 10 credits).
+Cost: 1 credit per address geocoded (addresses not found are free).
 
 # OpenAPI definition
 
@@ -29,7 +29,7 @@ Cost: 1 credit per batch of 10 addresses sent, complete or not (1 to 10 addresse
           "Endpoints"
         ],
         "summary": "Geocode",
-        "description": "Convert up to 100 addresses into geographic coordinates (latitude / longitude, WGS84) in a single call.\r\nCost: 1 credit per batch of 10 addresses sent, complete or not (1 to 10 addresses = 1 credit, 100 addresses = 10 credits).",
+        "description": "Convert up to 100 addresses into geographic coordinates (latitude / longitude, WGS84) in a single call.\r\nCost: 1 credit per address geocoded (addresses not found are free).",
         "requestBody": {
           "description": "The addresses to geocode (1 to 100).",
           "content": {
@@ -82,7 +82,7 @@ Cost: 1 credit per batch of 10 addresses sent, complete or not (1 to 10 addresse
             }
           },
           "403": {
-            "description": "Account blocked (account_blocked) or trial period ended (trial_expired).",
+            "description": "Account blocked (account_blocked), trial period ended (trial_expired) or cancelled subscription ended (subscription_ended).",
             "content": {
               "application/json": {
                 "schema": {
@@ -118,7 +118,7 @@ Cost: 1 credit per batch of 10 addresses sent, complete or not (1 to 10 addresse
         "properties": {
           "code": {
             "type": "string",
-            "description": "Stable, machine-readable error code: invalid_request (400), too_many_jobs (400), too_many_resources (400),\r\ninvalid_api_key (401),\r\ntrial_no_credits (402), no_credits (402), account_blocked (403), trial_expired (403), result_too_large (422),\r\nengine_error (502), geocoding_unavailable (502), engine_timeout (504).",
+            "description": "Stable, machine-readable error code: invalid_request (400), too_many_jobs (400), too_many_resources (400),\r\ninvalid_api_key (401),\r\ntrial_no_credits (402), no_credits (402), account_blocked (403), trial_expired (403), subscription_ended (403),\r\nresult_too_large (422),\r\nengine_error (502), geocoding_unavailable (502), engine_timeout (504).",
             "nullable": true
           },
           "error": {
@@ -161,7 +161,7 @@ Cost: 1 credit per batch of 10 addresses sent, complete or not (1 to 10 addresse
             "items": {
               "$ref": "#/components/schemas/JSONGeocodeAddress"
             },
-            "description": "Addresses to geocode (1 to 100). Each address needs at least one of address_line, city or post_code.\r\nCost: 1 credit per batch of 10 addresses sent (1 to 10 addresses = 1 credit, 100 addresses = 10 credits)."
+            "description": "Addresses to geocode (1 to 100). Each address needs at least one of address_line, city or post_code.\r\nCost: 1 credit per address geocoded (addresses not found are free)."
           }
         },
         "additionalProperties": false,
